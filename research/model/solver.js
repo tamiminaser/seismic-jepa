@@ -21,6 +21,7 @@ function tensor(vp,vs,eps,delta,gamma,dx){
   return {a,c,l,h,f,k,norm};
 }
 function materials(cfg){
+  if(cfg.kind==='basin')return basinMaterials(cfg);
   const A=tensor(cfg.speed,cfg.vs,cfg.eps,cfg.delta,cfg.gamma,cfg.dx);
   const B=cfg.kind==='uniform'?A:tensor(cfg.other,cfg.vsB,cfg.epsB,cfg.deltaB,cfg.gammaB,cfg.dx);
   const bound=12*Math.max(A.norm,B.norm);
@@ -28,6 +29,7 @@ function materials(cfg){
   return {A,B,bound};
 }
 function medium(cfg){
+  if(cfg.kind==='basin')return basinMedium(cfg);
   const {n,kind,depth}=cfg,w=n+1,d=w*w,m=d*w,{A,B,bound}=materials(cfg);
   const mask=new Uint8Array(m),a=vec(m),c=vec(m),f=vec(m),k=vec(m),xy=vec(m),xz=vec(m),yz=vec(m);
   const edge=(count,u,v)=>4/((4-count)/u+count/v);
@@ -191,5 +193,120 @@ function phase(cfg,theta){
   const gap=Math.hypot(p-r,2*(f+l)*s*z);
   return [Math.sqrt((p+r+gap)/2),Math.sqrt((p+r-gap)/2),Math.sqrt(h*s*s+l*z*z)];
 }
-const core={vec,coefficients,materials,medium,operator,force,context,reference,predictor,sample,field,phase};
+// Synthetic depositional coordinates. World coordinates are fractions of the 640 m cube.
+// Material IDs and velocity values are shared by the physical grid, viewer and VTK file.
+const rockTable=[
+  ['Overburden',      '#b9c5b2',1850, 900,.06,.02,.05],
+  ['Marine shale',    '#5d89a3',2300,1150,.21,.08,.18],
+  ['Channel sand',    '#30d4bd',2050,1050,.04,.01,.04],
+  ['Siltstone',       '#dbb373',2550,1350,.10,.03,.09],
+  ['Seal shale',      '#49627f',2750,1400,.22,.09,.19],
+  ['Reservoir sand',  '#fa763d',2350,1250,.06,.02,.04],
+  ['Limestone',       '#e7d29a',3450,1850,.05,.02,.04],
+  ['Deep shale',      '#826980',3100,1650,.17,.06,.15],
+  ['Basement',        '#514c67',3850,2150,.03,.01,.03],
+  ['Salt',            '#e1f3fc',4400,2500,0,0,0]
+];
+function freshRocks(){
+  return rockTable.map(([name,color,speed,vs,eps,delta,gamma])=>({name,color,speed,vs,eps,delta,gamma}));
+}
+function basinSetup(id='basin'){
+  const b={throwM:78,relief:70,width:158,channelWidth:96,rocks:freshRocks()};
+  if(id==='rift')Object.assign(b,{throwM:126,relief:36,width:0,channelWidth:146});
+  if(id==='arch')Object.assign(b,{throwM:0,relief:124,width:0,channelWidth:74});
+  return b;
+}
+function geology(c){
+  const diapir=c.width/640,fold=c.relief/640,throwZ=c.throwM/640,river=c.channelWidth/1280;
+  const sq=v=>v*v,clamp=x=>x<=0?0:x>=1?1:x;
+  const smooth=x=>{const t=clamp(x);return t*t*(3-2*t)};
+  // Cache the changing shape of the salt cross-section at fine vertical spacing.
+  const layers=4096,cx=vec(layers+1),cy=vec(layers+1),rx=vec(layers+1),ry=vec(layers+1);
+  const crest=.245;
+  for(let i=0;i<=layers;i++){
+    const z=i/layers;
+    cx[i]=.554+.051*Math.sin(7.3*z-.85)+.018*z+.037*Math.sin(12*z-2.5);
+    cy[i]=.456+.043*Math.cos(8*z+.35)+.031*Math.sin(z*15);
+    const r=diapir*(.458+.28*Math.exp(-sq((z-.385)/.115))+.66*smooth((z-.715)/.40))*Math.sqrt(clamp(1-sq(Math.max(0,.375-z)/.13)));
+    rx[i]=r*(1+.092*Math.sin(z*18));ry[i]=r*(.83+.085*Math.sin(z*15+1));
+  }
+  function salt(x,y,z){
+    if(!diapir||z<=crest)return -1;
+    const i=Math.max(0,Math.min(layers,Math.round(z*layers))),a=x-cx[i],b=y-cy[i];
+    const u=.915*a+.404*b+.61*b*b,v=.915*b-.404*a+1.41*a*a-.36*a*b;
+    const r=rx[i]*(1+.50*a-.58*b),s=ry[i]*(1-.70*b+.47*a);
+    if(r<=0||s<=0)return -1;
+    const F=r*s-(u*u*s/(r+1e-12)+v*v*r/(s+1e-12));
+    const lobe=.44*diapir*diapir-.99*sq(x-.55-.57*diapir-.32*(z-.46))-1.44*sq(y-.478+.29*diapir)-1.72*sq(z-.47+.29*(x-.70));
+    const root=diapir*diapir*.53-.66*sq(x-.49)-1.3*sq(y-.36)-1.2*sq(z-.86-.58*(x-.52));
+    const join=Math.max(lobe,root),blend=Math.max(0,.066*diapir-Math.abs(join-F));
+    return Math.max(join,F)+blend*blend/(.264*diapir);
+  }
+  function sample(x,y,z,detail){
+    // Two dipping, curved slip surfaces. Displacement tapers out above the seal.
+    const a=x-(.20+.325*z+.078*Math.sin(5*y-.9)-.050*z*z);
+    const b=y-(.72-.24*z+.125*(x-.5)+.047*Math.sin(6*x+.6));
+    const growth=smooth((z-.185)/.30);
+    const offset=growth*throwZ*((a>0?.72:-.28)*(.7+.3*Math.cos(4*(y-.45)))-.54*(b>0?.64:-.36)*(.68+.32*Math.sin(4*x)));
+    const warp=.011*Math.sin(x*6+y*3)+.013*Math.cos(7*y-2*x)+.019*(x-.5);
+    const foldUp=fold*(.92*Math.exp(-sq((x-.39-.14*Math.sin(4*y-1))/.255))-.24*Math.cos(7*x+2*y));
+    const drag=(.085*throwZ)*Math.tanh(31*a)*Math.exp(-Math.abs(9*a));
+    const dome=.86*diapir*Math.exp(-sq((x-.57)/.295)-sq((y-.44)/.255));
+    const t=z-warp+smooth((z-.1)/.34)*(foldUp+dome+.017*Math.sin(14*x-8*y)+drag)-offset;
+    const bed=.191+.016*Math.sin(7*x+2*y)+.022*(x-.5);
+    const mid=.669+.133*Math.sin(8*x-.82)+.045*Math.cos(16*x-.34);
+    const half=river*(1+.24*Math.cos(8*x+1.5));
+    const cut=half>0&&Math.abs(y-mid)<half&&z>bed-.052&&z<bed+.051-.093*sq((y-mid)/half);
+    const shoal=.76*Math.exp(-sq((x-.38)/.51)-sq((y-.32-.15*Math.sin(6*x))/.36))+
+      .77*Math.exp(-sq((y-.77)/.27)-sq((x-.72)/.35));
+    const sandTop=.479+.027*Math.sin(y*7+x*2);
+    const thick=Math.max(0,.172*shoal-.020);
+    let id=t<.105?0:t<.278?1:t<.361?3:t<sandTop?4:t<sandTop+thick?5:
+      t<.61?1:t<.69?6:t<.781?7:t<.826?3:t<.914?7:8;
+    if(cut)id=2;
+    if(salt(x,y,z)>0)id=9;
+    if(detail){
+      detail.t=t;detail.fault=id===9||!throwZ||z<.235?1:Math.min(Math.abs(a),Math.abs(b));
+      detail.id=id;
+    }
+    return id;
+  }
+  return {sample,salt};
+}
+function basinMaterials(c){
+  const props=c.rocks.map(r=>tensor(r.speed,r.vs,r.eps,r.delta,r.gamma,c.dx));
+  const bound=12*Math.max(...props.map(p=>p.norm));
+  if(!(bound<4))throw Error('This rock combination exceeds the 1 ms stability limit. Reduce speeds or select a coarser grid.');
+  return {props,A:props[1],B:props[9],bound};
+}
+function basinMedium(cfg){
+  const {n}=cfg,w=n+1,d=w*w,m=w*d,{props,bound}=basinMaterials(cfg);
+  const mask=new Uint8Array(m),a=vec(m),c=vec(m),f=vec(m),k=vec(m),xy=vec(m),xz=vec(m),yz=vec(m);
+  const model=geology(cfg);
+  for(let z=0;z<=n;z++)for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){
+    const i=x+w*y+d*z,id=mask[i]=model.sample(x/n,y/n,z/n);
+    const t=props[id];a[i]=t.a;c[i]=t.c;f[i]=t.f;k[i]=t.k;
+  }
+  const invH=props.map(q=>1/q.h),invL=props.map(q=>1/q.l);
+  function edge(i,j,l,q){return 4/(q[mask[i]]+q[mask[i+j]]+q[mask[i+l]]+q[mask[i+j+l]])}
+  for(let z=0;z<=n;z++)for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){
+    const i=x+w*y+d*z,X=x<n?1:0,Y=y<n?w:0,Z=z<n?d:0;
+    xy[i]=edge(i,X,Y,invH);xz[i]=edge(i,X,Z,invL);yz[i]=edge(i,Y,Z,invL);
+  }
+  return {n,mask,a,c,f,k,xy,xz,yz,bound};
+}
+function exportGeometry(c,n){
+  const size=(n+1)**3,geo=geology(c),h=640/n;
+  const ids=new Uint8Array(size);
+  for(let i=0,z=0;z<=n;z++)for(let y=0;y<=n;y++)for(let x=0;x<=n;x++,i++)ids[i]=geo.sample(x/n,y/n,z/n);
+  const parts=['# vtk DataFile Version 3.0\nSynthetic elastic VTI basin, metres, Z positive down\nBINARY\nDATASET STRUCTURED_POINTS\nDIMENSIONS '+[n+1,n+1,n+1].join(' ')+'\nORIGIN 0 0 0\nSPACING '+[h,h,h].join(' ')+'\nPOINT_DATA '+size+'\nSCALARS rock_id unsigned_char 1\nLOOKUP_TABLE default\n',ids];
+  for(const [fld,label] of [['speed','Vp0_m_s'],['vs','Vs0_m_s'],['eps','epsilon'],['delta','delta'],['gamma','gamma']]){
+    const bytes=new ArrayBuffer(size*4),d=new DataView(bytes);
+    for(let i=0;i<size;i++)d.setFloat32(i*4,c.rocks[ids[i]][fld],false);
+    parts.push('\nSCALARS '+label+' float 1\nLOOKUP_TABLE default\n',bytes);
+  }
+  parts.push('\n');return parts;
+}
+
+const core={geology,basinSetup,exportGeometry,vec,coefficients,materials,medium,operator,force,context,reference,predictor,sample,field,phase};
 if(typeof module!=='undefined')module.exports=core;

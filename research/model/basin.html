@@ -1,0 +1,48 @@
+<div class="row basinNav" id="earthTop">
+  <div class="row"><button id="basin">Salt basin</button><button id="rift">Faulted basin</button><button id="arch">Folded trap</button></div>
+  <div class="row"><a href="#waveTop">Wavefield ↓</a><a href="#survey">Shot gather ↓</a></div>
+</div>
+<div id="studio">
+  <div class="geoLayout">
+    <section class="panel earthView">
+      <div class="row split eBar">
+        <div class="row eMode"><button id="cutBlock">Cutaway</button><button id="solidBlock">Block</button><button id="bodyBlock">Isolate</button><button id="cellBlock">Solver grid</button></div>
+        <div class="row"><select id="bodyChoice" aria-label="Isolated body" hidden><option value="9">Salt</option><option value="5">Reservoir sand</option><option value="2">Channel sand</option></select>
+        <select id="earthProp" aria-label="Geological property"><option value="rock">Lithology</option><option value="speed">P velocity</option><option value="vs">S velocity</option><option value="eps">ε · Epsilon</option><option value="delta">δ · Delta</option><option value="gamma">γ · Gamma</option></select>
+        <button id="homeBlock" title="Reset the 3D view" aria-label="Reset the 3D view"><svg viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1 1 9M4 3v6h6"/></svg></button></div>
+      </div>
+      <div class="earthSpace"><canvas id="earth" aria-label="Synthetic basin. Drag to rotate, scroll to zoom or select a rock to move the receiver."></canvas>
+        <div class="earthStamp"><b id="geoName">Salt basin</b><span id="gridStamp"></span></div>
+        <div class="earthZoom"><button id="inBlock" aria-label="Zoom in">+</button><button id="outBlock" aria-label="Zoom out">−</button></div>
+      </div>
+      <div id="readRock" aria-live="polite"></div>
+      <div id="rockKey"></div>
+    </section>
+    <aside class="panel geoSettings">
+      <div class="row split"><h2>Structure</h2><button id="resetGeo">Reset</button></div>
+      <p class="hint">Edits rebuild the elastic model and rerun the shot.</p>
+      <div id="bodyControls"></div>
+      <hr>
+      <h2>Section box</h2>
+      <p class="hint">Clip the view without changing the simulation.</p>
+      <div id="clipControls"></div>
+      <div class="row saveGrid"><select id="exportSize" aria-label="VTK sampling"><option value="current">Solver grid</option><option value="128">129³ · 5 m</option></select>
+      <button id="vtk">Export VTK</button></div>
+    </aside>
+  </div>
+  <section class="panel geoSlices">
+    <div class="row split"><h2>Geological sections</h2><span id="geoAt"></span></div>
+    <div class="geoPlanes">
+      <div><div class="row split">Inline · X–Z<b id="geoYVal"></b></div><canvas id="earthXZ" aria-label="Inline geological section"></canvas><input aria-label="Geology Y" type="range" id="geoY" min="1" max="47"></div>
+      <div><div class="row split">Crossline · Y–Z<b id="geoXVal"></b></div><canvas id="earthYZ" aria-label="Crossline geological section"></canvas><input aria-label="Geology X" type="range" id="geoX" min="1" max="47"></div>
+      <div><div class="row split">Depth slice · X–Y<b id="geoZVal"></b></div><canvas id="earthXY" aria-label="Horizontal geological section"></canvas><input aria-label="Geology depth" type="range" id="geoZ" min="1" max="47"></div>
+    </div>
+    <p class="hint">Click a section to move the receiver. The crosshairs, seismic sections and shot gather follow the same point. Fine bands show bedding for orientation. The solver samples the ten rock classes at grid nodes.</p>
+  </section>
+  <details class="panel settingsRock" id="rockBox">
+    <summary>Rock properties <span>Vₚ₀, Vₛ₀ and Thomsen parameters</span></summary>
+    <div id="rockTable"></div>
+    <div class="row split"><p class="hint">Vertical speeds in m/s. Each rock has a vertical symmetry axis and the same density. Changes apply to all occurrences of the selected rock.</p>
+      <button id="applyRocks">Apply changes</button></div><p role="alert" id="rockAlert"></p>
+  </details>
+</div>

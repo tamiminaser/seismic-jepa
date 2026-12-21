@@ -1,0 +1,167 @@
+// Basin workspace. A change of view never changes the medium or the wavefield.
+const basinNames={basin:'Salt basin',rift:'Faulted basin',arch:'Folded trap'};
+const units=['speed','vs','eps','delta','gamma'];
+const geomKnobs=['throwM','width','relief','channelWidth'],clipKnobs=['top','xcut','ycut','depth'];
+let layout=basinSetup(),scenario='basin',earthCfg=null,eye=Earth.defaults(),hitmap=null,geoDrag=null,planeMemo='',renderRequest=0,geoPending=false;
+const rockValues=['speed','vs','eps','delta','gamma'];
+const sceneIDs={cutBlock:'cut',solidBlock:'block',bodyBlock:'bodies',cellBlock:'voxel'};
+const pixelRatio=()=>Math.max(1,Math.min(1.7,window.devicePixelRatio||1));
+function resetEarth(id){
+  layout=basinSetup(id);scenario=id;eye=Earth.defaults();planeMemo='';
+  if(!layout.width)eye.focus=5;
+  $('bodyChoice').value=eye.focus;$('earthProp').value='rock';
+  $('gData').value='ref';$('gAxis').value='x';
+  for(const k of geomKnobs){$(k).value=layout[k];geoOutput(k)}
+  restoreClip();rockEditor();
+}
+function geoOutput(k){$(k+'Out').textContent=$(k).value+' m';fill($(k))}
+function restoreClip(){
+  for(const k of clipKnobs){$(k).value=Math.round(eye[k]*640);eye[k]=+$(k).value/640;geoOutput(k)}
+}
+function rockEditor(){
+  $('rockTable').innerHTML='<table><thead><tr><th>Rock ID</th><th>Vₚ₀</th><th>Vₛ₀</th><th>ε</th><th>δ</th><th>γ</th></tr></thead><tbody>'+layout.rocks.map((q,i)=>'<tr><td><span class="rockEntry"><i class="dotRock" style="background:'+q.color+'"></i>'+i+' · '+q.name+'</span></td>'+rockValues.map((key,j)=>'<td><input type="number" id="unit'+i+key+'" aria-label="'+q.name+' '+key+'" step="'+(j<2?25:.01)+'" value="'+q[key]+'"></td>').join('')+'</tr>').join('')+'</tbody></table>';
+  $('rockAlert').textContent='';
+}
+$('applyRocks').onclick=()=>{
+  const rows=layout.rocks.map((q,i)=>({...q,...Object.fromEntries(rockValues.map(k=>[k,$('unit'+i+k).value.trim()===''?NaN:+$('unit'+i+k).value]))}));
+  try{
+    for(const q of rows){
+      if(rockValues.some(k=>!Number.isFinite(q[k]))||q.vs<400||q.speed>6000||q.speed<=q.vs)
+        throw Error('Check '+q.name+'. Enter valid numbers with 400 ≤ Vₛ₀ < Vₚ₀ ≤ 6000 m/s.');
+      try{tensor(q.speed,q.vs,q.eps,q.delta,q.gamma,earthCfg.dx)}catch(e){throw Error(q.name+' · '+e.message)}
+    }
+    basinMaterials({...earthCfg,rocks:rows});
+    layout.rocks=rows;active='custom';compute();$('rockAlert').textContent='Properties applied.';
+  }catch(e){$('rockAlert').textContent=e.message}
+};
+function studio(c){
+  const basin=c.kind==='basin';
+  $('studio').hidden=!basin;$('regionA').hidden=basin;$('regionB').hidden=basin||c.kind==='uniform';
+  $('iso').hidden=basin;
+  $('topTitle').textContent=basin?'3D basin model':'3D elastic forecasting';
+  $('oldLabel').textContent=basin?'Other shots':'Experiments';
+  if(!basin){earthCfg=null;return}
+  earthCfg=c;planeMemo='';geoPending=true;
+  $('geoName').textContent=active==='custom'?'Custom basin':basinNames[scenario];
+  $('gridStamp').textContent=(c.n+1)+'³ grid  ·  '+c.dx.toFixed(1)+' m spacing';
+  $('bodyChoice').value=eye.focus;
+  rockKey();paintEarth();earthPlanes(true);
+}
+function rockKey(){
+  if(!earthCfg)return;
+  const k=eye.prop;
+  if(k==='rock'){
+    $('rockKey').innerHTML=earthCfg.rocks.map(q=>'<span class="rockEntry"><i class="dotRock" style="background:'+q.color+'"></i>'+q.name+'</span>').join('');
+  }else{
+    const vals=earthCfg.rocks.map(q=>q[k]),unit=['speed','vs'].includes(k)?' m/s':'';
+    $('rockKey').innerHTML='<span>'+Math.min(...vals)+unit+'</span><i class="rockScale"></i><span>'+Math.max(...vals)+unit+'</span><span>Surface brightness shows orientation.</span>';
+  }
+}
+function paintEarth(light=false){
+  if(!earthCfg)return;
+  const can=$('earth'),rect=can.getBoundingClientRect(),fac=light?Math.min(1,360/rect.width):Math.min(pixelRatio(),1450/rect.width);
+  can.width=Math.max(1,Math.round(rect.width*fac));can.height=Math.max(1,Math.round(rect.height*fac));
+  hitmap=Earth.volume(earthCfg,eye,can,light);
+  for(const [id,mode] of Object.entries(sceneIDs))$(id).setAttribute('aria-pressed',String(mode===eye.view));
+  const only=eye.view==='bodies',full=eye.view==='block';
+  $('bodyChoice').hidden=!only;
+  for(const k of clipKnobs)$(k).disabled=only||(full&&k!=='top');
+  let help=eye.view==='voxel'?'Nearest solver samples. Salt is clipped with the other rocks.':
+    only?'Isolated body · drag to rotate.':eye.view==='cut'?'Salt stays visible in the cut.':'Full block at the selected top depth.';
+  if(only&&((eye.focus===9&&!earthCfg.width)||(eye.focus===2&&!earthCfg.channelWidth)))help='This body has zero width in the current model.';
+  $('readRock').textContent=help+'  Scroll to zoom. Click a surface to move the receiver.';
+}
+function scheduleEarth(){
+  if(renderRequest)cancelAnimationFrame(renderRequest);
+  renderRequest=requestAnimationFrame(()=>{renderRequest=0;paintEarth(true)});
+}
+function settleEarth(){
+  if(renderRequest)cancelAnimationFrame(renderRequest);
+  renderRequest=0;paintEarth();
+}
+function earthPlanes(force=false){
+  if(!earthCfg)return;
+  const n=earthCfg.n,coords=[rx,ry,rz].map(z=>Math.min(n-1,Math.max(1,Math.round(z*n/receiverGrid))));
+  const where=coords.map(t=>t/n),stamp=coords.join('-')+eye.prop;
+  if(!force&&stamp===planeMemo)return;
+  planeMemo=stamp;
+  for(const [plane,axis,idx] of [['XZ','Y',1],['YZ','X',0],['XY','Z',2]]){
+    const can=$('earth'+plane),size=Math.max(1,Math.round(can.getBoundingClientRect().width*pixelRatio()));
+    can.width=can.height=size;Earth.slice(earthCfg,eye,can,plane.toLowerCase(),where);
+    const s=$('geo'+axis);s.max=n-1;s.value=coords[idx];fill(s);
+    $('geo'+axis+'Val').textContent=axis+' = '+Math.round(640*where[idx])+' m';
+  }
+  const id=geology(earthCfg).sample(...where),q=earthCfg.rocks[id];
+  $('geoAt').textContent='Receiver · '+q.name+'   /   Vₚ₀ '+fmt(q.speed)+' m/s   /   Vₛ₀ '+fmt(q.vs)+' m/s';
+}
+function pointEarth(e){
+  const rect=$('earth').getBoundingClientRect();
+  return hitmap&&hitmap.locate((e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height);
+}
+function moveEarth(xyz){
+  if(!earthCfg)return;
+  const n=earthCfg.n;
+  [rx,ry,rz]=xyz.map(v=>Math.max(1,Math.min(n-1,Math.round(v*n))));
+  receiverGrid=n;earthPlanes();
+  if(!geoPending&&config&&config.kind==='basin')show(frame);
+}
+for(const [key,view] of Object.entries(sceneIDs))$(key).onclick=()=>{eye.view=view;settleEarth()};
+$('bodyChoice').onchange=()=>{eye.focus=+$('bodyChoice').value;settleEarth()};
+$('earthProp').onchange=()=>{eye.prop=$('earthProp').value;rockKey();settleEarth();earthPlanes(true)};
+$('homeBlock').onclick=()=>{eye={...Earth.defaults(),focus:eye.focus,prop:eye.prop};restoreClip();settleEarth()};
+$('resetGeo').onclick=()=>loadCase(scenario);
+function zoomEarth(f){eye.zoom=Math.max(.62,Math.min(3,eye.zoom*f));settleEarth()}
+$('inBlock').onclick=()=>zoomEarth(1.15);$('outBlock').onclick=()=>zoomEarth(1/1.15);
+$('earth').onwheel=e=>{e.preventDefault();zoomEarth(Math.exp(-Math.sign(e.deltaY)*.12))};
+$('earth').onpointerdown=e=>{
+  geoDrag={x:e.clientX,y:e.clientY,az:eye.az,el:eye.el,id:e.pointerId,moved:false};
+  $('earth').setPointerCapture(e.pointerId);
+};
+$('earth').onpointermove=e=>{
+  if(geoDrag){
+    if(e.pointerId!==geoDrag.id)return;
+    const dx=e.clientX-geoDrag.x,dy=e.clientY-geoDrag.y;
+    if(Math.hypot(dx,dy)<3&&!geoDrag.moved)return;
+    geoDrag.moved=true;eye.az=geoDrag.az+dx*.008;eye.el=Math.max(.035,Math.min(1.56,geoDrag.el+dy*.007));scheduleEarth();
+  }else{
+    const hit=pointEarth(e);if(!hit||!earthCfg)return;
+    const r=earthCfg.rocks[hit.id];
+    $('readRock').textContent=r.name+'   /   XYZ '+hit.xyz.map(x=>Math.round(640*x)).join(', ')+' m   /   Vₚ₀ '+r.speed+'   ·   Vₛ₀ '+r.vs+' m/s   /   ε '+r.eps+'   δ '+r.delta+'   γ '+r.gamma;
+  }
+};
+$('earth').onpointerup=e=>{
+  if(!geoDrag)return;
+  if(geoDrag.moved)settleEarth();else {const hit=pointEarth(e);if(hit)moveEarth(hit.xyz)}
+  geoDrag=null;
+};
+$('earth').onpointercancel=$('earth').onlostpointercapture=()=>{if(geoDrag){geoDrag=null;settleEarth()}};
+for(const k of clipKnobs){
+  $(k).oninput=()=>{geoOutput(k);eye[k]=+$(k).value/640;scheduleEarth()};
+  $(k).onchange=()=>{geoOutput(k);eye[k]=+$(k).value/640;settleEarth()};
+}
+for(const k of geomKnobs){
+  $(k).oninput=()=>geoOutput(k);
+  $(k).onchange=()=>{layout[k]=+$(k).value;geoOutput(k);active='custom';compute()};
+}
+for(const [id,axis,k] of [['XZ','Y',1],['YZ','X',0],['XY','Z',2]]){
+  $('geo'+axis).oninput=()=>{const v=[rx,ry,rz].map(t=>t/receiverGrid);v[k]=+$('geo'+axis).value/earthCfg.n;moveEarth(v)};
+  $('earth'+id).onclick=e=>{
+    const rect=$('earth'+id).getBoundingClientRect(),v=[rx,ry,rz].map(t=>t/receiverGrid);
+    v['XYZ'.indexOf(id[0])]=(e.clientX-rect.left)/rect.width;
+    v['XYZ'.indexOf(id[1])]=(e.clientY-rect.top)/rect.height;
+    moveEarth(v);
+  };
+}
+function saveBlob(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1800);
+}
+$('vtk').onclick=()=>{
+  const n=$('exportSize').value==='128'?128:earthCfg.n;
+  saveBlob(new Blob(exportGeometry(earthCfg,n),{type:'application/octet-stream'}),'Basin-'+(n+1)+'-VTI.vtk');
+};
+window.addEventListener('resize',()=>{if(earthCfg){settleEarth();earthPlanes(true)}});
+function basinReport(){
+  $('reportB').innerHTML='<table><tr><th>Saved synthetic shot</th><th>Learned 16³</th><th>Learned 20³</th><th>Learned 24³</th><th>Fixed sine 20³</th><th>Full Stage 5</th></tr>'+
+    Object.entries(checks.basin).map(([id,row])=>'<tr><td>'+basinNames[id]+'</td>'+['pod16','pod20','pod24','sin20','full'].map(k=>'<td>'+(row.methods[k]?pct(row.methods[k].overall):'—')+'</td>').join('')+'</tr>').join('')+'</table>';
+}

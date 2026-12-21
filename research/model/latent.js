@@ -93,14 +93,14 @@ function codec(basis){
 }
 function reduced(cfg,basis,mat,code){
   const {r}=basis,m=r*r*r,T=Float64Array.from(basis.t),U=transpose(T,r,r);
-  const {A,B}=materials(cfg),f=code.average(mat.mask);
-  const coeff=k=>f.map(v=>A[k]+(B[k]-A[k])*v);
+  const {A,B,props}=materials(cfg),f=props?null:code.average(mat.mask);
+  const coeff=k=>props?code.average(mat[k]):f.map(v=>A[k]+(B[k]-A[k])*v);
   const a=coeff('a'),c=coeff('c'),k=coeff('k'),xy=code.average(mat.xy),xz=code.average(mat.xz),yz=code.average(mat.yz),p=coeff('f');
   const P=vec(m),Q=vec(m),Z=vec(m),L=vec(m),M=vec(m),N=vec(m);
   const m2=2*m,axis=(i,D,u,v,add=false)=>along(D,r,r,i===0?1:i===1?r:r*r,i===0?r*r:i===1?r:1,u,v,add);
   const corr=(key,R)=>Float64Array.from(basis[R],v=>v*A[key]);
   const Ra=corr('a','R'),Rc=corr('c','R'),Jh=corr('h','J'),Jl=corr('l','J');
-  const norm=3*basis.norm*symbolBound(A,B);
+  const norm=3*basis.norm*(props?mat.bound/12:symbolBound(A,B));
   function apply(u,out){
     const x=u.subarray(0,m),y=u.subarray(m,m2),z=u.subarray(m2);
     axis(0,T,x,P);axis(1,T,y,Q);axis(2,T,z,Z);
@@ -173,7 +173,7 @@ function compressed(cfg,mat,ctx,basis,law){
 }
 function fd2(cfg,mat,ctx){
   const {A,B}=materials(cfg);
-  if(12*symbolBound(A,B)>=1)throw Error('The 2 ms solver fails its conservative stability check. Reduce the speed or select another solver.');
+  if((cfg.kind==='basin'?mat.bound:12*symbolBound(A,B))>=1)throw Error('The 2 ms solver fails its conservative stability check. Reduce the speed or select another solver.');
   const K=operator(mat),start=ctx.now.slice(),len=start.length;
   let a=ctx.prev.slice(),b=ctx.now.slice(),c=vec(len);
   function go(scale){

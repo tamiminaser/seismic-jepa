@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wavefield Lab · 3D elastic forecasting</title>
+<title>Wavefield Lab · 3D basin studio</title>
 <style>
 :root{--bg:#f4f6f8;--ink:#162435;--gray:#596b7f;--line:#dce3e9;--teal:#087969;--blue:#2464ce;--violet:#9046c6;--mono:"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -59,20 +59,23 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 #model{background:#ecf7f5;color:#036254;border-color:#bcdbd4}
 @media(max-width:840px){.summary div{padding:0 11px}.summary b{font-size:17px}.summary span{font-size:11px}.decomp{grid-template-columns:1fr;gap:6px}.curve{padding:14px}}
 @media(max-width:600px){.summary{grid-template-columns:repeat(3,1fr);row-gap:14px;padding:14px 2px}.summary div:first-child{grid-column:span 2}.summary div:nth-child(3){border:0}.summary b{font-size:15px}.summary span{font-size:10px}header{flex-wrap:wrap}.summary div{padding:0 8px}#iso{white-space:normal}.configfoot{gap:6px}.keys6{gap:10px}.toolbar .tools{flex-wrap:wrap}}
+/*EARTH_STYLE*/
 </style>
 </head>
 <body>
 <div class="top"><nav class="wrap split">
-<div class="brand"><svg viewBox="0 0 24 24"><path d="M1 12h3l2-6 3 14 3-17 3 14 2-9 2 4h4"/></svg>Wavefield Lab<span class="navtag">Stage 6 · Spatial compression</span></div>
+<div class="brand"><svg viewBox="0 0 24 24"><path d="M1 12h3l2-6 3 14 3-17 3 14 2-9 2 4h4"/></svg>Wavefield Lab<span class="navtag">Basin studio</span></div>
 <div class="buttons"><button class="ghost" id="method"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Method</button>
 <button id="download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export CSV</button></div>
 </nav></div>
 <main class="wrap">
-<header class="split"><h1>3D elastic forecasting</h1><span id="busy" role="status">Computing wavefields…</span><span class="subtle">640 m cube &nbsp;·&nbsp; Elastic VTI &nbsp;·&nbsp; 1 ms reference step</span></header>
-<div class="panel config">
-<div class="row scenarios"><span>Experiments</span><button id="default">VTI dome</button><button id="channel">Curved channel</button><button id="ps">P → S conversion</button><button id="null">No interface</button><button id="sh">SH · γ = 0.24</button><button id="sh0">SH · γ = 0</button></div>
+<header class="split"><h1 id="topTitle">3D basin model</h1><span id="busy" role="status">Computing wavefields…</span><span class="subtle">640 m cube &nbsp;·&nbsp; Elastic VTI &nbsp;·&nbsp; 1 ms reference step</span></header>
+<!--BASIN-->
+<div class="row split" id="waveTop"><h2>Elastic wavefield</h2><a style="color:#087969;font-size:13px;text-decoration:none" href="#earthTop">Earth model ↑</a></div>
+<div class="panel config" style="margin-top:12px">
+<div class="row scenarios"><span id="oldLabel">Other shots</span><button id="default">VTI dome</button><button id="channel">Curved channel</button><button id="ps">P → S conversion</button><button id="null">No interface</button><button id="sh">SH · γ = 0.24</button><button id="sh0">SH · γ = 0</button></div>
 <div class="settings">
-<div class="setting"><label for="kind">Medium</label><select id="kind"><option value="dome">3D dome</option><option value="channel">Curved channel</option><option value="lens">Ellipsoidal lens</option><option value="dip">Dipping plane</option><option value="flat">Flat interface</option><option value="uniform">Uniform</option></select></div>
+<div class="setting"><label for="kind">Medium</label><select id="kind"><option value="basin">Basin studio</option><option value="dome">3D dome</option><option value="channel">Curved channel</option><option value="lens">Ellipsoidal lens</option><option value="dip">Dipping plane</option><option value="flat">Flat interface</option><option value="uniform">Uniform</option></select></div>
 <div class="setting"><label for="source">Ricker source</label><select id="source"><option value="vertical">Vertical force</option><option value="explosion">Explosion</option><option value="x">X force</option><option value="y">Y force</option></select></div>
 <div class="setting"><label for="freq">Frequency<output id="freqVal"></output></label><input id="freq" type="range" min="10" max="20" step="1" value="14"></div>
 <div class="setting"><label for="size">Grid</label><select id="size"><option value="32">33³ · 20 m</option><option value="40" selected>41³ · 16 m</option><option value="48">49³ · 13.33 m</option></select></div>
@@ -99,7 +102,7 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <div class="maps">
 <article><div class="mhead"><h2>1 ms FD</h2><span class="subtle">Reference</span></div><div class="field"><canvas id="fd" aria-label="Reference displacement. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
 <article><div class="mhead"><h2 id="predictTitle">JEPA prediction</h2><span class="subtle" id="compression"></span></div><div class="field"><canvas id="pred" aria-label="Predicted displacement. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
-<article><div class="mhead"><h2 id="third">Residual</h2><select id="mode" aria-label="Third map"><option value="auto">Auto gain</option><option value="fixed">1× gain</option><option value="velocity">Velocity model</option></select></div><div class="field"><canvas id="diff" aria-label="Prediction minus reference or velocity. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
+<article><div class="mhead"><h2 id="third">Residual</h2><select id="mode" aria-label="Third map"><option value="auto">Auto gain</option><option value="fixed">1× gain</option><option value="velocity">Rock model</option></select></div><div class="field"><canvas id="diff" aria-label="Prediction minus reference or velocity. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
 </div>
 <div class="row split keys">
 <div class="markers"><span class="key"><svg class="src" viewBox="0 0 20 20"><path d="M10 2v16M2 10h16M4 4l12 12M16 4 4 16"/></svg>Source</span><span class="key"><svg viewBox="0 0 20 20"><path fill="#f9bd3d" stroke="#956604" d="M2 4h16l-8 13z"/></svg>Receiver</span><span class="key"><i class="swatch"></i><span id="material"></span></span></div>
@@ -117,6 +120,7 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <select id="rate" title="1× plays 80 ms of simulated time per second" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
 </div>
 </section>
+<!--SURVEY-->
 <section class="panel curve">
 <div class="row split"><h2>Where the error comes from</h2><div class="row keys6">
 <span class="key"> <i class="line"></i>Total</span>
@@ -130,7 +134,7 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <p class="hint">Projection measures detail that the spatial basis cannot represent. Dynamics measures error within that basis. Their squared relative errors add to the squared total.</p>
 </section>
 <section class="panel cross">
-<div class="row split"><h2>Linked sections</h2><select id="sliceMode" aria-label="Section data"><option value="ref">Reference</option><option value="hat">Prediction</option><option value="diff">Residual · auto</option><option value="velocity">Velocity model</option></select></div>
+<div class="row split"><h2>Linked sections</h2><select id="sliceMode" aria-label="Section data"><option value="ref">Reference</option><option value="hat">Prediction</option><option value="diff">Residual · auto</option><option value="velocity">Rock model</option></select></div>
 <p class="hint">Click any section to move the receiver. The other sections follow the crosshair.</p>
 <div class="slices"><div><div class="row split"><strong>X–Z section</strong><span id="xzVal"></span></div><canvas id="xz" aria-label="X–Z section"></canvas><input id="y" type="range" min="1" max="63" value="32" aria-label="Y index"></div><div><div class="row split"><strong>Y–Z section</strong><span id="yzVal"></span></div><canvas id="yz" aria-label="Y–Z section"></canvas><input id="x" type="range" min="1" max="63" value="32" aria-label="X index"></div><div><div class="row split"><strong>X–Y depth slice</strong><span id="xyVal"></span></div><canvas id="xy" aria-label="X–Y depth slice"></canvas><input id="z" type="range" min="1" max="63" value="32" aria-label="Z index"></div></div>
 </section>
@@ -160,9 +164,11 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <div class="row angle"><label for="angle">Angle</label><input id="angle" type="range" min="0" max="90" value="45"><b id="angleVal">45°</b></div>
 <div id="table"></div>
 <p class="hint">qP and qSV are coupled in the vertical plane. SH is polarized perpendicular to it. Divergence and curl can each contain multiple modes in a VTI medium.</p></div>
+<div class="panel bench"><h2>Basin forecast checks</h2>
+<p class="hint">Saved vector relative L₂ errors on the original 49³ presets. All three use the same 12 Hz vertical force. Dashes indicate untested combinations. These results stay fixed when you edit the geology.</p><div id="reportB"></div></div>
 <div class="panel bench">
 <div class="row split"><h2>Speed and accuracy</h2><select id="benchmark" aria-label="Saved benchmark shot"><option value="default">VTI dome · 41³</option><option value="channel">Curved channel · 49³</option></select></div>
-<p class="hint">Saved medians of five timed forecasts per method after warmup. The 1 ms FD reference sets the speed and error baseline. Select a row’s method to load the shot.</p>
+<p class="hint">Stage 6 baseline models only. Saved medians of five timed forecasts per method after warmup. The 1 ms FD reference sets the speed and error baseline. Select a row’s method to load the shot.</p>
 <div id="results"></div><p id="finding" class="hint"></p></div>
 <div class="panel bench"><h2>Wave mode checks</h2><p class="hint">Saved 20³ learned forecasts. Each peak is the largest absolute sample within 32 ms of its estimated arrival. The control uses the same time window as the interface shot.</p>
 <div id="checks"></div><p class="hint" id="checkText"></p></div>
@@ -171,16 +177,20 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <dialog id="about">
 <header class="split"><h2>How the forecast works</h2><button id="close" class="ghost icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
 <p>The model evolves three displacement components with six stress components on a staggered grid. The medium is elastic, vertically transversely isotropic (VTI) and constant in density. All six walls are fixed, so waves reflect and can convert at the edges.</p>
+<h3>Explore the geological model</h3>
+<p>Three synthetic presets combine folded layers, dipping faults, channel fill, discontinuous reservoir sands and an optional salt body. Change the four structure controls to recompute the rock map and wavefields. Rock properties are editable below the geological sections.</p>
+<p>Drag the block to rotate, zoom with the wheel or buttons and select a surface to set the receiver at the nearest interior node. The cutaway retains the salt. Block shows horizontal cuts and Isolate reveals a single body. Solver grid shows nearest samples with every material clipped. Colors indicate lithology or the selected property. Thin bedding lines and shadows are visual cues. The solver uses discrete rock IDs.</p>
+<p>The 3D view and geological sections evaluate continuous geometry. VTK exports the six point arrays at the selected spacing. The 129³ option samples the geometry every 5 m. It does not increase the wave solver resolution. The default is the simulation grid.</p>
 <h3>Compare wave modes</h3>
 <p>Vₚ₀ and Vₛ₀ are vertical P and S speeds in m/s. ε sets horizontal qP speed, δ affects oblique qP and qSV, and γ controls horizontal SH speed. The phase speed table uses the Christoffel matrix and an angle from the symmetry axis. These are local speeds in each material.</p>
 <p>The preset buttons reset the receiver and select the learned 20³ forecast. Use Forecast method to switch models for the current shot. For P → S conversion an explosion launches a gradient pulse in an isotropic upper layer. Inspect Curl Y near 240 ms and compare with No interface. In a uniform isotropic medium an unreflected P wave has zero curl. Boundaries and the grid can still affect this test.</p>
 <p>For SH, the Y force is perpendicular to the receiver line along X. Compare γ = 0.24 with γ = 0 at a 240 m offset. A pulse peak is sampled every 8 ms. Dispersion, finite bandwidth and near-field effects can shift it from geometric time.</p>
 <h3>Explore the cube</h3>
-<p>Drag a cube to rotate all three. The cutaway hides one quadrant for visibility. Click a section to relocate the receiver. Volumes use a shared, frame-relative amplitude scale. Residual is forecast minus reference. Auto gain scales it independently. Velocity model shows the material labels. All displacements have arbitrary amplitude units.</p>
+<p>Drag a cube to rotate all three. The cutaway hides one quadrant for visibility. Click a section to relocate the receiver. Volumes use a shared, frame-relative amplitude scale. Residual is forecast minus reference. Auto gain scales it independently. The material view shows rock labels in sections. All displacements have arbitrary amplitude units.</p>
 <h3>Forecast and scoring</h3>
 <p id="handoff"></p>
 <p>Stage 6 uses a linear encoder learned from 36 synthetic elastic shots across three grids. Each axis is reduced to 16, 20 or 24 coefficients by regularized proper orthogonal decomposition. The same orthonormal basis reconstructs the three components in reverse. A fixed sine basis provides an equal-size control.</p>
-<p>The compressed predictor uses Stage 5’s six learned temporal parameters with a reduced stiffness operator. It approximates the rotation with a polynomial and reconstructs every saved frame on the original grid. Blending the material map and truncating wave numbers can distort converted shear arrivals. The curved channel is absent from training.</p>
+<p>The compressed predictor uses Stage 5’s six learned temporal parameters with a reduced stiffness operator. It approximates the rotation with a polynomial and reconstructs every saved frame on the original grid. Blending the material map and truncating wave numbers can distort converted shear arrivals. The curved channel and all three basin scenes were absent from training. The prior encoders are frozen. Strong contrasts and interfaces can raise error substantially. The 2 ms control is disabled by the solver when its conservative stability bound fails.</p>
 <p>Stage 5 runs on the full grid. Exact rotation is a numerical control. The 2 ms comparator keeps the full grid and doubles the propagation time step after two 1 ms startup steps. All methods share the same inputs. These experiments use simulated data.</p>
 <p>Relative L₂ uses all three native staggered displacement fields over the volume at every displayed time after the handoff. The trace and CSV use interpolated values at the receiver. Derived fields are calculated for display. Colors and gain do not affect the error score. The shaded interval is input.</p>
 <p>Use Space for playback, arrow keys for stepping and the circular arrow to replay. CSV includes both three-component traces, the selected field, errors and material parameters.</p>

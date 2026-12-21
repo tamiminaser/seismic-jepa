@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),{Worker}=require('node:worker_threads');
-const page=fs.readFileSync('Wavefield-Stage6.html','utf8');
+const page=fs.readFileSync('Wavefield-Basin.html','utf8');
 const code=page.match(/<script id="solverCode">([\s\S]*?)<\/script>/)[1];
 const appended=page.match(/const code=\$\('solverCode'\).textContent\+'([^']*)'/)[1].replace('\\n','\n');
 const adapter=`
@@ -9,12 +9,12 @@ parentPort.on('message', data=>self.onmessage({data}));`;
 const worker=new Worker(adapter+code+appended,{eval:true});
 worker.once('message',r=>{
   worker.terminate();
-  assert.equal(r.frames.length,41);assert.equal(r.start,112);
+  assert.equal(r.frames.length,41);assert.equal(r.start,128);
   assert.equal(r.frames[14].ref,r.frames[14].hat);
-  assert.notEqual(r.frames[15].ref,r.frames[15].hat);
-  assert.equal(r.frames[40].hat.length,3*41**3);
-  assert.equal(r.mask.length,41**3);
-  assert(Math.abs(r.overall-require('./results.json').shots.default.methods.pod20.error)<1e-12);
+  assert.notEqual(r.frames[17].ref,r.frames[17].hat);
+  assert.equal(r.frames[40].hat.length,3*49**3);
+  assert.equal(r.mask.length,49**3);
+  assert(Math.abs(r.overall-require('./basin-results.json').basin.methods.pod20.overall)<1e-12);
   console.log('Worker and buffer transfer passed');
 });
-worker.postMessage({c:require('./presets')('default'),law:'pod20'});
+worker.postMessage({c:require('./presets')('basin'),law:'pod20'});

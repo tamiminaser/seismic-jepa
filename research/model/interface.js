@@ -39,16 +39,22 @@ function section(el,plane,f,mode){
   const im=temp.getContext('2d').createImageData(w,w),p=im.data;
   const [off,a,b,x,y,z0,src1,src2,src3]=plane==='xz'?[ry*w,1,d,rx,rz,ry,sx,sz,sy]:
      plane==='yz'?[rx,w,d,ry,rz,rx,sy,sz,sx]:[rz*d,1,w,rx,ry,rz,sx,sy,sz];
+  const col=config.rocks?Earth.colors(config,'rock'):null;
   const mag=1024/((mode==='diff'?f.emax:f.max)||1);
   for(let v=0;v<w;v++)for(let u=0;u<w;u++){
     const i=off+a*u+b*v,k=4*(v*w+u),B=result.mask[i];
     if(mode==='velocity'){
-      p[k]=B?36:18;p[k+1]=B?167:53;p[k+2]=B?165:86;
+      if(col){for(let q=0;q<3;q++)p[k+q]=col[B][q]}
+      else {p[k]=B?36:18;p[k+1]=B?167:53;p[k+2]=B?165:86;}
     }else{
       const val=mode==='diff'||mode==='fixed'?f.hat[i]-f.ref[i]:f[mode][i];
       const c=4*Math.min(2048,Math.max(0,Math.round(1024+mag*val)));
-      const tint=B*Math.max(0,1-Math.abs(mag*val)/600);
+      const tint=(col?0:B)*Math.max(0,1-Math.abs(mag*val)/600);
       p[k]=lut[c]+10*tint;p[k+1]=lut[c+1]+28*tint;p[k+2]=lut[c+2]+29*tint;
+      if(col){
+        const opacity=.27*Math.max(0,1-Math.abs(mag*val)/500);
+        for(let q=0;q<3;q++)p[k+q]+=opacity*(col[B][q]-p[k+q]);
+      }
       if((u&&B!==result.mask[i-a])||(v&&B!==result.mask[i-b])){
         p[k]+=(129-p[k])*.48;p[k+1]+=(211-p[k+1])*.48;p[k+2]+=(205-p[k+2])*.48;
       }
@@ -79,6 +85,7 @@ function cube(f){
   const p=f.ref,q=f.hat;
   const inv=1/(f.max||1),gain=mode==='auto'&&f.emax>1e-10*f.max?1/f.emax:inv;
   const step=playing||drag?1.0:.59,vel=mode==='velocity';
+  const geoColors=vel&&config.rocks?Earth.colors(config,'rock'):null;
   const ch=new Float64Array(12);
   const sx=config.sx,sy=config.sy;
   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
@@ -98,8 +105,10 @@ function cube(f){
       const vals0=a*inv,vals1=b*inv,vals2=(b-a)*gain;
       if(vel&&ch[11]<.99){
         const B=result.mask[Math.round(x)+w*Math.round(y)+d*Math.round(z)];
-        const opa=(1-ch[11])*(B?.36:.004)*step;
-        ch[8]+=opa*(B?29:43);ch[9]+=opa*(B?177:102);ch[10]+=opa*(B?176:163);ch[11]+=opa;
+        const opa=(1-ch[11])*(geoColors?.44:B?.36:.004)*step;
+        if(geoColors){for(let q=0;q<3;q++)ch[8+q]+=opa*geoColors[B][q]}
+        else{ch[8]+=opa*(B?29:43);ch[9]+=opa*(B?177:102);ch[10]+=opa*(B?176:163)}
+        ch[11]+=opa;
       }
       for(let k=0;k<(vel?2:3);k++){
         const v=k===0?vals0:k===1?vals1:vals2,l=k*4,abs=Math.min(1,Math.abs(v));
@@ -146,7 +155,7 @@ const position=(x,y,z)=>[x,y,z].map(k=>Math.round(k*config.dx)).join(', ')+' m';
 const isCube=()=>['cut','volume'].includes($('view').value);
 const setCamera=()=>{azimuth=.68;elevation=.42;$('zoom').value=100;fill($('zoom'))};
 const knobs=['speed','vs','eps','delta','gamma','other','vsB','epsB','deltaB','gammaB','freq'];
-const experiments=['default','channel','ps','null','sh','sh0'];
+const experiments=['basin','rift','arch','default','channel','ps','null','sh','sh0'];
 const labels={uz:'Z displacement',ux:'X displacement',uy:'Y displacement',div:'Divergence',curl:'Curl Y',mag:'Magnitude'};
 function params(){
   const n=+$('size').value,dx=640/n;
@@ -158,9 +167,16 @@ function params(){
     $(id+'Val').textContent=anis?p[id].toFixed(2):fmt(p[id])+(id==='freq'?' Hz':' m/s');
     fill($(id));
   }
+  if(p.kind==='basin'){
+    Object.assign(p,layout);
+    p.rocks=layout.rocks.map(r=>({...r}));
+  }
   return p;
 }
 const guide={
+ basin:'Ten rock types, two curved faults and a salt intrusion. Use the full Stage 5 forecast to check the compressed result.',
+ rift:'Fault-dominated basin with a broad channel. This preset removes the salt body.',
+ arch:'Folded reservoir and seal without salt or fault displacement.',
  channel:'The curved channel is absent from training. Try the fixed sine basis at the same rank.',
  default:'Compare 16³, 20³ and 24³ under Forecast method. Drag any cube to rotate all three.',
  ps:'An explosive source above a flat contrast. Inspect Curl Y at 240 ms, then select No interface.',
@@ -171,12 +187,12 @@ const guide={
 };
 function loadCase(id,method="pod20"){
   const p=preset(id),ps=id==='ps'||id==='null',sh=id==='sh'||id==='sh0';
-  active=id;setCamera();
+  active=id;setCamera();if(p.kind==='basin')resetEarth(id);
   for(const k of knobs)$(k).value=Math.round(p[k]*(/^(eps|delta|gamma)/.test(k)?100:1));
-  const defaults={size:p.n,kind:p.kind,shot:id==='channel'?'side':ps?'ps':sh?'center':'default',source:p.source,view:ps?'xz':sh?'xy':'cut',model:method,
+  const defaults={size:p.n,kind:p.kind,shot:id==='channel'||p.kind==='basin'?'side':ps?'ps':sh?'center':'default',source:p.source,view:ps?'xz':sh?'xy':'cut',model:method,
      component:id==='channel'?'ux':ps?'curl':sh?'uy':'uz',sliceMode:'ref',mode:'auto',rate:1,angle:45};
   for(const [k,v] of Object.entries(defaults))$(k).value=v;
-  [rx,ry,rz,frame]=id==='channel'?[30,27,24,22]:ps?[36,24,22,30]:sh?[35,20,20,id==='sh'?22:27]:[30,20,15,17];
+  [rx,ry,rz,frame]=p.kind==='basin'?[28,24,19,22]:id==='channel'?[30,27,24,22]:ps?[36,24,22,30]:sh?[35,20,20,id==='sh'?22:27]:[30,20,15,17];
   receiverGrid=p.n;config=null;result=null;memo=null;compute();
 }
 function compute(){
@@ -185,7 +201,7 @@ function compute(){
   if(job){job.terminate();job=null}
   const c=params(),law=c.model;
   for(const id of experiments)$(id).setAttribute('aria-pressed',String(active===id));
-  $('guide').textContent=guide[active];$('regionB').hidden=c.kind==='uniform';
+  $('guide').textContent=guide[active];studio(c);
   $('notice').textContent='';$('download').disabled=true;document.body.classList.add('busy');
   function fail(e){
     if(token!==revision)return;
@@ -195,6 +211,7 @@ function compute(){
   try{materials(c)}catch(e){fail(e);return}
   function accept(run){
     if(token!==revision)return;
+    geoPending=false;
     if(receiverGrid!==c.n)[rx,ry,rz]=[rx,ry,rz].map(x=>Math.min(c.n-1,Math.max(1,Math.round(x*c.n/receiverGrid))));
     receiverGrid=c.n;config=c;result=run;memo=null;$('display').hidden=false;document.body.classList.remove('busy');
     for(const id of ['x','y','z'])$(id).max=c.n-1;
@@ -215,13 +232,14 @@ function compute(){
     for(const [id,v] of [['init',run.setup],['advance',run.step],['decode',run.decode]])$(id).textContent=v.toFixed(1)+' ms';
     $('fdMs').textContent=run.fdMs.toFixed(1)+' ms';$('predMs').textContent=run.predMs.toFixed(1)+' ms';
     $('mem').textContent=(run.archive/1048576).toFixed(1)+' MiB';
-    $('material').textContent=c.kind==='uniform'?'Uniform':'B · Vₚ₀ '+fmt(c.other)+' m/s';
+    $('material').textContent=c.rocks?'Basin · '+new Set(run.mask).size+' rocks':c.kind==='uniform'?'Uniform':'B · Vₚ₀ '+fmt(c.other)+' m/s';
     $('sourceLabel').textContent='Source (X, Y, Z) · '+position(c.sx,c.sy,c.sz);
     $('window').textContent='Shading marks input through '+run.start+' ms. Click the trace to seek.';
     $('handoff').textContent='The source stops at '+run.start+' ms. The prediction uses three displacement components at '+(run.start-1)+' and '+run.start+' ms and the supplied VTI model. It receives no further observations. Outputs are saved every 8 ms.';
     document.querySelector('.track').style.setProperty('--start','calc(7px + (100% - 14px) * '+run.start/320+')');
-    const ppw=Math.min(c.vs,c.kind==='uniform'?c.vs:c.vsB)/(c.dx*c.freq);
+    const ppw=(c.rocks?Math.min(...c.rocks.map(r=>r.vs)):Math.min(c.vs,c.kind==='uniform'?c.vs:c.vsB))/(c.dx*c.freq);
     if(ppw<5)$('notice').textContent='Only '+ppw.toFixed(1)+' grid intervals per vertical S wavelength at the peak frequency. Expect numerical dispersion. Try a lower frequency or finer grid.';
+    if(c.rocks&&run.overall>.15)$('notice').textContent+=' The compressed forecast has '+pct(run.overall)+' vector error. Use the 1 ms reference for interpretation.';
     if(c.source==='explosion'&&run.compression>1)$('notice').textContent+=' Compression can create spurious curl. Compare with the full Stage 5 model before interpreting conversion amplitudes.';
     $('download').disabled=false;phaseTable();show(frame);
   }
@@ -299,7 +317,7 @@ for(const [id,x,y,z] of [['side',.25,0,0],['below',0,0,.375],['oblique',.1875,.1
     rx=Math.round(c.sx+x*c.n);ry=Math.round(c.sy+y*c.n);rz=Math.round(c.sz+z*c.n);show(frame);
   };
 }
-$('reset').onclick=()=>loadCase('default');
+$('reset').onclick=()=>loadCase('basin');
 $('method').onclick=$('info').onclick=()=>{pause();$('about').showModal()};$('close').onclick=()=>$('about').close();
 $('trace').onclick=e=>{const box=$('trace').getBoundingClientRect();seek(Math.round((e.clientX-box.left-46)/(box.width-61)*40))};
 document.addEventListener('keydown',e=>{
@@ -311,22 +329,29 @@ window.addEventListener('resize',()=>show(frame));
 function phaseTable(){
   if(!config)return;
   const c=config,t=+$('angle').value;fill($('angle'));$('angleVal').textContent=t+'°';
-  const mats=[c];if(c.kind!=='uniform')mats.push({speed:c.other,vs:c.vsB,eps:c.epsB,delta:c.deltaB,gamma:c.gammaB});
-  $('table').innerHTML='<table><tr><th>Material</th><th>qP</th><th>qSV</th><th>SH</th></tr>'+mats.map((m,i)=>'<tr><td>'+(i?'B':'A')+'</td>'+phase(m,t*Math.PI/180).map(v=>'<td>'+fmt(Math.round(v))+' m/s</td>').join('')+'</tr>').join('')+'</table>';
+  const mats=c.rocks||[c];if(!c.rocks&&c.kind!=='uniform')mats.push({speed:c.other,vs:c.vsB,eps:c.epsB,delta:c.deltaB,gamma:c.gammaB});
+  $('table').innerHTML='<table><tr><th>Material</th><th>qP</th><th>qSV</th><th>SH</th></tr>'+mats.map((m,i)=>'<tr><td>'+(m.name||(i?'B':'A'))+'</td>'+phase(m,t*Math.PI/180).map(v=>'<td>'+fmt(Math.round(v))+' m/s</td>').join('')+'</tr>').join('')+'</table>';
 }
 $('angle').oninput=phaseTable;
 $('download').onclick=()=>{
   if(!config||!result)return;
   const c=config,i=ix(),key=$('component').value;
-  const fields=['ux','uy','uz','div','curl','mag'],keys=Object.keys(c);
+  const fields=['ux','uy','uz','div','curl','mag'],metadata={...c};
+  if(c.rocks){
+    delete metadata.rocks;
+    for(const q of ['speed','vs','eps','delta','gamma','other','vsB','epsB','deltaB','gammaB','depth'])delete metadata[q];
+    metadata.receiver_rock_id=result.mask[i];
+    c.rocks.forEach((r,j)=>rockValues.forEach(k=>metadata['rock'+j+'_'+k]=r[k]));
+  }
+  const keys=Object.keys(metadata);
   const headers=['time_ms','stage',...fields.flatMap(k=>[k+'_ref',k+'_forecast']),'vector_frame_l2','selected_field','rx_m','ry_m','rz_m','start_ms','total_vector_l2','projection_l2','dynamics_l2','state_ratio','forecast_ms','reference_ms',...keys];
   const rows=[headers.join(',')];
   for(const f of result.frames){
     const probes=fields.flatMap(k=>[sample(f.ref,i,c.n,c.dx,k),sample(f.hat,i,c.n,c.dx,k)]);
-    rows.push([f.t,f.rel===null?'input':'forecast',...probes,f.rel,key,rx*c.dx,ry*c.dx,rz*c.dx,result.start,result.overall,f.floor,f.dynamic,result.compression,result.predMs,result.fdMs,...keys.map(k=>c[k])].join(','));
+    rows.push([f.t,f.rel===null?'input':'forecast',...probes,f.rel,key,rx*c.dx,ry*c.dx,rz*c.dx,result.start,result.overall,f.floor,f.dynamic,result.compression,result.predMs,result.fdMs,...keys.map(k=>metadata[k])].join(','));
   }
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([rows.join('\r\n')+'\r\n'],{type:'text/csv'}));
-  link.download='stage6-'+c.kind+'-'+c.source+'-'+(c.n+1)+'.csv';document.body.append(link);link.click();link.remove();
+  link.download='BasinTrace-'+c.kind+'-'+c.source+'-'+(c.n+1)+'.csv';document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(link.href),1500);
 };
 function redraw(){
@@ -335,7 +360,7 @@ function redraw(){
   $('third').textContent=mode==='velocity'?'Model':'Residual';
   $('zoom').disabled=$('camera').disabled=!vol;
   $('explanation').textContent=vol?'Drag any cube to rotate all three. Markers show projected positions.':'Click a section to move the receiver. Depth increases downward.';
-  $('gainText').textContent=mode==='velocity'?'A · blue   /   B · turquoise':f.rel===null?'Shared input':
+  $('gainText').textContent=mode==='velocity'?(config.rocks?'Rock colors · see basin legend':'A · blue   /   B · turquoise'):f.rel===null?'Shared input':
     'Residual '+(mode==='fixed'?'×1':f.emax>1e-10*f.max?'×'+fmt(f.max/f.emax>10?Math.round(f.max/f.emax):+(f.max/f.emax).toPrecision(2)):'≈ 0')+' · peak '+f.emax.toExponential(2);
   maps.forEach(m=>m.style.cursor=vol?'grab':'crosshair');
   if(vol)cube(f);
@@ -378,7 +403,7 @@ function drawTrace(){
   }
   line(X(f.t),8,X(f.t),h-24,'#087969');g.fillStyle='#087969';g.beginPath();g.arc(X(f.t),Y(read(f,'ref')),4,0,2*Math.PI);g.fill();
   $('receiver').textContent='X, Y, Z = '+position(rx,ry,rz)+'  ·  '+f.t+' ms  ·  '+read(f,'ref').toPrecision(3)+' / '+read(f,'hat').toPrecision(3)+' a.u.';
-  trio();curve6();
+  trio();curve6();gather();earthPlanes();
   $('path').textContent=Math.round(config.dx*Math.hypot(rx-config.sx,ry-config.sy,rz-config.sz))+' m offset';
 }
 function pause(){
@@ -462,4 +487,5 @@ function comparison(){
   });
 }
 $('benchmark').onchange=comparison;
-$('benchmark').value='default';report();comparison();loadCase('default');
+/*STUDIO*/
+$('benchmark').value='default';$('exportSize').value='current';report();comparison();basinReport();loadCase('basin');
