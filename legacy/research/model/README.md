@@ -1,4 +1,6 @@
-# Reproduce the Seismic JEPA experiment
+# Reproduce the archived 640 m experiment
+
+This folder preserves the earlier 640 m study and its undersampled high-frequency wavefields. The [current sector study](../../../README.md) has separate code, data and run instructions. The matching shot labels refer to different simulations.
 
 [Project overview and viewer walkthrough](../../README.md) · [Paper](../../Seismic-JEPA.pdf) · [Per-shot results](../paired-results.csv)
 
@@ -11,7 +13,7 @@ The repository includes the fitted model, all six sets of forecast scores and th
 | [Refit the correction](#refit-the-correction) | Solve for the weights from saved training statistics and rebuild the viewer | Python 3.10+, NumPy and Node.js 24 |
 | [Regenerate the study](#regenerate-the-study) | Generate wavefields, train, validate and score all cases | Same tools plus about 2.5 GB of temporary disk space |
 
-Start each section at the **repository root** in a fresh terminal. Commands use macOS or Linux shell syntax. Keep the `research/` directory intact. Several scripts write results alongside their inputs, so use a separate clone for experiments that change the fitted model.
+Start each section in the **legacy** directory. From the repository root, run `cd legacy` first. If you are already in `legacy/research/model`, run `cd ../..` instead. Commands use macOS or Linux shell syntax. Keep the `research/` directory intact. Several scripts write results alongside their inputs, so use a separate clone for experiments that change the fitted model.
 
 ## Check the paper
 
@@ -111,7 +113,7 @@ The wider-domain check can require over 1 GB of working memory. The viewer offer
 
 ## Regenerate the paper
 
-The [PDF](../../Seismic-JEPA.pdf), [LaTeX source](../../Seismic-JEPA.tex) and [figures](../../figures/) are supplied. To redraw the plots from archived results, start at the repository root with the Python environment from the fitting step and a LaTeX installation.
+The [PDF](../../Seismic-JEPA.pdf), [LaTeX source](../../Seismic-JEPA.tex) and [figures](../../figures/) are supplied. To redraw the plots from archived results, start in the `legacy` directory with the Python environment from the fitting step and a LaTeX installation.
 
 ```sh
 source .venv/bin/activate
@@ -121,4 +123,4 @@ pdflatex -halt-on-error Seismic-JEPA.tex
 pdflatex -halt-on-error Seismic-JEPA.tex
 ```
 
-The second pass resolves cross-references. Alternatively, use `tectonic -X compile Seismic-JEPA.tex`. To recreate the geological illustration and section data, install `@napi-rs/canvas` at the repository root and run `node research/geometry.js` before plotting. The manuscript contains static numerical tables. Rerunning a simulation does not rewrite the paper.
+The second pass resolves cross-references. Alternatively, use `tectonic -X compile Seismic-JEPA.tex`. To recreate the geological illustration and section data, install `@napi-rs/canvas` in `legacy/` and run `node research/geometry.js` there before plotting. The manuscript contains static numerical tables. Rerunning a simulation does not rewrite the paper.

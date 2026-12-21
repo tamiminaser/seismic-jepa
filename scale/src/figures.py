@@ -99,19 +99,22 @@ def sector():
                     ('R1   /   Forecast on the training grid','Learned with detail','32 m reference',l,a,xt,yt)])
 def rollout(scores):
     start('rollout',235)
+    top = max(max(s['curve']) for key in ('R1','R7') for s in scores[key].values())
+    # Use one scale for both shots, with ticks at multiples of 0.1 percentage point.
+    tick = np.ceil(1.04*top*1000/4)/10
     for i,k in enumerate(['R1','R7']):
         x=41+298*i
-        text(x,210,{'R1':'R1   Vertical force, 1.6 Hz','R7':'R7   Explosion, 1.8 Hz'}[k],13,ink,True)
+        text(x,210,{'R1':'R1   Vertical force, 1.6 Hz','R7':'R7   Radial force, 1.8 Hz'}[k],13,ink,True)
         for j in range(5):
             y=52+35*j
             rule(x,y,x+246,y)
-            text(x-7,y-3,'%.1f'%(j*.2)+('%' if j==4 else ''),11,grey,align='right')
+            text(x-7,y-3,'%.1f'%(j*tick)+('%' if j==4 else ''),11,grey,align='right')
         for n in [0,9,19,29]:
             text(x+n*246/29,36,'%0.2f'%(.84+.04*n)+(' s' if n==29 else ''),11,grey,align='right' if n==29 else 'mid')
         for j,(label,col,caption) in enumerate([('zero',grey,'None'),('fixed',blue,'Fixed'),('learned',teal,'Fitted'),
                                      ('fixed_detail',blue,'Fixed + detail'),('learned_detail',teal,'Fitted + detail')]):
             if j in [1,3]:c.setDash([4,2])
-            y=52+np.array(scores[k][label]['curve'])*17500
+            y=52+np.array(scores[k][label]['curve'])*(3500/tick)
             assert y.max()<193
             for l in range(29):
                 rule(x+l*246/29,y[l],x+(l+1)*246/29,y[l+1],col,1.8 if j<3 else 2.9)
@@ -157,6 +160,48 @@ def tables(scores):
     early,mid,late=np.load(res/'grid.npz')['sums'].reshape(8,3,10).sum(axis=2).T
     for label,total in [('Early',early),('Middle',mid),('Late',late)]:
         values[label+'Spatial']='%.2f'%(100*np.sqrt(total[7]/total[4]))
+    def sci(x):
+        m,e = f"{x:.2e}".split('e')
+        return m+r'\times 10^{'+str(int(e))+'}'
+    def load(filename):
+        return json.loads((res/f'{filename}.json').read_text())
+    ab = load('ablations')
+    domain = load('domain')['pairs']
+    local = load('patch')['relative_l2']
+    axis = load('axis')
+    step = ab['one_step']
+    paired = ab['paired']
+    values.update(
+        TrainZero=pc(fit['zero']), TrainFixed=pc(fit['fixed']), TrainFit=pc(fit['learned']),
+        CondRaw=sci(step['condition']), CondReg=sci(step['ridge_condition']),
+        RidgeValue=sci(fit['ridge']), RLinear=pc(metric('R1','learned','volume')),
+        RDetail=pc(metric('R1','learned_detail','volume')),
+        RLineFixed=pc(metric('R1','fixed_detail','line')), RLineFit=pc(metric('R1','learned_detail','line')),
+        OuterVolume=pc(domain['outgoing_extension']['volume']),
+        AxisChange='%.2f'%(100*axis['different_fraction']),
+        AxisFD='%.5f'%(100*axis['fd_symmetry']), AxisFit=pc(axis['fitted_symmetry']),
+        AxisAligned='%.5f'%(100*axis['aligned_symmetry']),
+        AxisNative=pc(axis['metrics']['learned_detail']['volume']),
+        NTwoFixed='%.4f'%(100*metric('N2','fixed','volume')),
+        NTwoFit='%.4f'%(100*metric('N2','learned','volume')),
+        NTwoFixedDetail=pc(metric('N2','fixed_detail','volume')),
+        NTwoFitDetail=pc(metric('N2','learned_detail','volume')),
+        LinearGain='%.2f'%paired['Linear volume']['median_relative_pct'],
+        LineIncrease='%.2f'%(-paired['Receiver line with detail']['median_relative_pct']),
+        LineFixed=pc(med(E,'line','fixed_detail')), LineFitted=pc(med(E,'line','learned_detail')),
+        DetailGain='%.2f'%paired['Volume with detail']['median_relative_pct'])
+    # Separate late-frame diagnostics from the energy-weighted pooled score.
+    worst = max(E, key=lambda k: metric(k,'learned_detail','worst'))
+    index = int(np.argmax(metric(worst,'learned_detail','curve')))
+    values.update(MedianLast=pc(med(E,'last','learned_detail')), PeakShot=worst,
+                  PeakTime=f'{0.84+0.04*index:.2f}', PeakError=pc(metric(worst,'learned_detail','worst')))
+    for tag,freq in [('Twelve','12'),('Sixteen','16')]:
+        for label,window in [('Local','full'),('Late','late')]:
+            values[label+tag]='%.2f'%(100*local[freq][window])
+    save('domain',[[caption,pc(domain[k]['volume']),pc(domain[k]['line'])] for caption,k in [
+        ('Strip, standard vs extended','sponge_extension'),
+        ('One-way, standard vs extended','outgoing_extension'),
+        ('Extended strip vs extended one-way','wide_vs_wide')]])
     print(values)
     (res/'values.tex').write_text(''.join(r'\newcommand{\%s}{%s}'%(k,v)+'\n' for k,v in values.items()))
 if __name__=='__main__':

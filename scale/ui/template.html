@@ -1,37 +1,133 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Seismic JEPA • Sector study</title><style>/*STYLE*/</style></head>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seismic JEPA • Sector study</title>
+<style>/*STYLE*/</style>
+</head>
 <body>
-<header><div class="wrap row"><div class="brand"><svg width="43" height="30" viewBox="0 0 43 30"><path d="M0 16h8L12 11l3 9L20 1l4 28 4-19 4 8 3-2h8" fill="none" stroke="#72ddd1" stroke-width="2.2"/></svg>Seismic JEPA</div><span>3D ELASTIC MODELING &nbsp; / &nbsp; SECTOR STUDY</span><button id="how">Run a new shot</button></div></header>
-<div class="wrap"><div class="intro row"><div><div class="eyebrow">01 &nbsp; / &nbsp; SYNTHETIC SURVEY</div><h1 id="name">Loading the 3D sector</h1><div id="info">Unpacking simulation output…</div></div>
-<div class="row"><label>Saved shot<select id="shot"></select></label><label>Forecast<select id="method"><option value="learned_detail">Learned + detail</option><option value="fixed_detail">Fixed + detail</option><option value="learned">Learned</option><option value="fixed">Fixed</option><option value="zero">No correction</option></select></label></div></div>
-<main>
-<section class="earth"><div class="row between"><h2>Subsurface</h2><select id="layer" aria-label="Model property"><option value="0">Rock type</option><option value="1">Vertical P speed</option><option value="2">Vertical S speed</option><option value="3">Density</option></select></div>
-<canvas id="cube" width="860" height="690" aria-label="Rotatable geologic block"></canvas>
-<div class="row"><label for="depth">Top cut</label><input id="depth" type="range" min="0" max="75" value="10"><b id="depthLabel"></b></div>
-<div class="row"><label for="az">Rotate</label><input id="az" type="range" min="-180" max="180" value="33"><b id="angleLabel"></b></div>
-<div id="key"></div><small>3.072 × 3.072 × 2.560 km · 32 m cells<br><span id="sampling"></span><br>Rotate by dragging. The cut changes the view only.</small></section>
-<section class="wave"><div class="row between"><h2>Vertical displacement</h2><select id="field" aria-label="Display"><option value="slice">X–Z through source</option><option value="line">Receiver gather</option></select></div>
-<div class="metrics"><div>Volume error<b id="err">–</b></div><div>Receiver line<b id="lineErr">–</b></div><div>Frame error<b id="ferr">–</b></div><div>Time<b id="timeText">–</b></div></div>
-<div class="panels"><figure>FD reference<canvas id="reference" width="384" height="316"></canvas></figure><figure>Prediction<canvas id="forecast" width="384" height="316"></canvas></figure><figure>Residual<canvas id="diff" width="384" height="316"></canvas></figure></div>
-<div class="row between"><small id="scale"></small><small id="gain"></small></div>
-<div class="row player"><button id="play">▶ Play</button><input id="time" type="range" min="0" max="29" value="8" aria-label="Forecast time"><button id="step" aria-label="Next frame">+40 ms</button></div>
-<div class="row between"><h2>Receiver trace</h2><button id="csv">Export CSV</button></div>
-<div class="row"><label for="rx">Position X</label><input type="range" id="rx" min="0" max="95" value="42"><b id="rxLabel"></b></div>
-<canvas id="trace" width="1150" height="248"></canvas>
-<div class="row between"><small><i class="blue"></i>Reference &nbsp; <i class="orange"></i>Prediction</small><small>Y 1,536 m &nbsp;·&nbsp; depth 160 m</small></div></section>
-</main>
-<section class="full"><div class="eyebrow">02 &nbsp; / &nbsp; FORECAST ERROR</div><h2>What does learning change?</h2><p>Read across each row to hold the output method fixed. Read down a column to see the effect of reconstructing detail. Percentages compare all three displacement components with direct simulation over the physical volume, 0.84–2.00 s.</p><div id="matrix"></div><small>Choose a value to inspect that forecast. The detail option restores discarded displacement at the output without changing the predicted state. Each method starts from the same simulation at 0.80 s. The vertical slices are stored at 40 ms intervals. The solver advances in 2.5 ms steps.</small></section>
-<section class="full" id="checks" hidden><div class="eyebrow">03 &nbsp; / &nbsp; SPATIAL SAMPLING</div>
-<div class="row between"><h2>What changes on a finer grid?</h2><select id="freq" aria-label="Grid comparison"><option value="16">Local · 16 Hz</option><option value="12">Local · 12 Hz</option><option value="0">R1 · Refine space and time</option><option value="-1">R1 · Halve time step</option><option value="-2">R1 · Halve cell size</option></select></div>
-<p id="gridText"></p><small id="gridDesign"></small>
-<div class="panels"><figure id="c1">Standard</figure><figure id="c2">Fine</figure><figure>Difference</figure>
-<canvas id="gridA" width="480" height="280"></canvas><canvas id="gridB" width="480" height="280"></canvas><canvas id="gridC" width="480" height="280"></canvas></div><small id="gridCap"></small></section>
-<details class="full"><summary>Material properties and methods</summary><div id="rocks"></div><p>All cases use the same rock table. Vertical transverse isotropy (VTI) keeps the symmetry axis vertical through the folds. Salt is isotropic. The top is traction-free with absorbing layers on the sides and base. The 3D model is synthetic. Recorded fields use arbitrary amplitude units.</p></details>
-<footer>SEISMIC JEPA &nbsp; / &nbsp; OFFLINE PLAYBACK &nbsp; · &nbsp; Generated from native solver output</footer></div>
-<dialog id="dialog"><div class="row between"><h2>Run a new 3D shot</h2><button id="close">Close</button></div>
-<p>This file replays the computed shots. Use the repository on a Mac or Linux computer to simulate another shot. Run the build once, then run the command below from the repository root with Python and NumPy.</p>
-<div class="row"><label>Source<select id="source"><option value="z">Vertical force</option><option value="x">X force</option><option value="y">Y force</option><option value="e">Explosion</option></select></label><label>Peak frequency<select id="hz"><option>1.6</option><option>1.7</option><option>1.8</option></select></label></div>
-<pre id="cmd"></pre><p>Open <b>.runs/Custom.html</b> when the runs finish. The command also accepts <b>--x</b>, <b>--y</b> and <b>--z</b> in multiples of 32 m, and <b>--width</b>, <b>--fold</b>, <b>--throw</b> and <b>--channel</b> in metres. Use <b>--help</b> for ranges.</p></dialog>
+<header>
+  <div class="wrap row">
+    <div class="brand"><svg aria-hidden="true" width="43" height="30" viewBox="0 0 43 30"><path d="M0 16h8L12 11l3 9L20 1l4 28 4-19 4 8 3-2h8" fill="none" stroke="#72ddd1" stroke-width="2.2"/></svg>Seismic JEPA</div>
+    <span>3D ELASTIC MODELING &nbsp; / &nbsp; SECTOR STUDY</span>
+    <button id="how" disabled>Run a new shot</button>
+  </div>
+</header>
+<div class="wrap">
+  <div class="intro row">
+    <div>
+      <div class="eyebrow">01 &nbsp; / &nbsp; SYNTHETIC SURVEY</div>
+      <h1 id="name" aria-live="polite">Loading the 3D sector</h1>
+      <div id="info">Unpacking simulation output…</div>
+      <noscript>Enable JavaScript in your browser to view the recorded simulations.</noscript>
+    </div>
+    <div class="row">
+      <label>Saved shot<select id="shot"></select></label>
+      <label>Forecast<select id="method"></select></label>
+    </div>
+  </div>
+  <main>
+    <section class="earth">
+      <div class="row between">
+        <h2>Subsurface</h2>
+        <select id="layer" aria-label="Model property">
+          <option value="0">Rock type</option><option value="1">Vertical P speed</option>
+          <option value="2">Vertical S speed</option><option value="3">Density</option>
+          <option value="4">Anisotropy ε</option><option value="5">Anisotropy δ</option>
+          <option value="6">Anisotropy γ</option>
+        </select>
+      </div>
+      <div class="block">
+        <canvas id="cube" width="860" height="690" role="img" aria-label="Rotatable geological block"></canvas>
+        <div class="marks"><span><i class="source"></i>Source</span><span><i class="receiver"></i>Receiver</span><span>– – X–Z section</span></div>
+        <small>Markers project onto the cut. Drag to rotate.</small>
+      </div>
+      <div class="controls">
+        <div class="row"><label for="depth">Top cut</label><input id="depth" type="range" min="0" max="79" value="10"><b id="depthLabel"></b></div>
+        <div class="row"><label for="az">Rotate</label><input id="az" type="range" min="-180" max="180" value="33"><b id="angleLabel"></b></div>
+        <div id="key"></div>
+        <small id="unit"></small>
+        <small>3.072 × 3.072 × 2.560 km · 32 m cells<br><span id="sampling"></span></small>
+      </div>
+    </section>
+    <section class="wave">
+      <div class="row between">
+        <h2>Vertical displacement</h2>
+        <select id="field" aria-label="Display">
+          <option value="slice">X–Z through source</option><option value="line">Receiver gather</option>
+        </select>
+      </div>
+      <div class="metrics">
+        <div>3D volume error<b id="err">–</b></div>
+        <div>Vertical gather error<b id="lineErr">–</b></div>
+        <div>3D frame error<b id="ferr">–</b></div>
+        <div>Time from peak<b id="timeText">–</b></div>
+      </div>
+      <div class="panels" id="fields">
+        <figure>FD reference<canvas id="reference" width="384" height="316" role="img" aria-label="Direct simulation"></canvas></figure>
+        <figure>Prediction<canvas id="forecast" width="384" height="316" role="img" aria-label="Predicted field"></canvas></figure>
+        <figure>Prediction − FD<canvas id="diff" width="384" height="316" role="img" aria-label="Signed residual"></canvas></figure>
+      </div>
+      <div class="row between"><small id="scale"></small><small id="gain"></small></div>
+      <div class="row between display">
+        <small class="colorbar">Negative <i></i> Positive</small>
+        <select id="scaling" aria-label="Color scales">
+          <option value="shared">Lock scales across forecasts</option>
+          <option value="auto">Fit scales to each view</option>
+          <option value="raw">No residual gain</option>
+        </select>
+      </div>
+      <div class="row player">
+        <button id="play">▶ Play</button>
+        <input id="time" type="range" min="0" max="29" value="8" aria-label="Forecast time">
+        <button id="step" aria-label="Next frame">+40 ms</button>
+      </div>
+      <div class="row between"><h2>Receiver trace</h2><button id="csv" disabled>Export gather CSV</button></div>
+      <div class="row"><label for="rx">Position X</label><input type="range" id="rx" min="0" max="95" value="42"><b id="rxLabel"></b></div>
+      <canvas id="trace" width="1150" height="248" role="img" aria-label="Reference and prediction at one receiver"></canvas>
+      <div class="row between"><small><i class="blue"></i>Reference &nbsp; <i class="orange"></i>Prediction</small><small>Y 1,536 m &nbsp;·&nbsp; depth 160 m</small></div>
+      <small id="samples"></small>
+    </section>
+  </main>
+  <section class="full">
+    <div class="eyebrow">02 &nbsp; / &nbsp; FORECAST ERROR</div>
+    <h2>What does learning change?</h2>
+    <p>Compare fixed and fitted weights in the linear row to isolate the effect on propagation. Read down a column to see how restoring detail changes the displayed field for the same predicted state.</p>
+    <div id="matrix"></div>
+    <small>Choose any percentage to inspect that forecast. The table pools squared errors over the three physical displacement components and all 30 outputs, then takes the square root relative to the 32 m direct simulation. The volume excludes the exterior padding. The vertical gather uses 96 receivers at 160 m depth.</small>
+  </section>
+  <section class="full" id="checks" hidden>
+    <div class="eyebrow">03 &nbsp; / &nbsp; SPATIAL SAMPLING</div>
+    <div class="row between"><h2>How sensitive are the results to the simulation grid?</h2><select id="freq" aria-label="Grid comparison"></select></div>
+    <p id="gridText"></p><small id="gridDesign"></small>
+    <div class="panels">
+      <figure><span id="c1"></span><canvas id="gridA" width="480" height="280" role="img" aria-label="First receiver gather"></canvas></figure>
+      <figure><span id="c2"></span><canvas id="gridB" width="480" height="280" role="img" aria-label="Second receiver gather"></canvas></figure>
+      <figure>First − second<canvas id="gridC" width="480" height="280" role="img" aria-label="Signed difference of the receiver gathers"></canvas></figure>
+    </div>
+    <small id="gridCap"></small>
+  </section>
+  <details class="full">
+    <summary>Material properties and methods</summary>
+    <div id="rocks"></div>
+    <p>All cases use the same rock table. Vertical transverse isotropy (VTI) keeps the symmetry axis vertical through the folds. Salt is isotropic. A traction-free top and one-way conditions on the sides and base approximate an open subsurface. The domain extension check measures the remaining sensitivity. The geology is synthetic.</p>
+    <p>The full-sector forecast begins at 0.80 s after the source peak. The solver advances in 2.5 ms steps and records every 40 ms. Displayed sections use 16-bit quantization, with separate scales for the reference and each residual. The recorded gather uses single precision. The solver computes all volume scores before display conversion. Amplitudes use arbitrary units.</p>
+    <p>Reference and prediction always share a color scale. Locked scales also hold the gain fixed across methods and time for a given shot and view. Fitting the colors to each view emphasizes structure but changes gain. Select no gain to see the residual on the field scale. The time and receiver sliders select one recorded vertical sample. Click the gather to select both.</p>
+  </details>
+  <footer>SEISMIC JEPA &nbsp; / &nbsp; OFFLINE PLAYBACK &nbsp; · &nbsp; Generated from native solver output</footer>
+</div>
+<dialog id="dialog" aria-labelledby="runTitle">
+  <div class="row between"><h2 id="runTitle">Run a new 3D shot</h2><button id="close">Close</button></div>
+  <p>This file replays the computed shots. Use the repository to simulate another shot. Run the build once, then run the command below from the repository root with Python and NumPy.</p>
+  <div class="row">
+    <label>Source<select id="source"><option value="z">Vertical force</option><option value="x">X force</option><option value="y">Y force</option><option value="e">Radial source</option></select></label>
+    <label>Peak frequency (Hz)<select id="hz"><option>1.6</option><option>1.7</option><option>1.8</option></select></label>
+  </div>
+  <pre id="cmd"></pre>
+  <p>Open <b>.runs/Custom.html</b> when the runs finish. Use multiples of 32 m for <b>--x</b>, <b>--y</b> and <b>--z</b>. Set <b>--width</b>, <b>--fold</b>, <b>--throw</b> and <b>--channel</b> in metres. Use <b>--help</b> for ranges.</p>
+</dialog>
 <script>const data=/*DATA*/;
-/*JS*/</script></body></html>
+/*JS*/</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+{
+  "receivers": 96,
+  "shots": 12,
+  "total": 1152,
+  "metric": "Per trace L2 divided by the corresponding direct L2 across 30 samples. Fractions.",
+  "linear": {
+    "fixed": {
+      "median": 0.0033364426210866598,
+      "p90": 0.0069387573858255515,
+      "worst": 0.017637542075923447,
+      "worst_shot": "N2",
+      "worst_x_m": 2176
+    },
+    "learned": {
+      "median": 0.003431270545408505,
+      "p90": 0.007126182107052223,
+      "worst": 0.016439327736755435,
+      "worst_shot": "N2",
+      "worst_x_m": 2208
+    },
+    "improved": 514,
+    "improved_by_shot": {
+      "N1": 35,
+      "N2": 80,
+      "N3": 62,
+      "R1": 30,
+      "R2": 29,
+      "R3": 31,
+      "R4": 37,
+      "R5": 44,
+      "R6": 59,
+      "R7": 33,
+      "R8": 25,
+      "R9": 49
+    }
+  },
+  "detail": {
+    "fixed": {
+      "median": 0.0031504143057130233,
+      "p90": 0.006541386960005941,
+      "worst": 0.01589096202184058,
+      "worst_shot": "N2",
+      "worst_x_m": 2176
+    },
+    "learned": {
+      "median": 0.003136399760436918,
+      "p90": 0.006830510852038004,
+      "worst": 0.012028296136287097,
+      "worst_shot": "R9",
+      "worst_x_m": 1376
+    },
+    "improved": 595,
+    "improved_by_shot": {
+      "N1": 60,
+      "N2": 77,
+      "N3": 66,
+      "R1": 51,
+      "R2": 34,
+      "R3": 41,
+      "R4": 56,
+      "R5": 49,
+      "R6": 65,
+      "R7": 30,
+      "R8": 28,
+      "R9": 38
+    }
+  }
+}

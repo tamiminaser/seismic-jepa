@@ -1,10 +1,12 @@
 # Seismic JEPA
 
-**Can we restart a 3D seismic simulation from a compressed wavefield and still predict the next reflection?**
+**How much of a seismic wavefield must we keep to predict what happens next?**
 
-Seismic forward modeling starts with a source and a subsurface model. The elastic wave equation tells us how the rocks move and what a receiver would record. Imaging and inversion often need to revisit this motion. Saving less of it is useful only if we can recover the arrivals we care about.
+Seismic forward modeling turns a source and a model of the subsurface into the motion recorded by receivers. Imaging and inversion revisit these wavefields many times. Compressing them saves storage, but discarded motion can still influence later arrivals.
 
-This experiment applies the prediction objective of a **Joint Embedding Predictive Architecture (JEPA)**. A fixed spatial basis encodes the present and future wavefields in the same coordinates. The elastic solver advances the prediction. Eight fitted weights estimate how the motion discarded by compression affects the next step.
+This experiment borrows a learning objective from **Joint Embedding Predictive Architectures (JEPA)**. The same fixed spatial basis encodes a wavefield now and 40 ms later. A 3D elastic solver advances the state. Eight fitted weights estimate the influence of motion lost during compression. After a single restart, the model predicts 30 intervals without seeing another reference frame.
+
+We compare the predicted state and its reconstructed wavefield separately. The main finding is a trade-off. The learned correction improves the reconstructed volume much more consistently than it improves the signal at the receivers.
 
 [Read the paper](Seismic-JEPA.pdf) · [Open the offline viewer file](Wavefield-Guided.html) · [Compare all shots](scale/results/scores.csv) · [Reproduce the study](scale/README.md)
 
@@ -14,7 +16,7 @@ This experiment applies the prediction objective of a **Joint Embedding Predicti
 
 ## Explore the results
 
-On GitHub, open [Wavefield-Guided.html](Wavefield-Guided.html), select **Download raw file** and open the downloaded file in a current desktop browser. It contains four computed 3D experiments and the grid tests. No server or installation is required. On a Mac you can also run the following commands.
+On GitHub, open [Wavefield-Guided.html](Wavefield-Guided.html), select **Download raw file** and open the downloaded file in a current desktop browser. It contains slices, receiver gathers and scores from four computed 3D experiments, plus nine numerical comparisons. No server or installation is required. On a Mac you can also run the following commands.
 
 ```sh
 git clone https://github.com/tamiminaser/seismic-jepa.git
@@ -26,20 +28,54 @@ open Wavefield-Guided.html
 2. Press **Play**. The direct solver gives the predictor its initial pair at 0.80 s. The next 30 frames show the autonomous forecast from 0.84 to 2.00 s. The residual has its own annotated gain.
 3. In **What does learning change?**, choose **Fixed** and **Fitted** in the linear row. Then choose the fitted value in the detail row. Only the last choice changes how the same predicted coefficients are displayed.
 4. Switch to **Receiver gather**, move the receiver along X and export the traces. The line is at Y = 1,536 m and depth 160 m. The line score and the three-component volume score answer different questions.
-5. Under **What changes on a finer grid?**, choose the full-sector spacing and time checks or the separate high-frequency window. Both sides of these comparisons come from direct elastic simulations.
+5. Keep **Lock scales across forecasts** on to compare methods fairly. Choose **No residual gain** to see the error at the wavefield scale. The grid panel includes R1 mesh, time, domain and forecast comparisons, plus two direct high-frequency tests. These controls stay fixed when you change shots.
 
 ## What the experiment found
 
-The fitted correction reduced volume error on **all 12 evaluation shots** with the same linear output rule. The size of that improvement matters. Restoring fine detail contributes much of the apparent gain in the displayed wavefield.
+<!-- measured-results:start -->
 
-| Median relative error over 12 shots | No correction | Fixed weights | Fitted weights |
+The fitted correction lowered the three-component volume error on **7 of 12 shots** when both methods used the same linear reconstruction. The median paired error reduction was **0.32%**. With detail restored it was **15.26%**. The clearest gain comes when fitting changes both prediction and reconstruction.
+
+| Median error across 12 shots | No correction | Fixed weights | Fitted weights |
 | --- | ---: | ---: | ---: |
-| Predicted displacement coefficients | 0.159% | 0.101% | 0.057% |
-| Three-component volume with linear output | 0.430% | 0.410% | 0.400% |
-| Three-component volume with detail restored | — | 0.276% | 0.136% |
-| Vertical receiver gather with detail restored | — | 0.139% | 0.104% |
+| Predicted displacement coefficients | 0.528% | 0.473% | 0.478% |
+| Volume with linear reconstruction | 0.570% | 0.534% | 0.538% |
+| Volume with detail | — | 0.422% | 0.362% |
+| Vertical receiver gather with linear reconstruction | 0.352% | 0.319% | 0.331% |
+| Vertical receiver gather with detail | — | 0.309% | 0.323% |
 
-These are differences from the **32 m finite-difference reference**. For R1, the fitted forecast with detail differs from that reference by **0.093%** on a common sampling lattice. Refining the direct simulation to 16 m changes the sampled field by **3.982%**. That larger discrepancy limits what we can infer about physical accuracy from a low forecast error. The study uses synthetic data and covers 1.2 s after restart. It does not establish accuracy on field data.
+Each error is a relative L2 norm pooled over 30 forecast frames against the **same 32 m direct simulation**. The paired reduction compares fixed and fitted errors within each shot before taking the median. The table takes a separate median for each method. That is why a small positive paired gain can coexist with a higher group median for the linear output.
+
+With detail enabled, fitting lowered volume error on **12 of 12 shots** and gather error on **2 of 12**. The median paired gather error **rose by 4.54%**. At individual receivers the fitted reconstruction with detail improved 595 of 1,152 traces. Its worst trace error was 1.203%.
+
+The pooled error gives strong arrivals more weight. For the fitted field with detail, the median error at 2.00 s was 1.563%. The largest single-frame error was 2.090% on R4 at 2.00 s. The 1.2 s forecast covers roughly two periods at the peak frequency.
+
+In a separate [one-step test](scale/results/ablations.json), we withheld each of T5–T12 in turn, including all four of its time pairs. Fixed weights gave 0.531% joint prediction error, four displacement-only weights gave 0.413% and eight weights gave 0.410%. T1–T4 always stayed in training because they supplied the encoder. This test measures a single 40 ms step.
+
+**Horizontal orientation matters.** We exchanged the X and Y axes of R1, then compared the fields after undoing the exchange. The direct simulator changed by 0.00049%. The fitted forecast with detail changed by 0.155% with the original encoder and just 0.00033% when we exchanged its two horizontal factors too. The weights stayed fixed. Keep the basis aligned with the coordinate convention of your data.
+
+## How accurate is the simulation itself?
+
+On R1, the fitted field with detail differs from its direct reference by **0.248%** on a common 64 m lattice. Compare that with the changes below. Each row uses the second direct simulation as the denominator.
+
+| R1 direct-solver comparison | Three-component volume subset | Vertical receiver line |
+| --- | ---: | ---: |
+| 2.50 vs 1.25 ms at 32 m | 0.042% | 0.027% |
+| 32 vs 16 m at 1.25 ms | 2.969% | 2.750% |
+| 32 m, 2.50 ms vs 16 m, 1.25 ms | 2.995% | 2.773% |
+| Standard vs extended domain at 32 m | 10.084% | 3.655% |
+
+The extent test moves the artificial sides and base 1,536 m farther out. The change reflects sensitivity to the finite domain. A wider run can still have reflected energy. The mesh and domain changes both exceed the prediction discrepancy. Low error against this solver alone cannot establish field accuracy.
+
+In a separate shallow window, 8 m and 4 m direct simulations differ by 1.72% at 12 Hz and 2.56% at 16 Hz on the receiver gather. These tests cover the direct solver only.
+
+<!-- measured-results:end -->
+
+## How far can we generalize?
+
+The 12 evaluation shots cover **six synthetic structures**. Their closest training volumes differ at only **1.22–8.80%** of material sites. A changed site can have a large effect at a salt interface. The [geology comparison](scale/results/ablation_geology.tex) measures overlap, not wavefield similarity. The cases were inspected during development and provide limited evidence about unfamiliar basins or field data.
+
+The encoder uses frozen orthogonal modes. With the same padding, target normalization and penalty, its embedding loss and a full-field loss after linear decoding have the **same minimizer**. The experiment tests a learned correction to a physics-based predictor. It cannot establish an advantage over equivalent full-field regression. The [paper](Seismic-JEPA.pdf) derives this result and reports an independent horizontal axis interchange check.
 
 ## Why the mesh and frequency both changed
 
@@ -52,21 +88,13 @@ The old 640 m example had about 4.22 intervals per shortest **peak** shear wavel
 | R1 spatial refinement | Same sector | 16 m | 1.25 ms | 1.6 Hz | 17.99 |
 | Direct solver in channel window | 384 × 384 × 640 m | 4 m | 0.3125 ms | 12 and 16 Hz | 9.59 and 7.19 |
 
-The **32 m mesh is for low frequencies**. A separate 8 m control and the 4 m simulations differ by 2.01% and 2.59% on the 12 and 16 Hz receiver gathers. Neither high-frequency experiment tests JEPA through the full salt structure. The three R1 measurements isolate changes in spatial and temporal sampling.
-
-| R1 refinement | Three-component volume subset | Receiver line |
-| --- | ---: | ---: |
-| Halve time step only at 32 m | 0.040% | 0.026% |
-| Halve spacing only at 1.25 ms | 3.961% | 2.680% |
-| Halve both | 3.982% | 2.702% |
-
-Each percentage divides the norm of the difference by the norm of the finer simulation. For the volume test, all three components are averaged to common nodes on a 64 m lattice. At a fixed 1.25 ms step, the spatial difference grows from 2.35% in the first ten outputs to 6.34% in the last ten. Two resolutions cannot establish convergence.
+The **32 m mesh is for low frequencies**. Even a well-sampled wave can be too long to separate thin beds. The channel sandstone has a median nonzero thickness of 128 m in R1, four cells. Its vertical P wavelength at 1.6 Hz is about 1.62 km. Distinct top and base reflections are unlikely at that bandwidth.
 
 ### Geological assumptions
 
 This is an independently generated **solid onshore sector**. [SEG SEAM Phase I](https://seg.org/SEAM/open-data/) and [Li et al. (2023)](https://doi.org/10.3389/feart.2023.1164975) provide external comparisons for scale. The study uses no SEAM cells or field observations. R1 has a 640 m salt crest, a maximum sampled east–west salt span of 1.344 km and reservoir sandstone at 0.8–1.6 km depth. [Gulf salt measurements](https://uh.edu/nsm/earth-atmospheric/news-events/past-events/research-day/2015/SRD_abstracts_2015.pdf#page=65) inform the assigned salt values.
 
-The ten [material assignments](scale/src/earth.py) span 2,400–5,100 m/s vertical P velocity, 1,280–2,920 m/s vertical S velocity and 2,140–2,720 kg/m³ density. The model uses vertical transverse isotropy, a traction-free surface and absorbing sides and base. A soft near-surface layer would require a new sampling check. At 600 m/s the current mesh would supply only 3.75 intervals per 5 Hz wavelength.
+The ten [material assignments](scale/src/earth.py) span 2,400–5,100 m/s vertical P velocity, 1,280–2,920 m/s vertical S velocity and 2,140–2,720 kg/m³ density. The model uses vertical transverse isotropy, a traction-free surface and approximate one-way absorbing conditions at the sides and base. The fast basal unit represents a stiff lower rock package. Its depth does not locate crystalline basement. A soft near-surface layer would require a new sampling check. At 600 m/s the current mesh would supply only 3.75 intervals per 5 Hz wavelength.
 
 ## Run a fresh shot
 
@@ -82,7 +110,9 @@ python3 scale/src/custom.py --model R1 --source z --hz 1.6
 open .runs/Custom.html
 ```
 
-The viewer plays saved data. The command above runs three new predictions against a fresh direct reference and writes an offline comparison. **Run a new shot** in the viewer generates the command for the current model. Use `python3 scale/src/earth.py R1 --spacing 16` to export lithology, velocities, density and anisotropy without propagating any waves.
+On Linux, open the resulting HTML in a browser. The viewer plays saved data. The command above runs three new predictions against a fresh direct reference and writes an offline comparison. **Run a new shot** in the viewer generates the command for the current model. Use `python3 scale/src/earth.py R1 --spacing 16` to export lithology, velocities, density and anisotropy without propagating any waves.
+
+To rerun all training, diagnostic and evaluation cases, follow the [reproduction guide](scale/README.md) and run `bash scale/reproduce.sh`. For a lightweight check of the committed results, run only `python3 scale/src/verify.py` after installing the requirements.
 
 ## How the predictor works
 

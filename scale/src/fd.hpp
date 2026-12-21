@@ -41,7 +41,11 @@ struct FD{
  double dx,dt,hz;char source;
  V A,B,C,F,XY,XZ,YZ,ix,iy,iz,g,P,Q,R,L,M,O;
  vector<pair<int,float>> src;
- FD(bool patch=false,bool halfTime=false){
+ // The exposed edge is three active samples thick because the composed
+ // staggered stencil spans three offsets. Use local axial P, SH, SV speeds.
+ struct Edge { int i,step; float ax,ay,az; };
+ vector<Edge> edges;
+ FD(bool patch=false,bool halfTime=false,int buffer=0,bool outgoing=true){
   ifstream inp("case.txt");
   if(!(inp>>r>>sx>>sy>>sz>>hz>>source)||r<1||r>3)throw runtime_error("case.txt");
   dx=32./r;dt=.0025/r;block=16*r;H=320*r;end=800*r;
@@ -50,6 +54,8 @@ struct FD{
   if(halfTime){dt*=.5;block*=2;H*=2;end*=2;}
   if(sx<0||sy<0||sz<0||sx*r>=n||sy*r>=n||sz*r>=nz||!(hz>0)||string("xyze").find(source)==string::npos)
      throw runtime_error("invalid source");
+  const int thickness=p;
+  p+=buffer*r;
   w=n+2*p;h=nz+p;d=w*w;m=d*h;N=3*m;
   sx=(p+sx*r);sy=(p+sy*r);sz*=r;
   Rock rock[10];
@@ -71,8 +77,9 @@ struct FD{
    id[i]=ids[clamp(x-p,0,n-1)+n*(clamp(y-p,0,n-1)+n*min(z,nz-1))];
   // Extend the nearest physical lithology through the sponge. The duration
   // scaling keeps damping per second fixed under a grid or time refinement.
-  auto ramp=[&](int i){double v=max(0.,1.-i/double(p));return v*v*v;};
+  auto ramp=[&](int i){double v=max(0.,1.-i/double(thickness));return v*v*v;};
   double scale=1e9*dt*dt/(dx*dx);
+  array<vector<Edge>,46> level;
   for(int z=0;z<h;z++)for(int y=2;y<w-2;y++)for(int x=2;x<w-2;x++){
     int i=z*d+y*w+x;
     if(z>=h-2)continue;
@@ -84,17 +91,36 @@ struct FD{
     if(!z){A[i]-=t.f*t.f/t.c;B[i]-=t.f*t.f/t.c;C[i]=F[i]=0;}
     XY[i]=avg(1,w,true);XZ[i]=avg(1,d,false);YZ[i]=avg(w,d,false);
     ix[i]=2*scale/(t.r+rock[id[i+1]].r);iy[i]=2*scale/(t.r+rock[id[i+w]].r);iz[i]=2*scale/(t.r+rock[id[i+d]].r);
-    g[i]=exp((halfTime?-.10:-.20)/r*(ramp(min(x,w-1-x))+ramp(min(y,w-1-y))+ramp(h-1-z)));
+    if(outgoing){
+      g[i]=1;
+      // Match the first outgoing sample in physical coordinates under refinement.
+      const int left=4*r+1,right=5*r;
+      int bx=max({0,left-x,right-(w-1-x)});
+      int by=max({0,left-y,right-(w-1-y)});
+      int bz=max(0,right-(h-1-z));
+      if(bx+by+bz){
+        // Edges and corners step diagonally inwards. Process the inner
+        // layers first to ensure each neighbor already has its new value.
+        const int n=(bx>0)+(by>0)+(bz>0);
+        const int step=(bx?(x<left?1:-1):0)+(by?(y<left?w:-w):0)-(bz?d:0);
+        auto ratio=[&](double stiffness){
+            double c=sqrt(1e9*stiffness/t.r/n)*dt/dx;
+            return float((c-1)/(c+1));};
+        level[bx+by+bz].push_back({i,step,ratio(bx?t.a:by?t.h:t.l),
+                                  ratio(by?t.a:bx?t.h:t.l),ratio(bz?t.c:t.l)});
+      }
+    }else g[i]=exp((halfTime?-.10:-.20)/r*(ramp(min(x,w-1-x))+ramp(min(y,w-1-y))+ramp(h-1-z)));
     double X=(x-sx)*dx,Y=(y-sy)*dx,Z=(z-sz)*dx;
     if(X*X+Y*Y+Z*Z<(patch?120*120:500*500)){
      for(int j=0;j<3;j++)if(source=='e'||source=="xyz"[j]){
       const double s=patch?12.:72.,a=X+(j==0)*dx*.5,b=Y+(j==1)*dx*.5,c=Z+(j==2)*dx*.5;
       double u=exp(-.5*(a*a+b*b+c*c)/(s*s));
-      if(source=='e')u*=-(j==0?a:j==1?b:c)/s;
+      if(source=='e')u*=(j==0?a:j==1?b:c)/s;
       src.emplace_back(i+j*m,u*dt*dt*1e4*(j==0?ix:j==1?iy:iz)[i]/scale*2300);
      }
     }
   }
+  for(const auto &group:level)edges.insert(edges.end(),group.begin(),group.end());
  }
  // D+ maps integer to half nodes. D- maps half nodes back.
  static inline float plusD(const float *u,int i,int j){return 1.125f*(u[i+j]-u[i])-(1.f/24)*(u[i+2*j]-u[i-j]);}
@@ -134,6 +160,12 @@ struct FD{
    apply(u,prev);
    if(k<H){double t=k*dt*hz*M_PI,a=t*t;float pulse=(1-2*a)*exp(-a);
     if(abs(pulse)>1.e-10)for(auto [j,v]:src)prev[j]+=v*pulse;}
+   for(const auto &edge:edges){
+    int i=edge.i,j=i+edge.step;
+    prev[i]=u[j]+edge.ax*(prev[j]-u[i]);
+    prev[m+i]=u[m+j]+edge.ay*(prev[m+j]-u[m+i]);
+    prev[2*m+i]=u[2*m+j]+edge.az*(prev[2*m+j]-u[2*m+i]);
+   }
    swap(u,prev);
   }
  }

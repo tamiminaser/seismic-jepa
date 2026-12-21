@@ -1,4 +1,6 @@
-> **Historical 640 m experiment.** Use [the current study](../README.md) for the corrected sampling, wave solver and research paper. The original mesh undersamples high frequencies. Run commands below inside the legacy directory.
+> **Historical 640 m experiment.** Use [the current study](../README.md) for the corrected sampling, wave solver and research paper. The original second-order mesh undersamples the high-frequency shear waves. Run the commands below from the `legacy/` directory unless you are cloning the repository.
+>
+> Shot labels such as R1 and N1 are local to each study. The sector study changes the geometry, material laws, source, receiver line, frequency, solver, forecast times and encoder. Compare errors only within the same study.
 
 # Seismic JEPA
 
@@ -116,6 +118,6 @@ The Git history was reconstructed from the saved source packages. Each tag point
 | Complex geology | [Basin](https://github.com/tamiminaser/seismic-jepa/tree/basin/research/model) · [Refined](https://github.com/tamiminaser/seismic-jepa/tree/refined/research/model) · [Guided](https://github.com/tamiminaser/seismic-jepa/tree/guided/research/model) |
 | Studies | [Original study](https://github.com/tamiminaser/seismic-jepa/tree/original-study) · [Revised study](https://github.com/tamiminaser/seismic-jepa/tree/free-surface) |
 
-Use `main` for the current physics and results. Earlier studies used different boundary conditions. Their scores are unsuitable for a direct comparison with the revised model.
+See [the current study](../README.md) for the active code and results. The tags above preserve earlier experiments and their original directory layouts.
 
 </details>

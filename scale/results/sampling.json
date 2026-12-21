@@ -1,7 +1,7 @@
 {
   "rock": [
     {
-      "rock": "Weathered rock",
+      "rock": "Shallow rock",
       "min_phase": 1280.0,
       "max_phase": 2517.141235608364
     },
@@ -41,7 +41,7 @@
       "max_phase": 4193.530731972761
     },
     {
-      "rock": "Crystalline basement",
+      "rock": "Fast basal unit",
       "min_phase": 2920.0,
       "max_phase": 5200.99990386464
     },

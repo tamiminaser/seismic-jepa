@@ -44,6 +44,13 @@ struct Predictor: POD{
    inv[i+m]=alpha/(f.iy[i]*(f.A[i]+f.XY[i]+f.YZ[i]));
    inv[i+2*m]=alpha/(f.iz[i]*(f.C[i]+f.XZ[i]+f.YZ[i]));
   }
+  mask_terminal(inv);
+ }
+ // Three outgoing rows have no physical force update. The undamped
+ // stiffness kernel alone would take derivatives across the termination.
+ // Mask its row outputs before projection, and exclude these rows from M.
+ void mask_terminal(V& x) const{
+  for(const auto &e:a0.edges)x[e.i]=x[e.i+m]=x[e.i+2*m]=0.f;
  }
  // Four projected, diagonally scaled elastic relaxation increments.
  // apply<true> returns -K times its input. The two removals implement Q M Q.
@@ -51,6 +58,7 @@ struct Predictor: POD{
  template<class F> void features(const V& x,F emit){
   for(int j=0;j<4;j++){
    a0.apply<true>(j?buf:x,acc);
+   mask_terminal(acc);
    remove(acc,tmp2);
    for(int i=0;i<N;i++)acc[i]*=inv[i];
    remove(acc,tmp2);

@@ -26,6 +26,7 @@ void predict(FD& a,Predictor &p,string name,const float* weights){
  V u(a.N),v(a.N),target(a.N),flat(a.N),x(p.n),y(p.n),xt(p.n);
  get(in,u);get(in,v);
  p.paircode(u,v,x,y);
+ curve.precision(12);
  Sums lin,detail; double time=0,lat=0,truth=0;
  p.lift(x,u,weights);
  for(int k=1;k<=30;k++){

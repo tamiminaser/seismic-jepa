@@ -3,6 +3,8 @@ import argparse,tempfile
 from viewer import *
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--output', type=Path, default=work/'Custom.html',
+                   help='Offline viewer path (default .runs/Custom.html)')
     p.add_argument('--model',choices=list(SHOTS),default='R1')
     for name,limits in [('width',(0,900)),('throw',(0,350)),('fold',(0,500)),('channel',(180,720)),
                         ('x',(480,2592)),('y',(480,2592)),('z',(256,1792))]:
@@ -10,6 +12,10 @@ def main():
     p.add_argument('--hz',type=float,choices=[1.6,1.7,1.8],help='Ricker peak in Hz')
     p.add_argument('--source',choices=['x','y','z','e'])
     t=p.parse_args()
+    if t.output.suffix.lower() != '.html' or not t.output.parent.is_dir():
+        p.error('Choose an HTML file in an existing directory')
+    if t.output.resolve() == (ROOT.parent/'Wavefield-Guided.html').resolve():
+        p.error('Choose a separate output for custom data to preserve the study viewer')
     args=list(SHOTS[t.model])
     for i,(name,lo,hi) in enumerate([('width',0,900),('throw',0,350),('fold',0,500),('channel',180,720),
                         ('x',480,2592),('y',480,2592),('z',256,1792),('hz',1.6,1.8)]):
@@ -27,5 +33,5 @@ def main():
         key=Path(path).name
         SHOTS[key]=args
         for task in ['ref','zero','learned','fixed']:run(key,task)
-        build({'Custom':panels(key,Path(path),args)},work/'Custom.html')
+        build({'Custom':panels(key,Path(path),args)},t.output)
 if __name__=='__main__':main()

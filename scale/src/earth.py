@@ -5,7 +5,7 @@ import json
 ROOT=Path(__file__).resolve().parents[1]
 # unit, vp0, vs0, density kg/m^3, epsilon, delta, gamma
 ROCK=[
- ('Weathered rock',2400,1280,2140,.05,.02,.04),
+ ('Shallow rock',2400,1280,2140,.05,.02,.04),
  ('Marine shale',2750,1410,2290,.18,.07,.16),
  ('Channel sandstone',2590,1380,2200,.04,.01,.04),
  ('Siltstone',3100,1670,2370,.09,.03,.08),
@@ -13,7 +13,7 @@ ROCK=[
  ('Reservoir sandstone',2930,1570,2270,.06,.02,.04),
  ('Limestone',4370,2410,2650,.04,.02,.03),
  ('Lower shale',3650,1940,2490,.16,.06,.14),
- ('Crystalline basement',5100,2920,2720,.02,.01,.02),
+ ('Fast basal unit',5100,2920,2720,.02,.01,.02),
  ('Rock salt',4500,2530,2160,0.,0.,0.)]
 # (salt shape scale, throw, relief, channel width, source x,y,z in 32 m nodes, peak Hz, source type)
 cases=[

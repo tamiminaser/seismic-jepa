@@ -47,7 +47,8 @@ def refine():
     x,y,l,t=data
     pairs=[(x,y),(x,l),(l,y),(x,0),(y,0),(x,t),(t,0),(t,y)]
     blocks=np.array([np.sum((a.astype(float)-b)**2,axis=(1,2,3,4)) for a,b in pairs])
-    np.savez_compressed(OUT/'grid.npz',sums=blocks,line=line)
+    sample_sums=np.array([v.astype(float).sum(axis=(1,2,3,4)) for v in (x,y)])
+    np.savez_compressed(OUT/'grid.npz',sums=blocks,line=line,sample_sums=sample_sums)
     return totals
 def table(records):
     keys=list(records)
