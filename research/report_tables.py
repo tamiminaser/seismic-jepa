@@ -101,11 +101,11 @@ for r in cross:
     check_row(r['source'].capitalize()+', '+str(r['Hz'])+r'\,Hz &',list(r.values())[4:])
 write('paired-results.csv', paired)
 write('matched-sources.csv', cross)
-print('All case-by-case values in Tables 4 and 6 verified.')
+print('All case-by-case values in Tables 3 and 5 verified.')
 
 # Relative two-norm of the three-component differences, with both time endpoints.
 bounds = []
-for key, title in [('explosion','Explosion, uniform'), ('x','X force, uniform'), ('vertical','Vertical force, salt')]:
+for key in ('explosion', 'x', 'vertical'):
     data = read('bounds-'+key+'.json')
     line = []
     for j, name in enumerate(data['faces'],1):
@@ -117,7 +117,12 @@ for key, title in [('explosion','Explosion, uniform'), ('x','X force, uniform'),
         if j<=5:line.append(value)
         bounds.append(dict(shot=key,receiver=name,remaining_wall_mismatch_pct=value,
                            mismatch_relative_to_wide_pct=100*(residual('16')/refnorm)**0.5))
-    check_row(title+'&',line)
+    # Regression values from the five receiver columns in the free-surface snapshot.
+    assert [round(x, 2) for x in line] == {
+        'explosion': [2.32, 2.35, 2.32, 2.35, 2.08],
+        'x': [7.01, 6.69, 1.46, 1.63, 1.67],
+        'vertical': [4.26, 13.20, 7.04, 4.25, 17.99],
+    }[key]
 write('boundary-results.csv',bounds)
 assert all(x['rel']<1e-12 for x in read('surface.json'))
 for j in range(3):
@@ -127,4 +132,4 @@ wide=read('wide-check.json')['scores']
 assert abs(wide['estimatedToStandard']-original[3]['methods']['guided']['overall'])<1e-6
 for k in ['standardToWide','estimatedToWide']:
     assert f'{100*wide[k]:.2f}' in tex
-print('All five boundary columns in Table 2, three image tests, wider FD and model choice verified.')
+print('Archived receiver tests, three image tests, wider FD and model choice verified.')

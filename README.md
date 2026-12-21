@@ -34,7 +34,7 @@ The boundary tests and all 12 evaluation shots were rerun with these conditions.
 
 ## Paper and figures
 
-The 20-page **Seismic-JEPA.pdf** accompanies the editable **Seismic-JEPA.tex**. Sections 5 and 16 describe the boundary treatment, validation and limitations. The work uses fixed spatial encoders and a fitted correction. Results describe synthetic wavefields.
+The 18-page **Seismic-JEPA.pdf** accompanies the editable **Seismic-JEPA.tex**. Sections 5–10 explain how the predictor is trained and distinguish forecast accuracy from reconstruction quality. The work uses fixed spatial encoders and a fitted correction. Results describe synthetic wavefields.
 
 From the package root, run the following commands to verify the numerical tables, regenerate the five plotted figures and typeset the manuscript. Python 3.10+, NumPy, Pillow, ReportLab and Tectonic with its TeX bundle are used. The verification command itself requires only Python.
 
@@ -44,7 +44,7 @@ python3 research/figures.py
 tectonic -X compile Seismic-JEPA.tex
 ```
 
-The script checks the case rows of Tables 2, 4 and 6, the surface image tests, the selected penalty and the enlarged-domain errors. The timing trials behind Table 7 are stored in **research/model/guided-timings.json**. Timings depend on hardware and software. Repeating the benchmark does not rewrite the manuscript.
+The script checks the case rows of Tables 3 and 5, the surface image tests, the selected penalty and the enlarged-domain errors. The timing trials behind Table 6 are stored in **research/model/guided-timings.json**. Timings depend on hardware and software. Repeating the benchmark does not rewrite the manuscript.
 
 The geological illustration and rock sections are supplied. To regenerate these inputs before plotting, install @napi-rs/canvas in the package root and run `node research/geometry.js`. Work in a copy to preserve the archived results.
 
