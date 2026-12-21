@@ -1,10 +1,18 @@
-"""Bundle model, solver and interactive display into one offline HTML file."""
+"""Assemble the offline app from source files, weights and benchmark records."""
 from pathlib import Path
 import json
 root=Path(__file__).resolve().parent
-text=(root/'index.html').read_text()
-for tag,file in [('SOLVER','solver.js'),('INTERFACE','interface.js')]:
-    text=text.replace('/*'+tag+'*/',(root/file).read_text())
-weights=json.loads((root/'model.json').read_text())['weights']
-text=text.replace('/*WEIGHTS*/',json.dumps(weights)).replace('/*PRIOR*/',(root/'stage2-weights.json').read_text())
-(root/'Wavefield-Stage3.html').write_text(text)
+def read(name):return (root/name).read_text()
+s=read('index.html')
+records=json.loads(read('benchmark.json'))['cases']
+errors=json.loads(read('results.json'))
+bench=[]
+for row in records:
+    n=row['cfg']['n']
+    r=next(a for a in errors if a['name']=='dome'+str(n+1))
+    key={'coarse':'basic','matched':'corrected','full':'full','fd':'none'}[row['cfg']['grid']]
+    bench.append([n+1,row['cfg']['grid'],row['medianMs'],row['peakMiB'],r.get(key)])
+for tag,text in [('SOLVER',read('solver.js')),('INTERFACE',read('render.js')+'\n'+read('interface.js')),
+    ('WEIGHTS',json.dumps(json.loads(read('model.json'))['weights'])),('PRIOR',read('stage2-weights.json')),('BENCH',json.dumps(bench))]:
+    s=s.replace('/*'+tag+'*/',text)
+(root/'Wavefield-Stage4.html').write_text(s)

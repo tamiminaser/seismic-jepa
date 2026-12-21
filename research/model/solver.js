@@ -1,38 +1,78 @@
-// Stage 3. Grid arrays include the pressure-release edges. No dependencies.
-function material(kind,depth,x,z,n=192) {
+// Stage 4. 3D arrays are indexed x + w*(y + w*z), including six zero faces.
+const vec=length=>new Float64Array(length);
+function material(kind,h,x,y,z){
   if(kind==='uniform')return false;
-  if(kind==='flat')return z>=depth;
-  if(kind==='dip')return z>=depth+(x-n/2)*.32;
-  if(kind==='fold')return z>=depth-.105*n*Math.cos(2*Math.PI*(x-n/2)/(.84*n));
-  if(kind==='lens')return ((x-.52*n)/(.25*n))**2+((z-depth)/(.108*n))**2<=1;
+  if(kind==='flat')return z>=h;
+  if(kind==='dip')return z>=h+.30*(x-.5)-.18*(y-.5);
+  if(kind==='dome')return z>=h-.14*Math.exp(-((x-.55)**2+(y-.47)**2)/.055);
+  if(kind==='lens')return ((x-.55)/.245)**2+((y-.45)/.18)**2+((z-h)/.125)**2<=1;
   throw Error('Unknown geometry');
 }
-// Two pseudo-acoustic stresses H and V on a common grid. M = [[a,b],[b,c]].
-const vec=k=>new Float64Array(k);
-function medium(cfg,n=192){
-  const w=n+1,m=w*w,mask=new Uint8Array(m),a=vec(m),b=vec(m),c=vec(m);
-  for(let z=0;z<=n;z++)for(let x=0;x<=n;x++){
-    const i=z*w+x,B=material(cfg.kind,cfg.depth,x,z,n),e=B?cfg.epsB:cfg.eps,d=B?cfg.delB:cfg.delA;
-    if(d>e||d<=-.5)throw Error('Require −0.5 < δ ≤ ε');
-    mask[i]=+B;c[i]=((B?cfg.other:cfg.speed)/5000)**2;
-    a[i]=c[i]*(1+2*e);b[i]=c[i]*Math.sqrt(1+2*d);
-    if(!(a[i]+c[i]<1))throw Error('Time step is too large');
+function medium(cfg){
+  const {n,dx,kind,depth}=cfg,w=n+1,R=vec(w**3),mask=new Uint8Array(w**3);
+  for(let z=0;z<w;z++)for(let y=0;y<w;y++)for(let x=0;x<w;x++){
+    const i=x+w*(y+w*z);
+    mask[i]=+material(kind,depth,x/n,y/n,z/n);
+    R[i]=((mask[i]?cfg.other:cfg.speed)*.001/dx)**2;
+    if(!(3*R[i]<1))throw Error('3D CFL condition violated');
   }
-  return {mask,a,b,c};
+  return {R,mask};
 }
-// X = I - 2 H / bound where H = M diag(Lx,Lz), Lx & Lz positive differences.
+function fdStep(n,R,a,b,c){
+  const w=n+1,d=w*w;
+  for(let z=1;z<n;z++)for(let y=1;y<n;y++){
+    const j=z*d+y*w;
+    for(let i=j+1;i<j+n;i++)
+      c[i]=2*b[i]-a[i]+R[i]*(b[i-1]+b[i+1]+b[i-w]+b[i+w]+b[i-d]+b[i+d]-6*b[i]);
+  }
+}
+function context(cfg,R,emit){
+  const {n,sigma,dx,sx,sy,sz,freq}=cfg,w=n+1,m=w**3,H=8*Math.ceil(1500/freq/8);
+  let a=vec(m),b=vec(m),c=vec(m);
+  const ids=[],amp=[];
+  const radius=Math.ceil(6*sigma/dx);
+  let mass=0;
+  for(let z=Math.max(1,sz-radius);z<=Math.min(n-1,sz+radius);z++)
+    for(let y=Math.max(1,sy-radius);y<=Math.min(n-1,sy+radius);y++)
+      for(let x=Math.max(1,sx-radius);x<=Math.min(n-1,sx+radius);x++){
+        const dist=(x-sx)**2+(y-sy)**2+(z-sz)**2;
+        const g=sigma?Math.exp(-dist*dx*dx/(2*sigma*sigma)):1;
+        ids.push(x+w*(y+w*z));amp.push(g);mass+=g;
+      }
+  for(let t=-H;t<H;t++){
+    if(emit&&t>=0&&t%8===0)emit(t,b);
+    fdStep(n,R,a,b,c);
+    const u=(Math.PI*freq*t*.001)**2,pulse=(1-2*u)*Math.exp(-u)/mass;
+    for(let i=0;i<ids.length;i++)c[ids[i]]+=amp[i]*pulse;
+    const v=a;a=b;b=c;c=v;
+  }
+  if(emit)emit(H,b);
+  return {prev:a,now:b,H};
+}
+function reference(cfg,R,ctx){
+  const n=cfg.n;
+  let a=ctx.prev.slice(),b=ctx.now.slice(),c=vec(R.length);
+  return ()=>{
+    for(let t=0;t<8;t++){
+      fdStep(n,R,a,b,c);
+      const v=a;a=b;b=c;c=v;
+    }
+    return b;
+  };
+}
+// Degree-18 Chebyshev approximation of the spectral functions for an 8 ms jump.
 function coefficients(weights,bound,degree=18) {
   const count=64, out=[0,1,2].map(()=>new Float64Array(degree+1));
   for(let j=0;j<count;j++){
     const t=Math.PI*(j+.5)/count, q=Math.sqrt(bound)*Math.sin(t/2), a=q*q;
     let cs,A,B;
     if(weights===null){ // exact discrete rotation for numerical controls only
-      cs=Math.cos(8*Math.asin(q/2));
-      B=Math.sin(8*Math.asin(q/2))/(q*Math.sqrt(1-a/4));
+      cs=Math.cos(16*Math.asin(q/2));
+      B=Math.sin(16*Math.asin(q/2))/(q*Math.sqrt(1-a/4));
       A=cs-.5*a*B;
     }else{
       const [h,b,d,w0,w1,w2]=weights;
-      const phi=4*q*(w0+w1*a+w2*a*a);
+      const phi=8*q*(w0+w1*a+w2*a*a);
       cs=Math.cos(phi);
       B=Math.sin(phi)*(1+b*a+d*a*a)/q;
       A=cs-h*a*B;
@@ -44,199 +84,132 @@ function coefficients(weights,bound,degree=18) {
   }
   return out;
 }
-function forecast({a,b,c},prev,now,weights,n,degree=18,correct=false){
-  const w=n+1,m=w*w,pair=()=>vec(2*m);
+function forecast(R,prev,now,weights,n,correct=false){
+  const w=n+1,d=w*w,m=w**3;
   let bound=0;
-  for(let i=0;i<m;i++)bound=Math.max(bound,4*(a[i]+c[i]));
+  for(let i=0;i<m;i++)bound=Math.max(bound,12*R[i]);
   const series=[1,1/16,1/128,5/4096];
-  if(correct)bound*=series.reduce((s,x,j)=>s+x*4**j,0);
-  if(!(bound>0&&bound<4))throw Error('CFL limit exceeded');
-  const [A,B,C]=coefficients(weights,bound,degree),r=2/bound;
-  let y=pair(),z=pair(),tmp=pair(),u=pair(),v=pair(),sum=pair();
-  function matched(){
-    u.set(z);sum.fill(0);
-    for(const coef of series){
-      for(let k=1;k<n;k++)for(let i=k*w+1;i<k*w+n;i++){
-        const j=i+m;
-        v[i]=2*u[i]-u[i-1]-u[i+1];v[j]=2*u[j]-u[j-w]-u[j+w];
-        sum[i]+=coef*v[i];sum[j]+=coef*v[j];
+  if(correct)bound*=series.reduce((sum,x,j)=>sum+x*4**j,0);
+  if(!(bound>0&&bound<4))throw Error('Forecast CFL limit exceeded');
+  const [A,B,C]=coefficients(weights,bound);
+  const factor=2/bound;
+  const pad=correct?3:0,W=w+2*pad,D=W*W,N=D*W;
+  let a=vec(N),b=vec(N),c=vec(N);
+  // Fused directional degree-four polynomial. Fill only ghost faces,
+  // since the three axial stencils never access edge or corner ghosts.
+  const face=correct?new Int32Array(6*(n-1)**2*pad*2):null;
+  if(correct){
+    let k=0;
+    for(const [dx,dy,dz] of [[1,W,D],[W,D,1],[D,1,W]])
+      for(let y=1;y<n;y++)for(let z=1;z<n;z++){
+        const i=pad*dx+(pad+y)*dy+(pad+z)*dz;
+        for(let offset=1;offset<=pad;offset++){
+          face[k++]=i-offset*dx;face[k++]=i+offset*dx;
+          face[k++]=i+(n+offset)*dx;face[k++]=i+(n-offset)*dx;
+        }
       }
-      const t=u;u=v;v=t;
-    }
   }
   function apply(coef,input,out){
-    y.fill(0);z.fill(0);
+    a.fill(0);b.fill(0);
+    let degree=coef.length-1;
+    while(degree>0&&Math.abs(coef[degree])<5e-14)degree--;
     for(let l=degree;l>=0;l--){
-      const scale=l?2:1,h=coef[l];
-      if(correct)matched();
-      for(let k=1;k<n;k++)for(let i=k*w+1;i<k*w+n;i++){
-        const j=i+m,Lx=correct?sum[i]:2*z[i]-z[i-1]-z[i+1],Lz=correct?sum[j]:2*z[j]-z[j-w]-z[j+w];
-        tmp[i]=scale*(z[i]-r*(a[i]*Lx+b[i]*Lz))-y[i]+h*input[i];
-        tmp[j]=scale*(z[j]-r*(b[i]*Lx+c[i]*Lz))-y[j]+h*input[j];
+      const k=coef[l],mult=l?2:1;
+      if(correct)for(let j=0;j<face.length;j+=2)b[face[j]]=-b[face[j+1]];
+      for(let z=1;z<n;z++)for(let y=1;y<n;y++){
+        const j=z*d+y*w,p=(z+pad)*D+(y+pad)*W+pad;
+        for(let x=1;x<n;x++){
+          const i=j+x,h=p+x;
+          const near=b[h-1]+b[h+1]+b[h-W]+b[h+W]+b[h-D]+b[h+D];
+          const L=correct?(32154*b[h]-5880*near
+            +588*(b[h-2]+b[h+2]+b[h-2*W]+b[h+2*W]+b[h-2*D]+b[h+2*D])
+            -72*(b[h-3]+b[h+3]+b[h-3*W]+b[h+3*W]+b[h-3*D]+b[h+3*D])
+            +5*(b[h-4]+b[h+4]+b[h-4*W]+b[h+4*W]+b[h-4*D]+b[h+4*D]))/4096:6*b[h]-near;
+          c[h]=mult*(b[h]-factor*R[i]*L)-a[h]+k*input[i];
+        }
       }
-      const t=y;y=z;z=tmp;tmp=t;
+      const temp=a;a=b;b=c;c=temp;
     }
-    out.set(z);
+    if(!correct)out.set(b);
+    else for(let z=1;z<n;z++)for(let y=1;y<n;y++){
+      const j=z*d+y*w,p=(z+pad)*D+(y+pad)*W+pad;
+      for(let x=1;x<n;x++)out[j+x]=b[p+x];
+    }
   }
-  let p0=now.slice(),p1=pair(),p2=pair(),first=true;
-  apply(A,p0,p1);apply(B,p0.map((x,i)=>x-prev[i]),p2);
-  for(let i=0;i<2*m;i++)p1[i]+=p2[i];
-  // 4 ms rollout of the rotated states without any later observations.
+  let p0=now.slice(),p1=vec(m),p2=vec(m),first=true;
+  apply(A,p0,p1);
+  for(let i=0;i<m;i++)p2[i]=now[i]-prev[i];
+  apply(B,p2,p2);
+  for(let i=0;i<m;i++)p1[i]+=p2[i];
+  // No reference samples after the handoff.
   return ()=>{
     if(first){first=false;return p1}
     apply(C,p1,p2);
-    for(let i=0;i<2*m;i++)p2[i]-=p0[i];
-    const t=p0;p0=p1;p1=p2;p2=t;return p1;
+    for(let i=0;i<m;i++)p2[i]-=p0[i];
+    const temp=p0;p0=p1;p1=p2;p2=temp;return p1;
   };
 }
-function compressed(mat,old,cur,weights,n,degree,s,correct){
-  if(s===1)return forecast(mat,old,cur,weights,n,degree);
-  if(s!==2||n%2)throw Error('Use even n and stride two');
-  const nc=n/s,w=n+1,m=nc+1,m2=m*m,M=w*w;
-  const restrict=p=>Float64Array.from({length:2*m2},(_,i)=>p[(i>=m2?M:0)+Math.floor(i%m2/m)*s*w+(i%m)*s]);
-  const coarse={a:vec(m2),b:vec(m2),c:vec(m2)};
-  for(let z=0;z<m;z++)for(let x=0;x<m;x++){
-    const i=z*m+x,j=2*z*w+2*x;
-    if(!correct||!x||!z||x===nc||z===nc){
-      for(const k of ['a','b','c'])coarse[k][i]=mat[k][j]/4;
-    }else{
-      let slow=0,aa=0,bb=0;
-      for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
-        const k=j+w*dz+dx,wt=(dx?1:2)*(dz?1:2)/16;
-        slow+=wt/mat.c[k];aa+=wt*mat.a[k]/mat.c[k];bb+=wt*mat.b[k]/mat.c[k];
+function predictor(cfg,R,ctx,weights){
+  const {n,grid}=cfg;
+  if(!grid||grid==='full')return forecast(R,ctx.prev,ctx.now,weights,n,false);
+  if(n%2)throw Error('Even interval count required');
+  const w=n+1,h=n/2,m=h+1,correct=grid==='matched';
+  const r=vec(m**3),before=vec(m**3),initial=vec(m**3);
+  for(let z=0;z<m;z++)for(let y=0;y<m;y++)for(let x=0;x<m;x++){
+    const i=x+m*(y+m*z),j=2*(x+w*(y+w*z));
+    before[i]=ctx.prev[j];initial[i]=ctx.now[j];r[i]=R[j]/4;
+    if(correct&&x&&x<h&&y&&y<h&&z&&z<h){
+      let avg=0;
+      for(let dz=-1;dz<=1;dz++)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)
+        avg+=(dx?1:2)*(dy?1:2)*(dz?1:2)/R[j+dx+w*(dy+w*dz)];
+      r[i]=16/avg;
+    }
+  }
+  const advance=forecast(r,before,initial,weights,h,correct);
+  const temp1=vec(m*m*w),temp2=vec(m*w*w),out=vec(w**3);
+  // Half-grid Catmull-Rom, one direction at a time, odd extension at walls.
+  function expand(p,dest,stride,lines){
+    for(let j=0;j<lines;j++)for(let k=0;k<stride;k++){
+      const a=j*m*stride+k,b=j*w*stride+k;
+      for(let t=0;t<h;t++){
+        const i=a+t*stride,o=b+2*t*stride;
+        const left=t?p[i-stride]:-p[i+stride],right=t+2<m?p[i+2*stride]:-p[i];
+        dest[o]=p[i];dest[o+stride]=(9*(p[i]+p[i+stride])-left-right)*.0625;
       }
-      coarse.c[i]=.25/slow;coarse.a[i]=aa*coarse.c[i];coarse.b[i]=bb*coarse.c[i];
+      dest[b+n*stride]=p[a+h*stride];
     }
   }
-  const advance=forecast(coarse,restrict(old),restrict(cur),weights,nc,degree,correct);
-  const indices=[],coefs=[];
-  for(let x=0;x<=n;x++){
-    const j=Math.floor(x/s),u=x/s-j;
-    const a=[-.5*u*(1-u)**2,1-2.5*u*u+1.5*u**3,.5*u+2*u*u-1.5*u**3,-.5*u*u*(1-u)];
-    for(let i=0;i<4;i++){
-      const p=j+i-1;indices.push(p<0?-p:p>nc?2*nc-p:p);
-      coefs.push((p<0||p>nc)?-a[i]:a[i]);
-    }
-  }
-  const temp=new Float64Array(m*w),out=new Float64Array(2*M);
   return ()=>{
-    const p=advance();for(const channel of [0,1]){
-    for(let z=0;z<m;z++)for(let x=0;x<w;x++){
-      let v=0;for(let k=4*x;k<4*x+4;k++)v+=coefs[k]*p[channel*m2+z*m+indices[k]];
-      temp[z*w+x]=v;
-    }
-    for(let z=0;z<w;z++)for(let x=0;x<w;x++){
-      let v=0;for(let k=4*z;k<4*z+4;k++)v+=coefs[k]*temp[indices[k]*w+x];
-      out[channel*M+z*w+x]=v;
-    }
-    }return out;
+    expand(advance(),temp1,1,m*m);
+    expand(temp1,temp2,w,m);
+    expand(temp2,out,w*w,1);
+    return out;
   };
 }
-// Uniform medium only. Project the smooth two-component source onto the fast
-// discrete branch for each sine-mode pair. This changes the source, not the FD.
-function fastSource(cfg,n){
-  const m=n-1,w=n+1,T=vec(m*m),lam=vec(m);
-  for(let i=0;i<m;i++){
-    lam[i]=4*Math.sin(Math.PI*(i+1)/(2*n))**2;
-    for(let j=0;j<m;j++)T[i*m+j]=Math.sqrt(2/n)*Math.sin(Math.PI*(i+1)*(j+1)/n);
-  }
-  function gaussian(s){
-    const p=vec(m),z=vec(m);let sum=0;
-    for(let j=0;j<m;j++){p[j]=Math.exp(-((j+1-s)**2)/8);sum+=p[j]}
-    for(let i=0;i<m;i++)for(let j=0;j<m;j++)z[i]+=T[i*m+j]*p[j]/sum;
-    return z;
-  }
-  function left(p){
-    const out=vec(m*m);
-    for(let i=0;i<m;i++)for(let k=0;k<m;k++){
-      const t=T[i*m+k];for(let j=0;j<m;j++)out[i*m+j]+=t*p[k*m+j];
+// Archive only display samples in Float32. Scores are computed in Float64.
+function simulate(cfg,weights){
+  const {R,mask}=medium(cfg),frames=[],end=240;
+  const ctx=context(cfg,R,(t,p)=>{
+    const ref=new Float32Array(p);
+    frames.push({t,ref,hat:ref,rel:null,max:maxabs(p),emax:0});
+  });
+  const start=ctx.H;
+  let a=performance.now(),fd=reference(cfg,R,ctx),b=performance.now(),pred=predictor(cfg,R,ctx,weights);
+  let fdMs=b-a,predMs=performance.now()-b,norm=0,err=0,inside=0,errB=0;
+  for(let t=start+8;t<=end;t+=8){
+    a=performance.now();const p=fd();b=performance.now();const v=pred();
+    fdMs+=b-a;predMs+=performance.now()-b;
+    let e=0,s=0,max=0,emax=0;
+    for(let i=0;i<p.length;i++){
+      const x=p[i],delta=v[i]-x;
+      s+=x*x;e+=delta*delta;max=Math.max(max,Math.abs(x));emax=Math.max(emax,Math.abs(delta));
+      if(mask[i]){inside+=x*x;errB+=delta*delta}
     }
-    return out;
+    err+=e;norm+=s;
+    frames.push({t,ref:new Float32Array(p),hat:new Float32Array(v),rel:Math.sqrt(e/s),max,emax});
   }
-  function decode(p){
-    const t=left(p),tr=vec(m*m);
-    for(let i=0;i<m;i++)for(let j=0;j<m;j++)tr[j*m+i]=t[i*m+j];
-    return left(tr); // transposed interior, [x,z]
-  }
-  const X=gaussian(cfg.sx),Z=gaussian(cfg.sz),A=1+2*cfg.eps,b=Math.sqrt(1+2*cfg.delA);
-  const ratio=(A+b)/(b+1),h=vec(m*m),v=vec(m*m);
-  for(let z=0;z<m;z++)for(let x=0;x<m;x++){
-    const xx=lam[x],zz=lam[z],gap=Math.sqrt((A*xx-zz)**2+4*b*b*xx*zz);
-    const lo=(A*xx+zz-gap)/2,f=X[x]*Z[z]/gap;
-    h[z*m+x]=f*((A*xx-lo)*ratio+b*zz);
-    v[z*m+x]=f*(b*xx*ratio+zz-lo);
-  }
-  const H=decode(h),V=decode(v),out=vec(2*w*w);
-  for(let z=0;z<m;z++)for(let x=0;x<m;x++){
-    const i=(z+1)*w+x+1;out[i]=H[x*m+z];out[w*w+i]=V[x*m+z];
-  }
-  return out;
+  const archive=mask.byteLength+frames.reduce((a,f)=>a+f.ref.byteLength+(f.rel===null?0:f.hat.byteLength),0);
+  return {frames,mask,start,overall:Math.sqrt(err/norm),regionB:inside?Math.sqrt(errB/inside):null,fdMs,predMs,archive};
 }
-function simulate(cfg,weights,n=192,end=360,degree=18){
-  const w=n+1,m=w*w,{sx,sz,freq}=cfg,start=4*Math.ceil(1500/freq/4);
-  const mat=medium(cfg,n),{mask,a,b,c}=mat;
-  const g=vec(m);let integral=0;
-  for(let z=1;z<n;z++)for(let x=1;x<n;x++){
-    const i=z*w+x;
-    g[i]=cfg.source==='point'?+(x===sx&&z===sz):Math.exp(-((x-sx)**2+(z-sz)**2)/8);
-    integral+=g[i];
-  }
-  if(cfg.source==='qp'&&cfg.kind!=='uniform')throw Error('qP source needs uniform coefficients');
-  const projected=cfg.source==='qp'?fastSource(cfg,n):null;
-  const src=[];
-  for(let i=0;i<m;i++)if(g[i]>1e-18)src.push([i,g[i]/integral,(a[i]+b[i])/(b[i]+c[i])]);
-  let past=vec(2*m),now=vec(2*m),next=vec(2*m),bo=vec(m),bc=vec(m),bn=vec(m);
-  let advance,frames=[],power=0,err=0,isoErr=0,hPower=0,hErr=0;
-  for(let t=-start;t<=end;t++){
-    if(t===start)advance=compressed(mat,past,now,weights,n,degree,cfg.stride||1,cfg.correct);
-    if(t>=0&&t%4===0){
-      const hat=t>start?advance():now;
-      let max=0,emax=0,smax=0,energy=0,e=0,he=0;
-      const residual=new Float32Array(m);
-      for(let i=0;i<m;i++){
-        const j=i+m,p=now[j],d=hat[j]-p,h=bc[i]-p;
-        residual[i]=d;energy+=p*p;e+=d*d;he+=h*h;
-        max=Math.max(Math.abs(p),Math.abs(bc[i]),max);emax=Math.max(Math.abs(d),emax);smax=Math.max(Math.abs(h),smax);
-        if(t>start){hPower+=now[i]**2;hErr+=(hat[i]-now[i])**2}
-      }
-      if(t>start){power+=energy;err+=e;isoErr+=he}
-      frames.push({t,ref:new Float32Array(now.subarray(m)),hat:new Float32Array(hat.subarray(m)),base:new Float32Array(bc),residual,
-        rel:t>start?Math.sqrt(e/energy):null,iso:t>start?Math.sqrt(he/energy):null,max,emax,smax});
-    }
-    if(t===end)break;
-    for(let z=1;z<n;z++)for(let i=z*w+1;i<z*w+n;i++){
-      const j=i+m,xx=now[i-1]+now[i+1]-2*now[i],zz=now[j-w]+now[j+w]-2*now[j];
-      next[i]=2*now[i]-past[i]+(a[i]*xx+b[i]*zz);
-      next[j]=2*now[j]-past[j]+(b[i]*xx+c[i]*zz);
-      bn[i]=2*bc[i]-bo[i]+c[i]*(bc[i-1]+bc[i+1]+bc[i-w]+bc[i+w]-4*bc[i]);
-    }
-    if(t<start){
-      const arg=(Math.PI*freq*t*.001)**2,pulse=(1-2*arg)*Math.exp(-arg);
-      for(const [i,f,h] of src){if(!projected){next[i]+=pulse*f*h;next[i+m]+=pulse*f}bn[i]+=pulse*f}
-    }
-    if(projected&&t<start){const a=(Math.PI*freq*t*.001)**2,v=(1-2*a)*Math.exp(-a);for(let i=0;i<2*m;i++)next[i]+=v*projected[i]}
-    [past,now,next]=[now,next,past];[bo,bc,bn]=[bc,bn,bo];
-  }
-  return {frames,start,mask,overall:Math.sqrt(err/power),iso:Math.sqrt(isoErr/power),horizontal:Math.sqrt(hErr/hPower)};
-}
-// Positive (qP) branch. Angles are measured from the vertical symmetry axis.
-function group(speed,eps,delta,theta){
-  const s=Math.sin(theta),c=Math.cos(theta),u=s*s,A=1+2*eps,k=2*(eps-delta);
-  const T=1+(A-1)*u,D=Math.sqrt(T*T-4*k*u*(1-u)),lambda=(T+D)/2;
-  const phase=speed*Math.sqrt(lambda);
-  const derivative=speed*s*c*((A-1)*lambda-k*(1-2*u))/(D*Math.sqrt(lambda));
-  return {phase,x:phase*s+derivative*c,z:phase*c-derivative*s};
-}
-function arrival(cfg,x,z){
-  if(cfg.kind!=='uniform')return null;
-  const dx=Math.abs(x-cfg.sx),dz=Math.abs(z-cfg.sz);
-  if(!dx&&!dz)return null;
-  let lo=0,hi=Math.PI/2;
-  for(let j=0;j<44;j++){
-    const t=(lo+hi)/2,g=group(cfg.speed,cfg.eps,cfg.delA,t);
-    if(g.x*dz<g.z*dx)lo=t;else hi=t;
-  }
-  const g=group(cfg.speed,cfg.eps,cfg.delA,lo),v=Math.hypot(g.x,g.z);
-  return {ms:5000*Math.hypot(dx,dz)/v,v,angle:Math.atan2(dx,dz)*180/Math.PI,phaseAngle:lo*180/Math.PI};
-}
-if(typeof module!=='undefined')module.exports={simulate,forecast,medium,coefficients,group,arrival,fastSource};
+function maxabs(v){let a=0;for(let i=0;i<v.length;i++)a=Math.max(a,Math.abs(v[i]));return a}
+if(typeof module!=='undefined')module.exports={medium,material,context,reference,forecast,predictor,simulate};
