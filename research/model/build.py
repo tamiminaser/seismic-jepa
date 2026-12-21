@@ -12,6 +12,10 @@ for row,full in zip(checks['refined'],json.loads(read('full-results.json')),stri
     assert (row['basin'],row['shot'])==(full['basin'],full['shot'])
     row['methods']['poly6']=full
 checks['costs']={key:r['ms'] for key,r in json.loads(read('refined-timings.json'))['shots']['basin']['solvers'].items()}
+checks['guided']=json.loads(read('guided-results.json'))
+assert len(checks['guided'])==12
+checks['heads']=json.loads(read('heads.json'))
+checks['guidedTiming']={k:r['ms'] for k,r in json.loads(read('guided-timings.json'))['shots']['basin']['solvers'].items()}
 def knob(spec):
     k,name,lo,hi,value=spec
     return f'<div class="setting"><label for="{k}">{name}<output id="{k}Out"></output></label><input type="range" id="{k}" min="{lo}" max="{hi}" value="{value}"></div>'
@@ -21,8 +25,8 @@ panel=read('basin.html')
 for k,group in [('bodyControls',structure),('clipControls',clip)]:
     panel=panel.replace('id="'+k+'"></div>','id="'+k+'">'+''.join(map(knob,group))+'</div>')
 html=read('index.html').replace('<!--BASIN-->',panel).replace('<!--SURVEY-->',read('survey.html')).replace('/*EARTH_STYLE*/',read('basin.css'))
-package=html+'\n<script id="solverCode">\n'+read('solver.js')+read('presets.js')+read('latent.js')
-package+='\nconst {simulate}=makeEngine(core,'+read('basis.json')+','+read('temporal.json')+');\n</script>\n'
+package=html+'\n<script id="solverCode">\n'+read('solver.js')+read('presets.js')+read('closure.js')+read('latent.js')
+package+='\nconst {simulate}=makeEngine(core,'+read('basis.json')+','+read('temporal.json')+','+read('heads.json')+',buildClosure);\n</script>\n'
 js=read('earth.js')+read('interface.js').replace('/*STUDIO*/',read('explorer.js')+read('gather.js'))
 package+='<script>\nconst checks='+json.dumps(checks,separators=(',',':'))+';\n'+js+'\n</script>\n</body></html>\n'
-(root/'Wavefield-Refined.html').write_text(package)
+(root/'Wavefield-Guided.html').write_text(package)

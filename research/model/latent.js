@@ -1,4 +1,4 @@
-function makeEngine(core,bank,weights){
+function makeEngine(core,bank,weights,heads,closure){
 const {vec,coefficients,materials,medium,operator,context,reference,predictor}=core;
 const dominates=(u,v)=>{
     const g=u.h-v.h,b=u.a-v.a-g,t=u.c-v.c;
@@ -251,7 +251,34 @@ function shortStep(cfg,mat,ctx){
   }
   return advance;
 }
+function block(cfg,mat,ctx,head,readout=false){
+  const basis=bank[cfg.n].pod24,code=codec(basis),op=closure(core,mat,code,24);
+  const a=vec(ctx.now.length),b=vec(a.length);
+  const z=code.encode(ctx.now),v=code.encode(ctx.prev);
+  for(let i=0;i<v.length;i++)v[i]=z[i]-v[i];
+  // The optional readout uses the same learned displacement lift as the
+  // propagation operator. 'a' is a deterministic cache of z, with no extra memory modes.
+  let ready=false;
+  function advance(){
+    if(!ready)op.lift(z,head.u,a);
+    op.lift(v,head.v,b);
+    op.push(a,b,8,z,v);
+    ready=false;
+    return z;
+  }
+  function decode(q){
+    if(!readout)return code.decode(q);
+    op.lift(q,head.u,a);ready=q===z;
+    return a;
+  }
+  return {advance,encode:code.encode,decode,plain:code.decode,readout,rank:24};
+}
 function prepare(cfg,mat,ctx,method){
+  if(['guided','physics','learned','zero'].includes(method)){
+    const q=method==='zero'?{u:[],v:[]}:method==='physics'?{u:[1,1,1,1],v:[1,1,1,1]}:heads['4'];
+    return block(cfg,mat,ctx,q,method==='guided');
+  }
+  if(/^block[0-4]$/.test(method))return block(cfg,mat,ctx,heads[method.slice(5)]||{u:[],v:[]});
   if(method==='poly6')return {advance:shortStep(cfg,mat,ctx),decode:x=>x,rank:cfg.n+1};
   if(['fd','fast','full','exact'].includes(method)){
     const step=method==='fd'?reference(mat,ctx):method==='fast'?fd2(cfg,mat,ctx):predictor(mat,ctx,method==='exact'?null:weights);
@@ -262,7 +289,7 @@ function prepare(cfg,mat,ctx,method){
   const engine=compressed(cfg,mat,ctx,basis,weights,mode);
   return {...engine,rank:basis.r};
 }
-function simulate(cfg,method=cfg.model||'pod20'){
+function simulate(cfg,method=cfg.model||'pod20',capturePlain=false){
   const mat=medium(cfg),frames=[],m=mat.mask.length;
   const ctx=context(cfg,mat,(t,p)=>{
     const ref=new Float32Array(p);frames.push({t,ref,hat:ref,rel:null,floor:null,dynamic:null});
@@ -270,7 +297,7 @@ function simulate(cfg,method=cfg.model||'pod20'){
   const start=ctx.H;
   let a=performance.now(),fd=reference(mat,ctx),b=performance.now(),pred=prepare(cfg,mat,ctx,method);
   const setup=performance.now()-b;
-  let fdMs=b-a,step=0,decode=0,off=0;
+  let fdMs=b-a,step=0,decode=0,off=0,projection=0;
   const ss=[0,0,0],ee=[0,0,0];
   for(let t=start+8;t<=320;t+=8){
     a=performance.now();const ref=fd();b=performance.now();const z=pred.advance();
@@ -283,21 +310,29 @@ function simulate(cfg,method=cfg.model||'pod20'){
       ss[k]+=s;ee[k]+=e;sn+=s;en+=e;
     }
     // Future references are only used for scoring after each prediction.
-    let floor=0;
+    let floor=0,miss=0;
+    if(!Number.isFinite(en))throw Error('Nonfinite propagation. Try Stage 5 · Full.');
     if(pred.encode){
       const truth=pred.encode(ref);
-      let retained=0;for(let k=0;k<truth.length;k++)retained+=truth[k]**2;
-      floor=Math.max(0,sn-retained);off+=floor;
+      let retained=0,within=0;
+      for(let k=0;k<truth.length;k++){retained+=truth[k]**2;within+=(truth[k]-z[k])**2}
+      miss=Math.max(0,sn-retained);projection+=miss;
+      floor=pred.readout?Math.max(0,en-within):miss;
+      off+=floor;
     }
     frames.push({t,ref:new Float32Array(ref),hat:new Float32Array(hat),rel:Math.sqrt(en/sn),
-      floor:Math.sqrt(floor/sn),dynamic:Math.sqrt(Math.max(0,en-floor)/sn)});
+      projection:Math.sqrt(miss/sn),floor:Math.sqrt(floor/sn),dynamic:Math.sqrt(Math.max(0,en-floor)/sn)});
+    if(capturePlain&&pred.readout){
+      const plain=pred.plain(z),f=frames[frames.length-1];
+      f.plain=new Float32Array(plain);f.plainRel=Math.sqrt((miss+Math.max(0,en-floor))/sn);
+    }
   }
   const archive=mat.mask.byteLength+frames.reduce((v,f)=>v+f.ref.byteLength+(f.rel===null?0:f.hat.byteLength),0);
   const sum=a=>a[0]+a[1]+a[2],err=sum(ee),total=sum(ss);
-  return {frames,mask:mat.mask,start,overall:Math.sqrt(err/total),floor:Math.sqrt(off/total),
+  return {frames,mask:mat.mask,start,projection:Math.sqrt(projection/total),overall:Math.sqrt(err/total),floor:Math.sqrt(off/total),
     dynamic:Math.sqrt(Math.max(0,err-off)/total),errors:ss.map((s,k)=>s?Math.sqrt(ee[k]/s):null),
     fdMs,predMs:setup+step+decode,setup,step,decode,rank:pred.rank,compression:m/pred.rank**3,archive,method};
 }
-return {simulate,prepare,codec,reduced,projected,compressed,symbolBound,shortPolynomial,fullBound};
+return {simulate,prepare,block,codec,reduced,projected,compressed,symbolBound,shortPolynomial,fullBound};
 }
-if(typeof module!=='undefined')module.exports=makeEngine(require('./solver'),require('./basis.json'),require('./temporal.json'));
+if(typeof module!=='undefined')module.exports=makeEngine(require('./solver'),require('./basis.json'),require('./temporal.json'),require('node:fs').existsSync(__dirname+'/heads.json')?require('./heads.json'):null,require('./closure'));

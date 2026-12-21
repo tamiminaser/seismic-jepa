@@ -27,12 +27,12 @@ module.exports=function plot(f,api){
     label(r.vs,1213,y,16,ink,false,'right');
   }
   box(924,583,289,57,'#e5f5f0');
-  label('Galerkin 24³ forecast',936,607,15,teal,true);
+  label('Guided JEPA 24³',936,607,15,teal,true);
   label('Vector error   '+f.headline.textContent,936,628,16,ink,true);
   label('Inline  /  Y = 320 m',24,701,18,ink,true);
   label('Reference gather  /  Vertical displacement',274,701,18,ink,true);
   label('47 receivers at 253 m depth',1234,701,16,gray,false,'right');
   g.drawImage(f.earthXZ,24,715,208,208);
   g.drawImage(f.gather,246,711,1000,235);
-  fs.writeFileSync('Refined-Preview.png',out.toBuffer('image/png'));
+  fs.writeFileSync('Guided-Preview.png',out.toBuffer('image/png'));
 };

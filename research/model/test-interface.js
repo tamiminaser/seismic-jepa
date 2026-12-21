@@ -1,14 +1,14 @@
 // Component tests for the actual bundled scripts, using simulated controls and real canvases.
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const {createCanvas}=require('@napi-rs/canvas');
-const src=fs.readFileSync('Wavefield-Refined.html','utf8');
+const src=fs.readFileSync('Wavefield-Guided.html','utf8');
 const scripts=[...src.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const fields={},css={setProperty(){}},values={mode:'auto',time:17,rate:1,view:'cut',sliceMode:'ref',model:'pod20'};
 for(const [,id] of src.matchAll(/ id="(.*?)"/g)){
   assert(!fields[id],id);
   const chart=['trace','trio','errorsOverTime','gather'].includes(id),w=chart?790:388,h=chart?155:388;
   const ob=fields[id]=chart||['fd','pred','diff','xz','yz','xy','earth','earthXZ','earthYZ','earthXY'].includes(id)?createCanvas(w,h):{};
-  Object.assign(ob,{value:values[id],min:0,max:40,setPointerCapture(){},style:css,dataset:{},setAttribute(k,v){this[k]=v},
+  Object.assign(ob,{value:values[id],min:0,max:40,setPointerCapture(){},style:css,scrollIntoView(){},dataset:{},setAttribute(k,v){this[k]=v},
     getBoundingClientRect(){return {width:w,height:h,left:0,top:0}}});
 }
 fields.solverCode.textContent=scripts[0];
@@ -26,23 +26,32 @@ const test=new Function('document','window','URL','cancelAnimationFrame','reques
    scripts.join('\n')+';return {current:()=>frame,getRun:()=>result,loadCase};');
 const api=test(doc,{devicePixelRatio:1,addEventListener(){}},fakeUrl,()=>{},fn=>scheduled=fn,fn=>fn());
 const set=(id,v)=>{fields[id].value=v;(fields[id].onchange||fields[id].oninput)()};
-assert.equal(fields.total.textContent,'5.18%');
+assert.equal(fields.total.textContent,'2.60%');
 assert.equal(fields.clock.textContent,'176 ms');
 assert.equal(fields.dims.textContent,'49³ → 24³');
 assert.equal(fields.studio.hidden,false);
 if(process.argv.includes('--plot'))require('./plot')(fields,api);
 if(process.argv.includes('--quick'))process.exit(0);
-assert.equal(fields.atContact.textContent,'5.00%');
-assert(fields.gError.textContent.includes('2.74%'));
+assert.equal(fields.atContact.textContent,'2.47%');
+assert(fields.gError.textContent.includes('1.34%'));
 assert(fields.savedGrid.innerHTML.includes('29.82%'));
 set('metric','gather');assert(fields.savedGrid.innerHTML.includes('2.74%'));
-fields.tryOld.onclick();assert.equal(fields.total.textContent,'29.82%');
-fields.tryGal.onclick();assert.equal(fields.total.textContent,'8.92%');
+assert(fields.jepaBars.innerHTML.includes('2.60%'));
+assert(fields.fullScores.innerHTML.includes('6.62%'));
+set('jepaMetric','contact');assert(fields.jepaBars.innerHTML.includes('2.47%'));
+set('jepaMetric','overall');set('caseList',1);fields.loadStudy.onclick();
+assert.equal(fields.total.textContent,'1.92%');assert.equal(fields.width.value,75);
+assert.equal(fields.source.value,'y');assert.equal(fields.freq.value,11);
+fields.tryLearned.onclick();assert.equal(fields.total.textContent,'3.28%');
+fields.tryZero.onclick();assert.equal(fields.total.textContent,'3.76%');
+fields.tryPhysics.onclick();assert.equal(fields.total.textContent,'3.55%');
+api.loadCase('basin','pod20');assert.equal(fields.total.textContent,'29.82%');
+set('model','gal20');assert.equal(fields.total.textContent,'8.92%');
 fields.tryFast.onclick();assert.equal(fields.total.textContent,'0.000357%');
 const finalRow=require('./refined-results.json')[8];
 api.loadCase('arch','gal24',finalRow);
 assert.equal(fields.total.textContent,'26.49%');assert.equal(fields.freq.value,16);
-fields.try36.onclick();assert.equal(fields.total.textContent,'9.96%');
+set('model','gal36');assert.equal(fields.total.textContent,'9.96%');
 set('size',32);assert.equal(fields.model.value,'gal28');
 fields.basin.onclick();
 fields.earth.onpointerdown({clientX:414,clientY:246,pointerId:1});
@@ -90,6 +99,6 @@ blob.text().then(csv=>{
   assert(rows.every(s=>s.split(',').length===rows[0].split(',').length));
   assert.equal(rows[12].split(',')[1],'input');
   assert.equal(rows[13].split(',')[1],'forecast');
-  assert(!csv.includes('NaN'));fields.reset.onclick();assert.equal(fields.total.textContent,'5.18%');
+  assert(!csv.includes('NaN'));fields.reset.onclick();assert.equal(fields.total.textContent,'2.60%');
   console.log('UI, export, rank changes, plotting and controls passed');
 });

@@ -180,16 +180,20 @@ function contactScore(run,n){
   }
   return s?pct(Math.sqrt(e/s)):'—';
 }
-const quickModels={tryOld:'pod20',tryGal:'gal20',try24:'gal24',try36:'gal36',tryFast:'poly6'};
+const quickModels={try24:'gal24',tryZero:'zero',tryPhysics:'physics',tryLearned:'learned',tryGuided:'guided',tryFast:'poly6'};
 function solverSwitch(){
   let m=$('model').value;
   const coarse=+$('size').value===32;
   $('rank32').disabled=$('rank36').disabled=coarse;
-  $('try36').hidden=coarse;
+
   const limited=coarse&&['gal32','gal36'].includes(m);
   if(limited)m=$('model').value='gal28';
   for(const [id,k] of Object.entries(quickModels))$(id).setAttribute('aria-pressed',String(k===m));
-  const help=m.startsWith('gal')?'The forecast stores compressed states. Each update uses the original rock map and elastic stencil on the fine grid. This preserves contacts and increases compute time.':
+  const help=m==='guided'?'Eight learned weights correct the 8 ms latent forecast. The output also reconstructs fine detail from local elastic forces.':
+    m==='learned'?'The learned correction is active in the propagator. The output uses the original linear decoder.':
+    m==='zero'?'The same 8 ms physics block propagates the decoded states without a learned correction.':
+    m==='physics'?'Four fixed relaxation steps use the same physics features with all weights set to one. The output uses the linear decoder.':
+    m.startsWith('gal')?'The forecast stores compressed states. Each update uses the original rock map and elastic stencil on the fine grid. This preserves contacts and increases compute time.':
     m==='poly6'?'Full P6 keeps every grid point. It uses the fitted first frame and a six-product approximation for subsequent 8 ms steps.':
     m==='step20'?'Time-step check. The original averaged 20³ operator advances at 1 ms using finite differences.':
     /^(pod|sin)/.test(m)?'Original method. The solver averages rock stiffness onto the smaller grid. Try Galerkin at equal rank to isolate this approximation.':
@@ -224,3 +228,44 @@ function accuracyReport(){
   }).join('')+'</table>';
 }
 $('metric').onchange=accuracyReport;
+
+const studyMethods=['gal24','zero','physics','learned','guided'];
+const studyTitles=['Galerkin','No correction','Fixed','Learned','Learned + detail'];
+function caseName(row,index){
+  const src=({vertical:'Vertical',x:'X force',y:'Y force',explosion:'Explosion'})[row.source];
+  const name=index<3?['New salt basin','New folded basin','New faults'][index]:['Salt basin','Faulted basin','Folded trap'][index%3];
+  return name+' · '+row.freq+' Hz · '+src;
+}
+function loadStudy(n,method){
+  const row=checks.guided[n];
+  if(n<3)loadCase('basin',method,row);
+  else{
+    const item=checks.refined[n-3];
+    loadCase(item.basin,method,item);
+  }
+  $('waveTop').scrollIntoView({block:'start',behavior:'smooth'});
+}
+function studyReport(){
+  const n=+$('caseList').value, row=checks.guided[n],metric=$('jepaMetric').value||'overall';
+  const vals=studyMethods.map(k=>row.methods[k][metric]),maximum=Math.max(1e-9,...vals);
+  $('jepaBars').innerHTML=vals.map((x,i)=>'<button data-study="'+n+'" data-solver="'+studyMethods[i]+'" title="Run '+studyTitles[i]+' on the saved shot"><span>'+studyTitles[i]+'</span><strong>'+pct(x)+'</strong><i style="width:'+(100*x/maximum).toFixed(3)+'%"></i></button>').join('');
+  $('savedNote').textContent='Saved errors for the selected case. A shorter bar means less error. Choose a bar to load its shot and method. Live settings appear below.';
+  const fit=checks.heads['4'];
+  $('newTiming').textContent='Default salt forecast time in Node.js, median of three runs after warmup. '+['fd',...studyMethods].map(k=>names6[k]+' '+(checks.guidedTiming[k]/1000).toFixed(2)+' s').join(' · ')+'.';
+  $('fitResult').textContent='12 training shots · 48 context–target pairs · 3 validation shots · 8 fitted coefficients. The validation error for the next pair of embeddings fell from '+pct(fit.validation0)+' to '+pct(fit.validation)+'. The table below measures free-running forecasts against 1 ms finite differences.';
+  let html='<table><tr><th>Saved case</th>'+studyTitles.map(x=>'<th>'+x+'</th>').join('')+'</tr>';
+  checks.guided.forEach((r,j)=>{
+    html+='<tr'+(j===n?' class="focusRow"':'')+'><td>'+caseName(r,j)+'</td>';
+    studyMethods.forEach(k=>html+='<td><button data-study="'+j+'" data-solver="'+k+'">'+pct(r.methods[k][metric])+'</button></td>');
+    html+='</tr>';
+  });
+  $('fullScores').innerHTML=html+'</table>';
+  document.querySelectorAll('[data-study]').forEach(b=>b.onclick=()=>loadStudy(+b.dataset.study,b.dataset.solver));
+}
+function initStudies(){
+  const a=checks.guided.map((r,j)=>'<option value="'+j+'">'+caseName(r,j)+'</option>');
+  $('caseList').innerHTML='<optgroup label="New test shots">'+a.slice(0,3).join('')+'</optgroup><optgroup label="Earlier tests">'+a.slice(3).join('')+'</optgroup>';
+  $('caseList').value=3;
+  $('caseList').onchange=$('jepaMetric').onchange=studyReport;
+  $('loadStudy').onclick=()=>loadStudy(+$('caseList').value,'guided');
+}

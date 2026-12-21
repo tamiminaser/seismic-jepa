@@ -49,3 +49,29 @@ html{scroll-behavior:smooth}.basinNav,.basinNav .row,.eBar,.eBar .row,.geoSlices
 #savedGrid td:last-child button{color:#245480}
 #validation .row{gap:12px}
 #survey .gScore{color:#066757;background:#eaf8f2;padding:6px 10px;border-radius:6px;font-weight:600}
+#jepaPanel{padding:17px 20px 13px;margin:12px 0}
+#jepaPanel .row{flex-wrap:wrap;gap:10px}
+#jepaPanel select{max-width:100%;font-size:13px}
+#jepaPanel .tag24{font-size:12px;vertical-align:2px;background:#e3f6ef;color:#006853;padding:4px 8px;border-radius:5px;margin-left:6px;letter-spacing:0}
+#jepaPanel details{border-top:1px solid #deeaef;margin-top:7px;padding:11px 0 1px}
+#jepaPanel summary{font-size:13px;cursor:pointer;color:#115c57;font-weight:600}
+.jepaBars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:15px 0 4px}
+.jepaBars button{height:auto;display:block;background:#f0f5f8;color:#19354d;padding:11px 13px;text-align:left;border:1px solid transparent;min-width:0}
+.jepaBars button span{font-size:12px;display:block;font-weight:500}
+.jepaBars button strong{display:block;font-size:22px;letter-spacing:-.55px;line-height:1.7;font-variant-numeric:tabular-nums}
+.jepaBars button i{display:block;border-radius:3px;height:5px;background:#8fa4b6}
+.jepaBars button:first-child i{background:#bf6642}
+.jepaBars button:nth-child(4) i{background:#3073b6}
+.jepaBars button:last-child{color:#036651;background:#e4f6ef}
+.jepaBars button:last-child i{background:#008777}
+.jepaBars button:hover,.jepaBars button:focus-visible{border-color:#007760}
+#jepaPanel p{margin:7px 0}
+#fullScores{overflow:auto}
+#fullScores th,#fullScores td{white-space:nowrap}
+#fullScores button{background:transparent;color:#116762;min-height:24px;font-size:13px;font-weight:600;padding:0 4px}
+#fullScores button:hover{text-decoration:underline}
+#fullScores .focusRow{background:#eaf8f5}
+#fullScores tr:nth-child(5) td{border-top:2px solid #b7ccd5}
+#jepaPanel .row>*{min-width:0;max-width:100%}
+#jepaPanel #loadStudy{font-size:12px}
+@media(max-width:760px){.jepaBars{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.jepaBars button:last-child{grid-column:1/-1}.jepaBars button strong{font-size:19px}.jepaBars button span{white-space:normal}#jepaPanel{padding:13px}}

@@ -146,6 +146,7 @@ function cube(f){
 const $=id=>document.getElementById(id);
 const maps=[$('fd'),$('pred'),$('diff')],planes=['xz','yz','xy'];
 let result,config,rx=30,ry=20,rz=15,playing=false,frame=17,stamp=0,anim,delay,job,revision=0;
+let savedPoint=[.25,.625,.375];
 let receiverGrid=40,azimuth=.68,elevation=.42,drag=null,active='default',memo=null;
 const pct=x=>x==null?'—':x<1e-10?'< 10⁻⁸%':(100*x).toFixed(x<.001?6:x<.01?3:2)+'%';
 const fmt=x=>x.toLocaleString('en-US');
@@ -159,7 +160,7 @@ const experiments=['basin','rift','arch','default','channel','ps','null','sh','s
 const labels={uz:'Z displacement',ux:'X displacement',uy:'Y displacement',div:'Divergence',curl:'Curl Y',mag:'Magnitude'};
 function params(){
   const n=+$('size').value,dx=640/n;
-  const [sx,sy,sz]=({default:[.5,.5,.375],center:[.5,.5,.5],shallow:[.5,.5,.25],side:[.25,.625,.375],ps:[.5,.5,.3125]})[$('shot').value].map(x=>Math.round(x*n));
+  const [sx,sy,sz]=({saved:savedPoint,default:[.5,.5,.375],center:[.5,.5,.5],shallow:[.5,.5,.25],side:[.25,.625,.375],ps:[.5,.5,.3125]})[$('shot').value].map(x=>Math.round(x*n));
   const p={n,dx,sx,sy,sz,depth:$('kind').value==='flat'?.625:.675,sigma:22,kind:$('kind').value,model:$('model').value,source:$('source').value};
   for(const id of knobs){
     const anis=/^(eps|delta|gamma)/.test(id);
@@ -187,13 +188,24 @@ const guide={
 };
 function loadCase(id,method,example){
   const p=preset(id),ps=id==='ps'||id==='null',sh=id==='sh'||id==='sh0';
-  if(!method)method=p.kind==='basin'?'gal24':'pod20';
+  if(!method)method=p.kind==='basin'?'guided':'pod20';
+  const study=example&&example.id&&example.id.startsWith('blind');
+  $('savedPosition').hidden=!study;
   if(example)Object.assign(p,{freq:example.freq,source:example.source});
   active=id;setCamera();if(p.kind==='basin')resetEarth(id);
+  if(study){
+    savedPoint=[example.sx,example.sy,example.sz].map(x=>x/48);
+    for(const k of geomKnobs){layout[k]=example[k];$(k).value=layout[k];geoOutput(k)}
+    active='custom';
+  }
+  if(p.kind==='basin'){
+    const index=study?checks.guided.findIndex(x=>x.id===example.id):3+['basin','rift','arch'].indexOf(id)+(example?.shot==='shallow'?3:example?.shot==='center'?6:0);
+    $('caseList').value=index;studyReport();
+  }
   for(const k of knobs)$(k).value=Math.round(p[k]*(/^(eps|delta|gamma)/.test(k)?100:1));
   const defaults={size:p.n,kind:p.kind,shot:id==='channel'||p.kind==='basin'?'side':ps?'ps':sh?'center':'default',source:p.source,view:ps?'xz':sh?'xy':'cut',model:method,
      component:id==='channel'?'ux':ps?'curl':sh?'uy':'uz',sliceMode:'ref',mode:'auto',rate:1,angle:45};
-  if(example)defaults.shot=({offset:'side',shallow:'shallow',center:'default'})[example.shot];
+  if(example)defaults.shot=study?'saved':({offset:'side',shallow:'shallow',center:'default'})[example.shot];
   for(const [k,v] of Object.entries(defaults))$(k).value=v;
   [rx,ry,rz,frame]=p.kind==='basin'?[28,24,19,22]:id==='channel'?[30,27,24,22]:ps?[36,24,22,30]:sh?[35,20,20,id==='sh'?22:27]:[30,20,15,17];
   receiverGrid=p.n;config=null;result=null;memo=null;compute();
@@ -233,7 +245,7 @@ function compute(){
     $('cost').textContent=run.predMs.toFixed(1)+' ms';
     $('proj').textContent=pct(run.floor);
     $('dyn').textContent=pct(run.dynamic);
-    $('summaryText').textContent=run.compression>1?'The '+run.rank+'³ basis retains '+(100*(1-run.floor**2)).toFixed(2)+'% of the squared reference displacement over the forecast.':'The selected method uses every spatial sample.';
+    $('summaryText').textContent=c.model==='guided'?'The original decoder misses '+pct(run.projection)+' of the reference in relative L₂. The detail output leaves '+pct(run.floor)+' outside the basis.':run.compression>1?'The '+run.rank+'³ basis retains '+(100*(1-run.floor**2)).toFixed(2)+'% of the squared reference displacement over the forecast.':'The selected method uses every spatial sample.';
     for(const [id,v] of [['init',run.setup],['advance',run.step],['decode',run.decode]])$(id).textContent=v.toFixed(1)+' ms';
     $('fdMs').textContent=run.fdMs.toFixed(1)+' ms';$('predMs').textContent=run.predMs.toFixed(1)+' ms';
     $('mem').textContent=(run.archive/1048576).toFixed(1)+' MiB';
@@ -244,7 +256,8 @@ function compute(){
     document.querySelector('.track').style.setProperty('--start','calc(7px + (100% - 14px) * '+run.start/320+')');
     const ppw=(c.rocks?Math.min(...c.rocks.map(r=>r.vs)):Math.min(c.vs,c.kind==='uniform'?c.vs:c.vsB))/(c.dx*c.freq);
     if(ppw<5)$('notice').textContent='Only '+ppw.toFixed(1)+' grid intervals per vertical S wavelength at the peak frequency. Expect numerical dispersion. Try a lower frequency or finer grid.';
-    if(c.rocks&&run.floor>.05)$('notice').textContent+=' This basis alone loses '+pct(run.floor)+' of the reference in relative L₂. For lower error, increase the rank or choose Full P6.';
+    if(c.rocks&&c.model!=='guided'&&run.floor>.05)$('notice').textContent+=' This basis alone loses '+pct(run.floor)+' of the reference in relative L₂. For lower error, increase the rank or choose Full P6.';
+    if(['guided','learned','physics','zero'].includes(c.model)&&(!c.rocks||c.n!==48||JSON.stringify(c.rocks)!==JSON.stringify(basinSetup().rocks)))$('notice').textContent+=' This grid or material model differs from training. Treat the result as exploratory.';
     if(c.rocks&&run.overall>.15)$('notice').textContent+=' The compressed forecast has '+pct(run.overall)+' vector error. Use the 1 ms reference for interpretation.';
     if(c.source==='explosion'&&run.compression>1)$('notice').textContent+=' Compression can create spurious curl. Compare with the full Stage 5 model before interpreting conversion amplitudes.';
     $('download').disabled=false;phaseTable();show(frame);
@@ -350,11 +363,11 @@ $('download').onclick=()=>{
     c.rocks.forEach((r,j)=>rockValues.forEach(k=>metadata['rock'+j+'_'+k]=r[k]));
   }
   const keys=Object.keys(metadata);
-  const headers=['time_ms','stage',...fields.flatMap(k=>[k+'_ref',k+'_forecast']),'vector_frame_l2','selected_field','rx_m','ry_m','rz_m','start_ms','total_vector_l2','projection_l2','dynamics_l2','state_ratio','forecast_ms','reference_ms',...keys];
+  const headers=['time_ms','stage',...fields.flatMap(k=>[k+'_ref',k+'_forecast']),'vector_frame_l2','selected_field','rx_m','ry_m','rz_m','start_ms','total_vector_l2','projection_l2','outside_basis_l2','inside_basis_l2','state_ratio','forecast_ms','reference_ms',...keys];
   const rows=[headers.join(',')];
   for(const f of result.frames){
     const probes=fields.flatMap(k=>[sample(f.ref,i,c.n,c.dx,k),sample(f.hat,i,c.n,c.dx,k)]);
-    rows.push([f.t,f.rel===null?'input':'forecast',...probes,f.rel,key,rx*c.dx,ry*c.dx,rz*c.dx,result.start,result.overall,f.floor,f.dynamic,result.compression,result.predMs,result.fdMs,...keys.map(k=>metadata[k])].join(','));
+    rows.push([f.t,f.rel===null?'input':'forecast',...probes,f.rel,key,rx*c.dx,ry*c.dx,rz*c.dx,result.start,result.overall,f.projection,f.floor,f.dynamic,result.compression,result.predMs,result.fdMs,...keys.map(k=>metadata[k])].join(','));
   }
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([rows.join('\r\n')+'\r\n'],{type:'text/csv'}));
   link.download='BasinTrace-'+c.kind+'-'+c.source+'-'+(c.n+1)+'.csv';document.body.append(link);link.click();link.remove();
@@ -439,7 +452,7 @@ $('time').oninput=e=>seek(+e.target.value);$('next').onclick=()=>seek(frame+1);$
 
 
 
-const names6={gal20:'Galerkin 20³',gal24:'Galerkin 24³',gal28:'Galerkin 28³',gal32:'Galerkin 32³',gal36:'Galerkin 36³',poly6:'Full P6',step20:'20³ · 1 ms',pod16:'Original 16³',pod20:'Original 20³',pod24:'Original 24³',sin16:'Sine 16³',sin20:'Sine 20³',sin24:'Sine 24³',fast:'FD · 2 ms',full:'Stage 5',exact:'Exact rotation',fd:'FD · 1 ms'};
+const names6={guided:'JEPA + detail',learned:'JEPA · linear',zero:'No correction',physics:'Fixed physics',gal20:'Galerkin 20³',gal24:'Galerkin 24³',gal28:'Galerkin 28³',gal32:'Galerkin 32³',gal36:'Galerkin 36³',poly6:'Full P6',step20:'20³ · 1 ms',pod16:'Original 16³',pod20:'Original 20³',pod24:'Original 24³',sin16:'Sine 16³',sin20:'Sine 20³',sin24:'Sine 24³',fast:'FD · 2 ms',full:'Stage 5',exact:'Exact rotation',fd:'FD · 1 ms'};
 function curve6(){
   const [g,w,h]=canvas2d($('errorsOverTime')),rows=result.frames.filter(f=>f.rel!=null);
   const span=320-result.start,lo=w<500?64:76,scale=Math.max(1e-10,...rows.map(r=>r.rel))*1.08;
@@ -494,4 +507,4 @@ function comparison(){
 }
 $('benchmark').onchange=comparison;
 /*STUDIO*/
-$('benchmark').value='default';$('exportSize').value='current';report();comparison();basinReport();accuracyReport();loadCase('basin');
+$('benchmark').value='default';$('exportSize').value='current';report();comparison();basinReport();accuracyReport();initStudies();loadCase('basin');

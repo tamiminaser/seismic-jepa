@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wavefield Lab · Refined basin</title>
+<title>Wavefield Lab · Guided JEPA</title>
 <style>
 :root{--bg:#f4f6f8;--ink:#162435;--gray:#596b7f;--line:#dce3e9;--teal:#087969;--blue:#2464ce;--violet:#9046c6;--mono:"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -64,7 +64,7 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 </head>
 <body>
 <div class="top"><nav class="wrap split">
-<div class="brand"><svg viewBox="0 0 24 24"><path d="M1 12h3l2-6 3 14 3-17 3 14 2-9 2 4h4"/></svg>Wavefield Lab<span class="navtag">Refined basin</span></div>
+<div class="brand"><svg viewBox="0 0 24 24"><path d="M1 12h3l2-6 3 14 3-17 3 14 2-9 2 4h4"/></svg>Wavefield Lab<span class="navtag">Guided JEPA</span></div>
 <div class="buttons"><button class="ghost" id="method"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Method</button>
 <button id="download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export CSV</button></div>
 </nav></div>
@@ -72,6 +72,18 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <header class="split"><h1 id="topTitle">3D basin model</h1><span id="busy" role="status">Computing wavefields…</span><span class="subtle">640 m cube &nbsp;·&nbsp; Elastic VTI &nbsp;·&nbsp; 1 ms reference step</span></header>
 <!--BASIN-->
 <div class="row split" id="waveTop"><h2>Elastic wavefield</h2><a style="color:#087969;font-size:13px;text-decoration:none" href="#earthTop">Earth model ↑</a></div>
+<section id="jepaPanel" class="panel">
+  <div class="row split"><h2>Learned correction <span class="tag24">24³ state</span></h2><div class="row">
+  <select id="caseList" aria-label="Saved test case"></select>
+  <select id="jepaMetric" aria-label="Correction score"><option value="overall">Vector error</option><option value="contact">Rock contacts</option><option value="gather">Receiver line</option><option value="dynamic">Inside basis</option><option value="floor">Outside basis</option><option value="last">Final frame</option></select>
+  </div></div>
+  <div class="jepaBars" id="jepaBars"></div>
+  <div class="row split"><p id="savedNote" class="hint"></p><button id="loadStudy" class="ghost">Run saved shot</button></div>
+  <details><summary>Training and evaluation</summary>
+    <p class="hint" id="fitResult"></p>
+    <div id="fullScores"></div><p id="newTiming" class="hint"></p><p class="hint">Select a score to restore that shot and method. Each row uses a 49³ grid. Receiver scores use vertical displacement along X at Y = 320 m and a depth of 253 m. The first three shots use new structures. The remaining cases repeat the earlier benchmark.</p>
+  </details>
+</section>
 <div class="panel config" style="margin-top:12px">
 <div class="row scenarios"><span id="oldLabel">Other shots</span><button id="default">VTI dome</button><button id="channel">Curved channel</button><button id="ps">P → S conversion</button><button id="null">No interface</button><button id="sh">SH · γ = 0.24</button><button id="sh0">SH · γ = 0</button></div>
 <div class="settings">
@@ -80,8 +92,10 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <div class="setting"><label for="freq">Frequency<output id="freqVal"></output></label><input id="freq" type="range" min="10" max="20" step="1" value="14"></div>
 <div class="setting"><label for="size">Grid</label><select id="size"><option value="32">33³ · 20 m</option><option value="40" selected>41³ · 16 m</option><option value="48">49³ · 13.33 m</option></select></div>
 <div class="setting"><label for="model">Forecast method</label><select id="model">
+<optgroup label="Guided JEPA · 24³">
+<option value="guided" selected>JEPA + detail</option><option value="learned">JEPA · linear output</option><option value="physics">Fixed correction</option><option value="zero">No correction</option></optgroup>
 <optgroup label="Projected fine-grid stiffness">
-<option value="gal20">Galerkin · 20³</option><option value="gal24" selected>Galerkin · 24³</option><option value="gal28">Galerkin · 28³</option><option value="gal32" id="rank32">Galerkin · 32³</option><option value="gal36" id="rank36">Galerkin · 36³</option></optgroup>
+<option value="gal20">Galerkin · 20³</option><option value="gal24">Galerkin · 24³</option><option value="gal28">Galerkin · 28³</option><option value="gal32" id="rank32">Galerkin · 32³</option><option value="gal36" id="rank36">Galerkin · 36³</option></optgroup>
 <optgroup label="Full resolution"><option value="poly6">Full · P6</option><option value="full">Stage 5 · Full</option><option value="exact">Exact rotation</option></optgroup>
 <optgroup label="Stage 6 · averaged stiffness"><option value="pod16">Original · 16³</option><option value="pod20">Original · 20³</option><option value="pod24">Original · 24³</option>
 <option value="sin16">Fixed sine · 16³</option><option value="sin20">Fixed sine · 20³</option><option value="sin24">Fixed sine · 24³</option>
@@ -89,7 +103,7 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <div class="materialrow" id="regionA"><b class="chip">A</b><div class="setting"><label for="speed">Vₚ₀<output id="speedVal"></output></label><input id="speed" type="range" min="1800" max="3200" step="50" value="2200"></div><div class="setting"><label for="vs">Vₛ₀<output id="vsVal"></output></label><input id="vs" type="range" min="800" max="1800" step="50" value="1200"></div><div class="setting"><label for="eps">ε · Epsilon<output id="epsVal"></output></label><input id="eps" type="range" min="0" max="32" step="1" value="18"></div><div class="setting"><label for="delta">δ · Delta<output id="deltaVal"></output></label><input id="delta" type="range" min="-8" max="26" step="1" value="6"></div><div class="setting"><label for="gamma">γ · Gamma<output id="gammaVal"></output></label><input id="gamma" type="range" min="-5" max="32" step="1" value="18"></div></div><div class="materialrow" id="regionB"><b class="chip">B</b><div class="setting"><label for="other">Vₚ₀<output id="otherVal"></output></label><input id="other" type="range" min="1800" max="3200" step="50" value="2800"></div><div class="setting"><label for="vsB">Vₛ₀<output id="vsBVal"></output></label><input id="vsB" type="range" min="800" max="1800" step="50" value="1500"></div><div class="setting"><label for="epsB">ε · Epsilon<output id="epsBVal"></output></label><input id="epsB" type="range" min="0" max="32" step="1" value="8"></div><div class="setting"><label for="deltaB">δ · Delta<output id="deltaBVal"></output></label><input id="deltaB" type="range" min="-8" max="26" step="1" value="3"></div><div class="setting"><label for="gammaB">γ · Gamma<output id="gammaBVal"></output></label><input id="gammaB" type="range" min="-5" max="32" step="1" value="10"></div></div>
 <div class="row split configfoot"><span id="guide">Choose an experiment to load a shot and receiver.</span><button class="ghost" id="iso">Set ε, δ, γ to zero</button></div></div>
 <div class="switcher panel">
-<div class="row"><strong>Same shot</strong><button id="tryOld">Original 20³</button><button id="tryGal">Galerkin 20³</button><button id="try24">Galerkin 24³</button><button id="try36">Galerkin 36³</button><button id="tryFast">Full P6</button></div>
+<div class="row"><strong>Same shot</strong><button id="try24">Galerkin 24³</button><button id="tryZero">No correction</button><button id="tryPhysics">Fixed</button><button id="tryLearned">Learned</button><button id="tryGuided">Learned + detail</button><button id="tryFast">Full P6</button></div>
 <p class="hint" id="choiceNote"></p></div>
 <p id="notice" role="alert"></p>
 <div class="experiment" id="display" hidden>
@@ -103,7 +117,7 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <div class="row"><select id="component" aria-label="Displayed field"><option value="uz">Z displacement</option><option value="ux">X displacement</option><option value="uy">Y displacement</option><option value="mag">Magnitude</option><option value="div">Divergence</option><option value="curl">Curl Y</option></select><select id="view" aria-label="View"><option value="cut">3D cutaway</option><option value="volume">3D volume</option><option value="xz">X–Z section</option><option value="yz">Y–Z section</option><option value="xy">X–Y depth slice</option></select>
 <button class="ghost" id="camera">Reset view</button>
 <label>Zoom<input id="zoom" type="range" min="65" max="170" value="100" aria-label="Zoom"></label></div>
-<div class="row tools"><select id="shot" aria-label="Source position"><option value="default">Upper center source</option><option value="center">Center source</option><option value="side">Offset source</option><option value="shallow">Shallow source</option><option value="ps">Conversion source</option></select><button id="reset">Reset all</button></div>
+<div class="row tools"><select id="shot" aria-label="Source position"><option value="default">Upper center source</option><option value="center">Center source</option><option value="side">Offset source</option><option value="shallow">Shallow source</option><option value="ps">Conversion source</option><option value="saved" id="savedPosition" hidden>Test location</option></select><button id="reset">Reset all</button></div>
 </div>
 <div class="maps">
 <article><div class="mhead"><h2>1 ms FD</h2><span class="subtle">Reference</span></div><div class="field"><canvas id="fd" aria-label="Reference displacement. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
@@ -130,14 +144,14 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <section class="panel curve">
 <div class="row split"><h2>Where the error comes from</h2><div class="row keys6">
 <span class="key"> <i class="line"></i>Total</span>
-<span class="key"><i class="line" style="border-color:#c76b26"></i>Projection</span>
-<span class="key"><i class="line pred"></i>Dynamics</span>
+<span class="key"><i class="line" style="border-color:#c76b26"></i>Outside basis</span>
+<span class="key"><i class="line pred"></i>Inside basis</span>
 </div></div>
 <div class="decomp"><canvas id="errorsOverTime" aria-label="Relative vector error at every forecast time. Click to seek."></canvas>
-<div class="parts"><div class="row split">Projection error<b id="proj"></b></div>
-<div class="row split">Dynamics error<b id="dyn"></b></div>
+<div class="parts"><div class="row split">Outside basis<b id="proj"></b></div>
+<div class="row split">Inside basis<b id="dyn"></b></div>
 <div class="row split">Rock contact error<b id="atContact"></b></div><p class="hint" id="summaryText"></p></div></div>
-<p class="hint">Projection measures detail that the spatial basis cannot represent. Dynamics measures error within that basis. Their squared relative errors add to the squared total. Rock contact error is a separate vector score on interior nodes with a different rock across at least one face.</p>
+<p class="hint">The error splits into components inside and outside the original spatial basis. Their squares add to the squared total. The detail output can reconstruct some of the signal outside that basis. Rock contact error is a separate vector score on interior nodes with a different rock across at least one face.</p>
 </section>
 <section class="panel cross">
 <div class="row split"><h2>Linked sections</h2><select id="sliceMode" aria-label="Section data"><option value="ref">Reference</option><option value="hat">Prediction</option><option value="diff">Residual · auto</option><option value="velocity">Rock model</option></select></div>
@@ -162,7 +176,7 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <div class="row split"><span>Propagation</span><b id="advance"></b></div>
 <div class="row split"><span>Reconstruction</span><b id="decode"></b></div>
 <div class="row split"><span>Playback data</span><b id="mem"></b></div>
-<p class="hint">One live run after source shutoff. Setup includes the first forecast for the learned compressed methods and Full P6. Times include setup and reconstruction. They exclude input generation, scoring, saving frames and rendering. State size compares the number of values in one displacement field. Playback still uses full grids.</p>
+<p class="hint">One live run after source shutoff. Setup may include the first forecast. The guided model reuses its output reconstruction in the next step. Times include setup and reconstruction. They exclude input generation, scoring, saving frames and rendering. State size compares the number of values in one displacement field. Playback still uses full grids.</p>
 </div>
 </section>
 <div class="panel bench">
@@ -174,7 +188,7 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <div class="row split"><h2>Accuracy across nine shots</h2><select id="metric" aria-label="Saved error measure"><option value="overall">Volume · vector L₂</option><option value="contact">Rock contacts · vector L₂</option><option value="gather">Receiver line · Z displacement</option><option value="last">Final frame · vector L₂</option><option value="floor">Projection error</option><option value="dynamic">Dynamics error</option></select></div>
 <p class="hint">Saved tests on the 49³ grid. Choose a score to load that geology, shot and method. Editing the model only changes the live results above.</p>
 <div id="savedGrid"></div><p id="metricNote" class="hint"></p>
-<h3>Cost of the default salt shot</h3><div id="costs"></div>
+<h3>Earlier benchmark · Default salt shot</h3><div id="costs"></div>
 <p class="hint">Median of five runs in Node.js after one warmup. Forecast timing includes initialization and decoding. The state ratio counts displacement values only. Galerkin uses fine-grid work arrays.</p>
 </section>
 <div class="panel bench"><h2>Original basin forecast checks</h2>
@@ -196,16 +210,21 @@ header h1{letter-spacing:-.7px}.summary{display:grid;grid-template-columns:1.25f
 <p>The 3D view and geological sections evaluate continuous geometry. VTK exports the six point arrays at the selected spacing. The 129³ option samples the geometry every 5 m. It does not increase the wave solver resolution. The default is the simulation grid.</p>
 <h3>Compare wave modes</h3>
 <p>Vₚ₀ and Vₛ₀ are vertical P and S speeds in m/s. ε sets horizontal qP speed, δ affects oblique qP and qSV, and γ controls horizontal SH speed. The phase speed table uses the Christoffel matrix and an angle from the symmetry axis. These are local speeds in each material.</p>
-<p>Basin presets open with Galerkin 24³. Earlier experiments open with the original 20³ predictor. The preset buttons reset the receiver. Use Forecast method to switch models for the current shot. For P → S conversion an explosion launches a gradient pulse in an isotropic upper layer. Inspect Curl Y near 240 ms and compare with No interface. In a uniform isotropic medium an unreflected P wave has zero curl. Boundaries and the grid can still affect this test.</p>
+<p>Basin presets open with Guided JEPA and the detail output. Earlier experiments open with the original 20³ predictor. The preset buttons reset the receiver. Use Forecast method to switch models for the current shot. For P → S conversion an explosion launches a gradient pulse in an isotropic upper layer. Inspect Curl Y near 240 ms and compare with No interface. In a uniform isotropic medium an unreflected P wave has zero curl. Boundaries and the grid can still affect this test.</p>
 <p>For SH, the Y force is perpendicular to the receiver line along X. Compare γ = 0.24 with γ = 0 at a 240 m offset. A pulse peak is sampled every 8 ms. Dispersion, finite bandwidth and near-field effects can shift it from geometric time.</p>
 <h3>Explore the cube</h3>
 <p>Drag a cube to rotate all three. The cutaway hides one quadrant for visibility. Click a section to relocate the receiver. Volumes use a shared, frame-relative amplitude scale. Residual is forecast minus reference. Auto gain scales it independently. The material view shows rock labels in sections. All displacements have arbitrary amplitude units.</p>
 <h3>Forecast and scoring</h3>
 <p id="handoff"></p>
+<h3>Guided JEPA</h3>
+<p>The context and target share a frozen spatial encoder. Training uses pairs of latent displacement and one-step differences separated by 8 ms. The predictor learns eight scalar weights, four per field. It minimizes the relative squared error of both future embeddings with ridge regularization. Twelve synthetic shots supply 48 pairs. Three separate validation shots select the number of terms. The new three test shots and nine repeats never enter the fit.</p>
+<p>Each feature starts from unresolved elastic forces computed with the current geology. Four iterations use local stiffness scaling and remove any component in the original basis. The weighted sum restores a predicted fine-scale displacement and difference. Eight 1 ms steps of the elastic stencil then propagate this reconstructed pair, which is compressed again. The only recurrent variables are the two 24³ three-component embeddings. The calculation still uses full-resolution temporary arrays.</p>
+<p>“No correction” sets all weights to zero. “Fixed” uses four relaxation steps with unit weights. “Learned” uses the fitted predictor and a linear output. “Learned + detail” also uses the fitted displacement correction at the output. The latter two have the same latent trajectory. Galerkin is the previous reduced solver. Full P6 is a separate full-grid control.</p>
+<p>All training and evaluation shots use the 49³ grid and a single synthetic rock table. Other grids, media and property edits are exploratory. The correction has no guaranteed long-time stability. The tests stop at 320 ms.</p>
 <p>Stage 6 uses a linear encoder learned from 36 synthetic elastic shots across three grids. Each axis is reduced to 16–36 coefficients by regularized proper orthogonal decomposition. The same orthonormal basis reconstructs the three components in reverse. A fixed sine basis provides an equal-size control.</p>
 <p>The original compressed predictor averages rock stiffnesses on a reduced grid. Galerkin keeps the same trained temporal law and computes each stiffness action by reconstructing the displacement, applying the original VTI stencil on the fine grid and projecting the result into the basis. The 28³, 32³ and 36³ levels use the original training covariance. Only 28³ of these three is available on a 33³ grid. Higher ranks increase computational cost.</p>
 <p>Full P6 keeps all displacement samples. Stage 5 initializes its first future frame. For later frames a degree-six polynomial approximates the eight-step rotation, matching the fitted low-frequency slope and one phase value. The solver checks a spectral bound and rejects unsupported settings. The 20³ numerical control replaces the original time law with 1 ms finite differences in the compressed coordinates.</p>
-<p>The learned predictors use Stage 5’s six temporal parameters. It approximates the rotation with a polynomial and reconstructs every saved frame on the original grid. Blending the material map and truncating wave numbers can distort converted shear arrivals. The curved channel and all three basin scenes were absent from training. The training data and temporal weights are frozen. Strong contrasts and interfaces can raise error substantially. The 2 ms control is disabled by the solver when its conservative stability bound fails.</p>
+<p>The original and Galerkin predictors use Stage 5’s six temporal parameters. They approximate the rotation with a polynomial and reconstruct every saved frame on the original grid. Blending the material map and truncating wave numbers can distort converted shear arrivals. The curved channel and all three original basin scenes were absent from the spatial encoder training. The training data and temporal weights are frozen. Strong contrasts and interfaces can raise error substantially. The 2 ms control is disabled by the solver when its conservative stability bound fails.</p>
 <p>Stage 5 runs on the full grid. Exact rotation is a numerical control. The 2 ms comparator keeps the full grid and doubles the propagation time step after two 1 ms startup steps. All methods share the same inputs. These experiments use simulated data.</p>
 <p>Relative L₂ uses all three native staggered displacement fields over the volume at every displayed time after the handoff. The trace and CSV use interpolated values at the receiver. Derived fields are calculated for display. Colors and gain do not affect the error score. The shaded interval is input.</p>
 <p>Use Space for playback, arrow keys for stepping and the circular arrow to replay. CSV includes both three-component traces, the selected field, errors and material parameters.</p>
