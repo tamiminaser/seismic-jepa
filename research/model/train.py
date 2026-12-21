@@ -22,14 +22,14 @@ def covariance(n):
     cfg=experiments(n)
     gen=subprocess.Popen(['node','snapshots.js'],cwd=root,stdin=subprocess.PIPE,stdout=subprocess.PIPE)
     gen.stdin.write(json.dumps(cfg).encode());gen.stdin.close()
-    gram=np.zeros((n-1,n-1))
+    gram=np.zeros((n+1,n+1))
     for j,row in enumerate(cfg):
         for _ in range(20):
             b=gen.stdout.read(12*(n+1)**3)
-            a=np.frombuffer(b,np.float32).reshape(3,n+1,n+1,n+1)[:,1:-1,1:-1,1:-1].astype(float)
+            a=np.frombuffer(b,np.float32).reshape(3,n+1,n+1,n+1).astype(float)
             cov=np.zeros_like(gram)
             for axis in (1,2,3):
-                x=np.moveaxis(a,axis,-1).reshape(-1,n-1)
+                x=np.moveaxis(a,axis,-1).reshape(-1,n+1)
                 cov+=x.T@x
             gram+=cov/np.trace(cov)
         print(n,j+1,row['kind'],row['source'],flush=True)
@@ -37,41 +37,26 @@ def covariance(n):
     gram/=np.trace(gram)
     return gram,cfg
 
-def dst(n,r):
-    return np.sqrt(2/n)*np.sin(np.outer(np.arange(1,n),np.arange(1,r+1))*np.pi/n)
-
-def build(n,r,method,g):
-    G=g+.001*(np.eye(n-1,k=1)+np.eye(n-1,k=-1)-2*np.eye(n-1))
-    v=np.linalg.eigh(G)[1][:,::-1][:,:r] if method=='pod' else dst(n,r)
-    cardinal=dst(n,r)@dst(r+1,r).T
-    l,_,rt=np.linalg.svd(v.T@cardinal)
-    d=v@(l@rt)
+def build(n,r,g):
+    b=np.diff(np.eye(n+1),axis=0)
+    G=g-.001*b.T@b
+    d=np.linalg.eigh(G)[1][:,::-1][:,:r]
     assert np.allclose(d.T@d,np.eye(r),atol=1e-10)
-    D=np.pad(d,((1,1),(0,0)))
-    b=D-np.roll(D,1,axis=0)
-    X=b.T@b
-    T=D.T@b
-    R=X-T.T@T
-    J=X-T@T.T
-    assert np.linalg.eigvalsh(R)[0]>-1e-12 and np.linalg.eigvalsh(J)[0]>-1e-12
-    return dict(n=n,r=r,method=method,d=D.ravel().tolist(),t=T.ravel().tolist(),R=R.ravel().tolist(),J=J.ravel().tolist(),
-       norm=float(np.linalg.eigvalsh(X)[-1]),loss=1-float(np.trace(d.T@g@d)))
+    return dict(n=n,r=r,d=d.ravel().tolist(),loss=1-float(np.trace(d.T@g@d)))
 
 if __name__=='__main__':
     import sys
-    if '--cached' in sys.argv:
-        data=json.loads((root/'covariance.json').read_text())
+    tag = int(sys.argv[1]) if len(sys.argv)>1 and sys.argv[1].isdigit() else 0
+    if tag:
+        gram,rows=covariance(tag)
+        (root/f'cov-{tag}.json').write_text(json.dumps(dict(gram=gram.tolist(),shots=rows)))
     else:
-        data={}
-        for n in (32,40,48):
-            gram,rows=covariance(n)
-            data[str(n)]=dict(gram=gram.tolist(),shots=rows)
+        nums=(32,40,48)
+        if '--cached' in sys.argv:data=json.loads((root/'covariance.json').read_text())
+        else:
+            if '--merge' not in sys.argv:
+                for n in nums:subprocess.run([sys.executable,__file__,str(n)],check=True)
+            data={str(n):json.loads((root/f'cov-{n}.json').read_text()) for n in nums}
             (root/'covariance.json').write_text(json.dumps(data))
-    bank={n:{method+str(r):build(int(n),r,method,np.array(row['gram']))
-             for r in (16,20,24) for method in ['pod','sin']} for n,row in data.items()}
-    # Additional high-detail levels use the same training covariance.
-    for n,row in data.items():
-        for r in [28,32,36]:
-            if r<int(n):
-                bank[n]['pod'+str(r)]=build(int(n),r,'pod',np.array(row['gram']))
-    (root/'basis.json').write_text(json.dumps(bank,separators=(',',':')))
+        bank={n:{'pod'+str(r):build(int(n),r,np.array(row['gram'])) for r in (16,20,24,28,32,36) if r<int(n)} for n,row in data.items()}
+        (root/'basis.json').write_text(json.dumps(bank,separators=(',',':')))

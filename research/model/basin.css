@@ -55,7 +55,7 @@ html{scroll-behavior:smooth}.basinNav,.basinNav .row,.eBar,.eBar .row,.geoSlices
 #jepaPanel .tag24{font-size:12px;vertical-align:2px;background:#e3f6ef;color:#006853;padding:4px 8px;border-radius:5px;margin-left:6px;letter-spacing:0}
 #jepaPanel details{border-top:1px solid #deeaef;margin-top:7px;padding:11px 0 1px}
 #jepaPanel summary{font-size:13px;cursor:pointer;color:#115c57;font-weight:600}
-.jepaBars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:15px 0 4px}
+.jepaBars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:15px 0 4px}
 .jepaBars button{height:auto;display:block;background:#f0f5f8;color:#19354d;padding:11px 13px;text-align:left;border:1px solid transparent;min-width:0}
 .jepaBars button span{font-size:12px;display:block;font-weight:500}
 .jepaBars button strong{display:block;font-size:22px;letter-spacing:-.55px;line-height:1.7;font-variant-numeric:tabular-nums}
@@ -74,4 +74,4 @@ html{scroll-behavior:smooth}.basinNav,.basinNav .row,.eBar,.eBar .row,.geoSlices
 #fullScores tr:nth-child(5) td{border-top:2px solid #b7ccd5}
 #jepaPanel .row>*{min-width:0;max-width:100%}
 #jepaPanel #loadStudy{font-size:12px}
-@media(max-width:760px){.jepaBars{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.jepaBars button:last-child{grid-column:1/-1}.jepaBars button strong{font-size:19px}.jepaBars button span{white-space:normal}#jepaPanel{padding:13px}}
+@media(max-width:760px){.jepaBars{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.jepaBars button:last-child{grid-column:auto}.jepaBars button strong{font-size:19px}.jepaBars button span{white-space:normal}#jepaPanel{padding:13px}}

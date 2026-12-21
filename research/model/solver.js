@@ -1,5 +1,5 @@
 
-// Stage 5. 3D arrays are indexed x + w*(y + w*z), including six zero faces.
+// 3-D VTI half-space approximation, positive Z down.
 const vec=length=>new Float64Array(length);
 function material(kind,h,x,y,z){
   if(kind==='channel')return Math.abs(y-.5-.17*Math.sin(7*x))<.16&&Math.abs(z-.62-.08*Math.cos(5*x))<.09;
@@ -28,7 +28,7 @@ function materials(cfg){
   if(!(bound<4))throw Error('Time step too large for the selected speeds. Lower the speeds or use a smaller grid.');
   return {A,B,bound};
 }
-function medium(cfg){
+function physical(cfg){
   if(cfg.kind==='basin')return basinMedium(cfg);
   const {n,kind,depth}=cfg,w=n+1,d=w*w,m=d*w,{A,B,bound}=materials(cfg);
   const mask=new Uint8Array(m),a=vec(m),c=vec(m),f=vec(m),k=vec(m),xy=vec(m),xz=vec(m),yz=vec(m);
@@ -47,11 +47,40 @@ function medium(cfg){
   }
   return {n,mask,a,c,f,k,xy,xz,yz,bound};
 }
-// Three displacements at positive half steps, normal stresses at nodes,
-// shear stresses at edges. K = strain^T C strain is positive symmetric.
-// Fixed outer displacement samples make all cross-row ghost reads zero.
+// Keep the physical cube intact. Extend edge lithology on 5 faces.
+// At the top impose sigma_zz=0 and antisymmetric vertical shears.
+const PAD=16;
+function medium(cfg){return extend(cfg,physical(cfg),PAD)}
+function extend(cfg,base,pad,active=PAD){
+  const n=cfg.n,s=n+1,w=s+2*pad,h=s+pad,d=w*w,m=d*h;
+  const {A,B,props}=materials(cfg),tbl=props||[A,B];
+  const a=vec(m),c=vec(m),k=vec(m),f=vec(m),xy=vec(m),xz=vec(m),yz=vec(m),damp=vec(m),ids=new Uint8Array(m);
+  const clamp=q=>Math.max(0,Math.min(n,q));
+  const ramp=q=>Math.max(0,1-q/active)**3;
+  for(let z=0,i=0;z<h;z++)for(let y=0;y<w;y++)for(let x=0;x<w;x++,i++){
+    const id=ids[i]=base.mask[clamp(x-pad)+s*(clamp(y-pad)+s*clamp(z))];
+    const t=tbl[id];a[i]=t.a;c[i]=t.c;k[i]=t.k;f[i]=t.f;
+    damp[i]=Math.exp(-.16*(ramp(Math.min(x,w-1-x))+ramp(Math.min(y,w-1-y))+ramp(h-1-z)));
+  }
+  const ih=tbl.map(t=>1/t.h),il=tbl.map(t=>1/t.l);
+  const edge=(i,j,l,v)=>4/(v[ids[i]]+v[ids[i+j]]+v[ids[i+l]]+v[ids[i+j+l]]);
+  for(let z=0,i=0;z<h;z++)for(let y=0;y<w;y++)for(let x=0;x<w;x++,i++){
+    const X=x<w-1?1:0,Y=y<w-1?w:0,Z=z<h-1?d:0;
+    xy[i]=edge(i,X,Y,ih);xz[i]=edge(i,X,Z,il);yz[i]=edge(i,Y,Z,il);
+    if(!z){const t=f[i]*f[i]/c[i];a[i]-=t;k[i]-=t;f[i]=0;c[i]=0}
+  }
+  return {n,w,h,m,pad,mask:base.mask,a,c,k,f,xy,xz,yz,damp,bound:base.bound};
+}
+function crop(mat,v,out=vec(3*(mat.n+1)**3)){
+  const {w,m,pad,n}=mat,s=n+1;
+  for(let l=0,j=0;l<3;l++)for(let z=0;z<s;z++)for(let y=0;y<s;y++){
+    const i=pad+w*(y+pad+w*z)+m*l;
+    for(let x=0;x<s;x++)out[j++]=v[i+x];
+  }
+  return out;
+}
 function operator(mat){
-  const {n,a,c,f,k,xy,xz,yz}=mat,w=n+1,d=w*w,m=d*w,m2=2*m;
+  const {w,h,m,a,c,f,k,xy,xz,yz}=mat,d=w*w,m2=2*m;
   const P=vec(m),Q=vec(m),R=vec(m),L=vec(m),M=vec(m),N=vec(m);
   return (u,out)=>{
     for(let i=0;i<m;i++){
@@ -64,9 +93,16 @@ function operator(mat){
       M[i]=xz[i]*(u[i+d]-u[i]+(i+1<m?u[t+1]:0)-u[t]);
       N[i]=yz[i]*(u[j+d]-u[j]+(i+w<m?u[t+w]:0)-u[t]);
     }
-    for(let z=1;z<n;z++)for(let y=1;y<n;y++){
+    // Zero normal stress at the surface. The horizontal control volumes
+    // have half the thickness. Odd shear images double the vertical flux.
+    for(let y=1;y<w-1;y++)for(let i=y*w+1;i<(y+1)*w-1;i++){
+      out[i]=P[i]-P[i+1]+L[i-w]-L[i]-2*M[i];
+      out[i+m]=Q[i]-Q[i+w]+L[i-1]-L[i]-2*N[i];
+      out[i+m2]=-R[i+d]+M[i-1]-M[i]+N[i-w]-N[i];
+    }
+    for(let z=1;z<h-1;z++)for(let y=1;y<w-1;y++){
       const j=z*d+y*w;
-      for(let i=j+1;i<j+n;i++){
+      for(let i=j+1;i<j+w-1;i++){
         out[i]=P[i]-P[i+1]+L[i-w]-L[i]+M[i-d]-M[i];
         out[i+m]=Q[i]-Q[i+w]+L[i-1]-L[i]+N[i-d]-N[i];
         out[i+m2]=R[i]-R[i+d]+M[i-1]-M[i]+N[i-w]-N[i];
@@ -74,7 +110,7 @@ function operator(mat){
     }
   };
 }
-function force(cfg){
+function physicalForce(cfg){
   const {sx,sy,sz,sigma,dx,n,source}=cfg,w=n+1,d=w*w,m=d*w;
   const r=vec(3*m),factor=-.5*(dx/sigma)**2;
   const g=(x,y,z)=>Math.exp(factor*(x*x+y*y+z*z));
@@ -91,81 +127,46 @@ function force(cfg){
   for(let i=0;i<r.length;i++)r[i]/=norm;
   return r;
 }
+// Two-level Cerjan-style damping. The previous displacement is stored
+// at its actual time level, so its taper is applied again on read.
+function stepper(mat){
+  const {damp:g,m}=mat,K=operator(mat);
+  return (a,b,c,src,pulse)=>{
+    K(b,c);
+    for(let l=0;l<3;l++)for(let i=0,j=l*m;i<m;i++,j++)
+      c[j]=g[i]*(2*b[j]-g[i]*a[j]-c[j]);
+    if(src)for(let j=0;j<c.length;j++)c[j]+=src[j]*pulse;
+  };
+}
+function force(cfg,mat){
+  const {w,pad,m}=mat,n=cfg.n,s=n+1,d=w*w,src=physicalForce(cfg),v=vec(3*m);
+  for(let l=0,j=0;l<3;l++)for(let z=0;z<s;z++)for(let y=0;y<s;y++){
+    let i=pad+w*(pad+y)+z*d+l*m;
+    for(let x=0;x<s;x++)v[i++]=src[j++];
+  }
+  return v;
+}
 function context(cfg,mat,emit){
-  const K=operator(mat),src=force(cfg),len=src.length,H=8*Math.ceil(1500/cfg.freq/8);
+  const step=stepper(mat),src=force(cfg,mat),len=src.length,H=8*Math.ceil(1500/cfg.freq/8);
   let a=vec(len),b=vec(len),c=vec(len);
   for(let t=-H;t<H;t++){
     if(emit&&t>=0&&t%8===0)emit(t,b);
-    K(b,c);
-    const arg=(Math.PI*cfg.freq*t*.001)**2,pulse=(1-2*arg)*Math.exp(-arg);
-    for(let i=0;i<len;i++)c[i]=2*b[i]-a[i]-c[i]+src[i]*pulse;
+    const arg=(Math.PI*cfg.freq*t*.001)**2;
+    step(a,b,c,src,(1-2*arg)*Math.exp(-arg));
     const v=a;a=b;b=c;c=v;
   }
   if(emit)emit(H,b);
   return {prev:a,now:b,H};
 }
 function reference(mat,ctx){
-  const K=operator(mat);
+  const step=stepper(mat);
   let a=ctx.prev.slice(),b=ctx.now.slice(),c=vec(b.length);
   return ()=>{
     for(let t=0;t<8;t++){
-      K(b,c);
-      for(let i=0;i<c.length;i++)c[i]=2*b[i]-a[i]-c[i];
+      step(a,b,c);
       const v=a;a=b;b=c;c=v;
     }
     return b;
-  };
-}
-function coefficients(weights,bound,degree=18) {
-  const count=64, out=[0,1,2].map(()=>new Float64Array(degree+1));
-  for(let j=0;j<count;j++){
-    const t=Math.PI*(j+.5)/count, q=Math.sqrt(bound)*Math.sin(t/2), a=q*q;
-    let cs,A,B;
-    if(weights===null){ // exact discrete rotation for numerical controls only
-      cs=Math.cos(16*Math.asin(q/2));
-      B=Math.sin(16*Math.asin(q/2))/(q*Math.sqrt(1-a/4));
-      A=cs-.5*a*B;
-    }else{
-      const [h,b,d,w0,w1,w2]=weights;
-      const phi=8*q*(w0+w1*a+w2*a*a);
-      cs=Math.cos(phi);
-      B=Math.sin(phi)*(1+b*a+d*a*a)/q;
-      A=cs-h*a*B;
-    }
-    for(let l=0;l<=degree;l++){
-      const factor=(l?2:1)*Math.cos(l*t)/count;
-      out[0][l]+=factor*A;out[1][l]+=factor*B;out[2][l]+=factor*2*cs;
-    }
-  }
-  return out;
-}
-// Matrix-free action of the fitted modal law on the entire elastic state.
-function predictor(mat,ctx,weights){
-  const {bound}=mat,{prev,now}=ctx,len=now.length,K=operator(mat);
-  const [A,B,C]=coefficients(weights,bound,20),r=2/bound;
-  let a=vec(len),b=vec(len),c=vec(len);
-  function apply(coeff,input,out){
-    let deg=coeff.length-1;
-    while(deg>0&&Math.abs(coeff[deg])<5e-14)deg--;
-    a.fill(0);b.fill(0);
-    for(let j=deg;j>=0;j--){
-      K(b,c);
-      const s=j?2:1,q=coeff[j];
-      for(let i=0;i<len;i++)c[i]=s*(b[i]-r*c[i])-a[i]+q*input[i];
-      const t=a;a=b;b=c;c=t;
-    }
-    out.set(b);
-  }
-  let p0=now.slice(),p1=vec(len),p2=vec(len),first=true;
-  apply(A,p0,p1);
-  for(let i=0;i<len;i++)p2[i]=now[i]-prev[i];
-  apply(B,p2,p2);
-  for(let i=0;i<len;i++)p1[i]+=p2[i];
-  return ()=>{
-    if(first){first=false;return p1}
-    apply(C,p1,p2);
-    for(let i=0;i<len;i++)p2[i]-=p0[i];
-    const t=p0;p0=p1;p1=p2;p2=t;return p1;
   };
 }
 // Collect displacement at material nodes, divergence, or staggered curl.
@@ -308,5 +309,5 @@ function exportGeometry(c,n){
   parts.push('\n');return parts;
 }
 
-const core={geology,basinSetup,exportGeometry,vec,coefficients,materials,medium,operator,force,context,reference,predictor,sample,field,phase};
+const core={geology,basinSetup,exportGeometry,vec,PAD,materials,medium,physical,extend,operator,force,crop,stepper,context,reference,sample,field,phase};
 if(typeof module!=='undefined')module.exports=core;

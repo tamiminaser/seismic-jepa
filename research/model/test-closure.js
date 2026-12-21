@@ -16,9 +16,9 @@ tight(y,y0.map((u,k)=>u+dy[k]));tight(d,d0.map((u,k)=>u+dv[k]));
 // Confirm the saved Gram matrices produce the measured validation loss on one example.
 const obs=require('./statistics.json').validation[0],p=[1,...head.u.map(t=>-t),...head.v.map(t=>-t)];
 function quadratic(G){return p.reduce((s,h,i)=>s+h*p.reduce((a,g,j)=>a+g*G[i][j],0),0)}
-let now=ctx.now.slice(),prev=ctx.prev.slice(),w=C.vec(N),K=C.operator(mat);
+let now=ctx.now.slice(),prev=ctx.prev.slice(),w=C.vec(N),K=C.stepper(mat);
 for(let i=0;i<8;i++){
- K(now,w);for(let j=0;j<N;j++)w[j]=2*now[j]-prev[j]-w[j];
+ K(prev,now,w);
  const t=prev;prev=now;now=w;w=t;
 }
 const truth=code.encode(now),velocity=code.encode(now.map((u,k)=>u-prev[k]));

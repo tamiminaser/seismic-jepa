@@ -7,7 +7,8 @@ const {parentPort}=require('node:worker_threads');
 const self={postMessage:(r,t)=>parentPort.postMessage(r,t)};
 parentPort.on('message', data=>self.onmessage({data}));`;
 const worker=new Worker(adapter+code+appended,{eval:true});
-worker.once('message',r=>{
+worker.on('message',r=>{
+  if(r.at)return;
   worker.terminate();
   assert.equal(r.frames.length,41);assert.equal(r.start,128);
   assert.equal(r.frames[14].ref,r.frames[14].hat);

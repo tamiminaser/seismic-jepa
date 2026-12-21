@@ -1,9 +1,10 @@
+
 \documentclass[11pt,letterpaper]{article}
 \usepackage[letterpaper,left=1.02in,right=1.02in,top=.93in,bottom=.92in,headheight=22pt,headsep=18pt,footskip=33pt]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,booktabs,array,tabularx,graphicx,microtype}
 \usepackage{newtxtext,newtxmath}
-\usepackage[scale=.954]{sourcesans}
+\usepackage[scale=.954]{sourcesanspro}
 \usepackage[table]{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
@@ -55,15 +56,15 @@
 \linespread{1.075}\selectfont
 \begin{document}\color{body}
 \pdfbookmark[1]{Abstract}{abs}
-{\sffamily\small\bfseries\color{teal}COMPUTATIONAL SEISMOLOGY \hfill 21 DECEMBER 2026\par}
+{\sffamily\small\bfseries\color{teal}REVISED MODEL  /  FREE SURFACE \hfill 21 DECEMBER 2026\par}
 \vspace{5pt}
 {\sffamily\bfseries\fontsize{28}{29.6}\selectfont\color{ink}Learning a correction for\\compressed 3-D elastic wavefields\par}
-{\sffamily\fontsize{15}{18}\selectfont\color{slate}A JEPA-inspired experiment in synthetic anisotropic basins\par}
+{\sffamily\fontsize{15}{18}\selectfont\color{slate}A JEPA-inspired experiment with a free surface and absorbing layers\par}
 \vspace{7pt}
 {\sffamily\bfseries\large\color{teal}Abstract\par}
 Can a compressed wavefield carry enough information to predict the next reflection? We study this question in a three-dimensional elastic finite-difference model with vertical transverse isotropy, faulted layers and salt. A fixed proper orthogonal decomposition (POD) encodes displacement and its backward difference. Following the prediction objective of a joint-embedding predictive architecture (JEPA), we fit eight coefficients to forecast the next pair of embeddings. The coefficients weight fine-scale elastic responses that the spatial basis discards. A separate readout test measures how much of the gain comes from reconstructing that detail.
 
-Twelve training shots supply 48 forecast pairs. On three held-out shots, median relative displacement error falls from 9.24\% for a fixed physical correction to 8.17\% for fitted weights with the same linear readout. Reconstructing detail reduces the median to 6.62\%, compared with 8.67\% for the corresponding fixed reconstruction. Nine previously examined shots show the same direction of change. The hardest explosion retains 24.06\% error. The recurrent state holds 11.75\% of the original values, yet the default forecast takes 4.28\,s against 0.44\,s for direct finite differences. These results support a learned closure for this synthetic model family. They also identify the cost of resolving fine-scale forces as the main obstacle to acceleration.
+All forecasts use a traction-free surface and a 16-cell exterior sponge on the four sides and base. We measure remaining wall returns against larger simulations. Twelve training shots supply 48 pairs. On three reserved configurations, the median physical-volume error falls from 8.96\% with fixed weights to 8.11\% with fitted weights under linear reconstruction. With detail reconstruction it falls from 8.31\% to 6.48\%. All nine earlier shots also improve, yet the hardest explosion retains 26.30\% error. The corrected solver compresses the padded recurrent state by a factor of 8.33 but runs more slowly than direct continuation. For the default salt shot, error is 2.74\% against the standard reference and 6.12\% against the enlarged reference.
 
 \vspace{4pt}
 \fig{receiver}
@@ -80,13 +81,13 @@ The question matters whenever a computation must retain or revisit a large wavef
 \subsection{Two snapshots carry different information}
 A single displacement image cannot tell us which way a pulse is moving. On a string, the fields $g(x-ct)$ and $g(x+ct)$ coincide at $t=0$, yet their time derivatives have opposite signs. The same ambiguity occurs in a seismic volume. A second field representing the local change in displacement resolves it for the discrete second-order system considered here.
 
-Let $\up_n$ contain the three displacement components at all grid points at time $n\dt$. We use the backward difference $\boldsymbol b_n=\up_n-\up_{n-1}$, which has units of displacement. Dividing by $\dt$ gives a velocity approximation. After the source stops, the numerical update is
+Let $\up_n$ contain the three displacement components at all grid points at time $n\dt$. We use the backward difference $\boldsymbol b_n=\up_n-\up_{n-1}$, which has units of displacement. Dividing by $\dt$ gives a velocity approximation. After the source stops, the update inside the physical cube is
 \begin{equation}
  \boldsymbol b_{n+1}=\boldsymbol b_n-\K\up_n,\qquad
  \up_{n+1}=\up_n+\boldsymbol b_{n+1}.
  \label{eq:step}
 \end{equation}
-Here $m$ denotes the known rock model and $\K$ is its dimensionless, time-step-scaled elastic stiffness. The minus sign expresses the restoring force. Given $m$ and both fields, the next state is determined. The question is what survives after compression.
+Here $m$ denotes the known rock model and $\K$ is its dimensionless, time-step-scaled elastic stiffness. The minus sign expresses the restoring force. The padded exterior adds damping (Section~\ref{sec:half}). Given the rock model and both padded fields, the next state is determined. The question is what survives after compression.
 
 \subsection{A concrete forecast}
 In the default experiment, the source peaks at time zero. The solver supplies full displacement volumes at 127 and 128\,ms. We encode them, shut off the source and forecast at 136, 144, \ldots, 320\,ms. The reference solver independently continues from the original pair. We compare its 24 outputs with the predictions.
@@ -152,7 +153,7 @@ We test this narrow question with paired forecasts. We also ask whether improvem
 
 \turn{THE NUMERICAL EXPERIMENT}
 \section{A synthetic elastic basin}
-The model occupies a $640\times640\times640$\,m cube. $X$ and $Y$ are horizontal, and $Z$ increases downward. The domain has $49^3$ nodes, including its faces, with $13.33$\,m spacing. Curved faults displace folded strata. A channel cuts into the upper section, reservoir sand pinches out laterally, and a salt body replaces adjacent units locally. The same construction generates all basin cases by changing four geometric controls.
+The model occupies a $640\times640\times640$\,m cube. $X$ and $Y$ are horizontal, and $Z$ increases downward. The physical grid has $49^3$ nodes, including its faces, with $13.33$\,m spacing. Curved faults displace folded strata. A channel cuts into the upper section, reservoir sand pinches out laterally, and a salt body replaces adjacent units locally. The same construction generates all basin cases by changing four geometric controls.
 \par\medskip
 \noindent\begin{minipage}[t]{.52\linewidth}
 \vspace{0pt}
@@ -193,12 +194,62 @@ In a linear elastic material, displacement satisfies
 Repeated spatial indices are summed. The stiffness tensor $C$ maps strain $e$ to stress. Gradients of stress drive motion. Consequently, a smooth displacement across a sharp contrast can generate forces with spatial detail absent from the displacement basis. This observation motivates the correction.
 
 \subsection{What counts as truth}
-The reference uses a staggered finite-difference discretization in the tradition of elastic wave modeling \cite{virieux}, with a 1\,ms step. Appendix~\ref{app:fd} specifies the discrete operator. All six faces have fixed displacement. They reflect waves and can change polarization. The experiment measures agreement with this particular discrete solution. It supplies no estimate of field-data error or error relative to the continuum.
+We use a staggered finite-difference reference in the tradition of elastic wave modeling \cite{virieux}, with a 1\,ms step. The top is traction-free. The sides and base have exterior absorbing layers. Error measures agreement with this numerical solution. It cannot establish continuum or field accuracy.
+
+\turn{BOUNDARY CONDITIONS}
+\section{Approximating a half-space}\label{sec:half}
+In a land experiment, a downgoing event can reflect at an impedance contrast. An upgoing arrival can reflect at the ground surface and return as a multiple. A wave that leaves through an artificial edge should continue outward. Clamping that edge sends it back into the model, where a predictor could learn the arrival or be penalized for missing it. We therefore distinguish the surface from the five numerical boundaries.
+
+\subsection{A surface that can move}
+Take $z$ positive downward. At $z=0$ the surface normal is $-\boldsymbol e_z$. With air loading neglected, the free-surface condition is
+\[
+  \boldsymbol\sigma\boldsymbol e_z=0
+  \quad\Longleftrightarrow\quad
+  \sigma_{xz}=\sigma_{yz}=\sigma_{zz}=0.
+\]
+This permits nonzero displacement and P--S conversion. Planar free surfaces on staggered elastic grids require special treatment because stresses occupy different locations \cite{graves}. At the top normal-stress nodes we eliminate $e_{zz}$ using $c_{33} e_{zz}=-c_{13}(e_{xx}+e_{yy})$. This subtracts $c_{13}^2/c_{33}$ from the two in-plane moduli $c_{11}$ and $c_{12}$ and sets $\sigma_{zz}$ to zero. The two vertical shear stresses are antisymmetric across the surface. Their vertical differences in the horizontal momentum equations use twice the first subsurface shear value.
+
+\subsection{An exterior absorbing layer}
+We extend the nearest rock normally by 16 grid intervals at both ends of $X$ and $Y$ and below the base. These $213.3$\,m layers enlarge the computational grid to $81\times81\times65$ nodes. The top has no overlying layer. Each face contributes a dimensionless depth $q_f$ increasing from zero at the physical edge to one at the far wall. Inside the physical cube all $q_f$ vanish.
+
+We use an exponential sponge in the spirit of Cerjan et al.\ \cite{cerjan}. Our taper is cubic. Let $G$ be diagonal with entries $g_i=\exp(-0.16\sum_f q_{f,i}^3)$. The source-free update at each millisecond is
+\begin{equation}
+ \up_{n+1}=G\left[(2I-\K)\up_n-G\up_{n-1}\right].
+ \label{eq:taper}
+\end{equation}
+The extra factor on the older field accounts for damping both levels of the stored pair. Where $g_i=1$ the update reduces locally to equation~\eqref{eq:step}. The outermost samples are held at zero after the taper. This is a finite sponge. Its residual depends on incidence angle, frequency, layer width and elastic properties.
+
+\key{\textbf{Consistency across models.} Source generation, POD snapshots, forecast targets, the direct solver and every reduced forecast use the same boundary update. Exterior motion persists across restart intervals. The displayed and scored cube excludes the sponge.}
+
+\turn{BOUNDARY VERIFICATION}
+\section{How much of the wall return remains?}\label{sec:returns}
+We compare synthetic three-component receiver traces $u^{(p)}$ with padding $p$ on the five artificial faces. The enlarged run ($p=48$) inserts 32 undamped intervals before the same 16-cell sponge. The wall control ($p=1$) places a fixed termination one interval beyond the cube. All three share the same free surface and source. We compute the following amplitude ratio over 144--320\,ms at 8\,ms intervals,
+\[
+ B=100\,\frac{\norm{u^{(16)}-u^{(48)}}_2}{\norm{u^{(1)}-u^{(48)}}_2}.
+\]
+A small $B$ means that the sponge removes much of the wall-induced mismatch. The enlarged solution is an approximation. This ratio is neither an energy reflection coefficient nor a bound for other shots.
+
+\fig{boundaries}
+\begingroup\capfig{Panel A shows the incident pulse and the numerical surface return in a plane-wave check. Panel B compares two residual norms against the enlarged domain near the salt model's base. The shaded interval defines the score. Each panel uses its own peak for normalization.}\endgroup
+
+{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+\hd{Source and medium}&\hd{X low}&\hd{X high}&\hd{Y low}&\hd{Y high}&\hd{Base}\\\midrule
+Explosion, uniform&2.32&2.35&2.32&2.35&2.08\\
+X force, uniform&7.01&6.69&1.46&1.63&1.67\\
+Vertical force, salt&4.26&13.20&7.04&4.25&17.99\\
+\bottomrule\end{tabular*}}
+\begingroup\captab{Remaining wall mismatch $B$ (\%). Each receiver lies three cells inside its face, centered in the other coordinates. The uniform isotropic tests use a central 16\,Hz source, $V_P=2400$ and $V_S=1250$\,m/s. The salt test uses the 12\,Hz offset source R1.}\endgroup
+
+The largest ratio is 17.99\% near the base of the salt model. There the residual also reaches 19.82\% of the enlarged trace norm in this window. Weak arrivals near that boundary require more padding or a better absorber before amplitude interpretation.
+
+\subsection{Checking the intended reflection}
+At normal incidence, an even displacement image gives the reflected solution. We compare a central column of the 3-D stencil, kept uniform horizontally, with independent incident and image solutions on a long 1-D lattice. The pulse starts at index 7 and the receiver is at index 3. We retain the half-cell vertical staggering. Relative differences normalized by the reflected pulse are below $10^{-12}$ over 190 samples for vertical P motion and both horizontal S polarizations. This test concerns normal incidence only.
 
 \turn{REDUCED DYNAMICS}
 \section{What compression discards}
 \subsection{A common coordinate system}
-Proper orthogonal decomposition chooses directions of high snapshot variance \cite{pod}. For this grid, 12 preliminary shots in uniform, flat, dipping and domed media provide 20 three-component snapshots each. Pooling along the three axes yields a regularized one-dimensional basis. The same basis is used along $X$, $Y$ and $Z$. It has 24 columns and vanishes on the boundary. A rotation within its span preserves orthogonality. Appendix~\ref{app:design} details the construction.
+Proper orthogonal decomposition (POD) finds directions of high snapshot variance \cite{pod}. Twelve preliminary shots in uniform, flat, dipping and domed media supply 20 snapshots each. We learn 24 modes on 49 physical samples per axis, including their endpoints. Each exterior interval adds eight cosine modes with disjoint support from the physical basis (Appendix~\ref{app:design}).
 
 Let $D$ synthesize a displacement from its tensor-product coefficients and $E=D^\mathsf{T}$ analyze it. With $E D=I$, the projection onto the retained space is $\Pi=D E$, and $Q=I-\Pi$ projects onto the omitted space. The full state and its embedding are
 \begin{equation}
@@ -206,10 +257,10 @@ Let $D$ synthesize a displacement from its tensor-product coefficients and $E=D^
  y_n=\E s_n=\begin{bmatrix}z_n\\ v_n\end{bmatrix},\qquad
  \E=\operatorname{diag}(E,E),\quad \D=\E^\mathsf{T}.
 \end{equation}
-Each latent field holds $3\times24^3=41{,}472$ scalars. The two-field representation has $82{,}944$ values in place of $705{,}894$, counting the fixed faces in the original arrays. The ratio is $8.51$. Excluding those faces would give $(47/24)^3=7.51$.
+Each field holds $3\times40\times40\times32=153{,}600$ coefficients, including the exterior. The recurrent pair holds 307,200 values, compared with $6\times81^2\times65=2{,}558{,}790$ on the full grid. The ratio is 8.33. Ignoring exterior state would give a different ratio, $(49/24)^3=8.51$.
 
 \subsection{The missing term in the forecast}
-Let $\F$ advance the full state through eight applications of equation~\eqref{eq:step}. Set $\Q=I-\D\E$ and write $s_n=\D y_n+r_n$, where $r_n=\Q s_n$. Linearity at a fixed medium gives the exact identity
+Let $\F$ advance the full state through eight applications of equation~\eqref{eq:taper}. Set $\Q=I-\D\E$ and write $s_n=\D y_n+r_n$, where $r_n=\Q s_n$. Linearity at a fixed medium gives the exact identity
 \begin{equation}
  y_{n+8}=\underbrace{\E\F\D y_n}_{\text{propagation of retained motion}}
           +\underbrace{\E\F r_n}_{\text{influence of omitted motion}}.
@@ -225,7 +276,7 @@ This condition concerns all possible initial states. Realizable shots occupy a s
 \turn{THE CORRECTION OPERATOR}
 \section{Building a correction from elastic forces}
 \subsection{Start with the forces the basis cannot carry}
-Take an embedding $x$, which can represent either displacement or its backward difference. Decode it and apply the same stiffness stencil used in the reference. The part $Q\K D x$ is the spatially unresolved elastic response. At each interior displacement degree of freedom, divide by the corresponding diagonal stiffness and multiply by a relaxation factor of 0.45. On fixed boundary entries, set the scaling to zero. In matrix notation,
+Take an embedding $x$, which can represent either displacement or its backward difference. Decode it and apply the same stiffness stencil used in the reference. The part $Q\K D x$ is the spatially unresolved elastic response. At each active displacement degree of freedom, divide by the corresponding diagonal stiffness and multiply by a relaxation factor of 0.45. At the outer termination, set the scaling to zero. In matrix notation,
 \begin{equation}
  M=0.45\,\operatorname{diag}(\K)^{-1},\qquad
  h_1(x)=-Q M Q\K D x,\qquad
@@ -272,32 +323,32 @@ The two denominators prevent the larger displacement signal from overwhelming it
 For a fixed pair, equation~\eqref{eq:map} is linear in the coefficients of the correction. Propagating each response separately supplies a column of the design matrix. Scale the displacement and difference rows by their respective target norms and by $1/\sqrt{2N}$. Let $A$ stack these scaled columns and $d$ stack the equivalently scaled target minus baseline. The solution satisfies
 \begin{equation}
  (A^\mathsf{T}A+\lambda I)\theta=A^\mathsf{T}d,\qquad
- \lambda=10^{-4}\,\mathrm{tr}(A^\mathsf{T}A)/p ,
+ \lambda=10^{-2}\,\mathrm{tr}(A^\mathsf{T}A)/p ,
 \end{equation}
 where $p$ is the number of fitted coefficients. The solver accumulates small Gram matrices. No gradient backpropagation through the time history is required.
 
 \subsection{Model selection}
-Twelve training shots contribute four pairs apiece. The contexts begin at 0, 40, 80 and 120\,ms relative to source shutoff. Three separate validation shots provide 12 pairs. The basis and rock properties remain fixed. We selected the order with the smallest validation score before evaluating the test shots.
+Twelve training shots contribute four pairs apiece, beginning 0, 40, 80 and 120\,ms after source shutoff. Three validation shots supply 12 pairs. We also score autonomous validation forecasts to 320\,ms. All variants include exterior state. The fitting loss covers the full padded embedding.
 
 {\tbl
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
 \hd{Correction} &\hd{Fitted coefficients}&\hd{Training (\%)}&\hd{Validation (\%)}\\\midrule
-None &0&2.161&2.786\\
-One term per field &2&1.748&2.359\\
-Two terms &4&1.495&2.053\\
-Three terms &6&1.317&1.842\\
-\rowcolor{mist}\hd{Four terms} &8&1.257&\hd{1.772}\\
+None &0&2.381&2.975\\
+One term per field &2&1.892&2.471\\
+Two terms &4&1.671&2.194\\
+Three terms &6&1.493&1.972\\
+\rowcolor{mist}\hd{Four terms} &8&1.413&1.866\\
 \bottomrule
 \end{tabular*}}
-\begingroup\captab{One-step embedding scores. Values are 100 times the square root of the data term in equation~\eqref{eq:fit}. Four fixed unit weights per field scored 2.318\% on validation.}\endgroup
+\begingroup\captab{One-step embedding scores. Values are 100 times the square root of the data term in equation~\eqref{eq:fit}. Four fixed unit weights per field scored 2.427\% on validation.}\endgroup
 
-A single-step score measures the fit starting from an exact context. In an autonomous forecast, each prediction supplies the next context. These are different tests, and percentages from one should not be read as errors in the other.
+Four terms gave the smallest validation error per step. For that order we tested relative ridge factors $10^{-4},10^{-2},10^{-1}$. The middle choice minimized whole-forecast error on each validation shot. Appendix~\ref{app:fd} reports the instability that motivated this check.
 
 \turn{EXPERIMENTAL DESIGN}
 \section{Testing an autonomous forecast}
-\subsection{Separate new tests from previously examined cases}
-Three new shots use geometric parameter combinations excluded from fitting and validation. We label these N1--N3. Nine previous cases, R1--R9, combine three familiar structures with three source configurations. Those cases informed earlier development. They provide repeat comparisons and are reported separately. Together the tests contain six distinct geological parameter sets.
+\subsection{Keep the two evaluation groups separate}
+Shots N1--N3 use geometries excluded from fitting and validation. Shots R1--R9 combine three earlier structures with three sources. Both groups were inspected during development, including an unsuccessful run with weak regularization. These paired evaluations are exploratory. A fresh blind test remains necessary. All scores below use revised boundaries and a refitted model.
 
 \fig{sections}
 \begingroup\capfig{Discrete geological sections at $Y=320$\,m for the repeat cases. Horizontal position and depth are in metres, with depth increasing downward. Pale blue identifies salt, turquoise channel sand and orange reservoir sand. The faulted and folded models contain no salt.}\endgroup
@@ -308,9 +359,9 @@ The source time function is a Ricker pulse of peak frequency $f_0$. We start at 
 All forecasts use the same input pair within a shot. The number of saved future frames is $(320-H)/8$. The main 12, 14 and 16\,Hz repeat configurations yield 24, 26 and 28 frames, respectively. Different frequencies therefore entail different forecast lengths. Section~\ref{sec:matched} isolates this issue with an additional matched experiment.
 
 \subsection{What changes between methods}
-\textbf{Galerkin} evolves the earlier projected stiffness $E\K D$. \textbf{Zero} propagates a decoded state on the physical grid for 8\,ms and then projects it, as in $P_0$. Projecting the stiffness before propagation and projecting once after eight steps generally produce different operators.
+\textbf{Galerkin} advances the decoded pair through one damped 1\,ms update and projects after each step. \textbf{Zero} projects once after eight such steps. Both use the same time step, free surface and padding. These operators differ because projection generally does not commute with propagation.
 
-\textbf{Fixed} and \textbf{Learned} use equation~\eqref{eq:map} with unit or fitted weights. Both initially report the same linear readout $Dz$. For a matched second comparison, \textbf{Fixed + detail} and \textbf{Learned + detail} each report $Dz+H_a z$ using their respective displacement weights. The fixed-detail control was added for this paper. The reconstruction is never assimilated as a new observation.
+\textbf{Fixed} and \textbf{Learned} use equation~\eqref{eq:map} with unit or fitted weights. Both initially report the same linear readout $Dz$. For a matched second comparison, \textbf{Fixed + detail} and \textbf{Learned + detail} each report $Dz+H_a z$ using their respective displacement weights. The reconstruction is never assimilated as a new observation.
 
 \turn{VOLUME RESULTS}
 \section{Did the learned correction improve propagation?}
@@ -320,7 +371,7 @@ For a shot with future output indices $\mathcal T$, define the relative displace
                          {\sum_{n\in\mathcal T}\norm{\up_n^*}_2^2}} .
  \label{eq:score}
 \end{equation}
-Both sums cover the full volume and all three staggered components. They exclude the input interval. This pools squared samples before division, so high-amplitude arrivals contribute more than weak coda. The median across shots assigns equal weight to each shot.
+Both sums cover the three components on the physical cube. They omit all exterior samples. They exclude the input interval. This pools squared samples before division, so high-amplitude arrivals contribute more than weak coda. The median across shots assigns equal weight to each shot.
 
 {\tbl\fontsize{9.8}{11.5}\selectfont\setlength{\tabcolsep}{2.4pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
@@ -329,61 +380,61 @@ Both sums cover the full volume and all three staggered components. They exclude
 \cmidrule(lr){3-6}\cmidrule(l){7-8}
 \hd{ID}&\hd{Structure / source}&\hd{Galerkin}&\hd{Zero}&\hd{Fixed}&\hd{Learned}&\hd{Fixed}&\hd{Learned}\\
 \midrule
-N1&Salt / Z 13&11.22&9.94&9.24&8.17&8.67&\textbf{6.62}\\
-N2&Folds with salt / Y 11&4.22&3.76&3.55&3.28&2.97&\textbf{1.92}\\
-N3&Faults / E 14&19.67&17.93&17.19&16.02&16.68&\textbf{14.74}\\
-\rowcolor{mist}&\hd{New median}&11.22&9.94&9.24&8.17&8.67&\hd{6.62}\\
+N1&Salt / Z 13&10.75&9.60&8.96&8.11&8.31&\textbf{6.48}\\
+N2&Folds with salt / Y 11&4.72&4.18&3.82&3.36&3.22&\textbf{1.79}\\
+N3&Faults / E 14&23.18&21.79&21.12&20.21&20.57&\textbf{18.70}\\
+\rowcolor{mist}&\hd{N median}&10.75&9.60&8.96&8.11&8.31&\textbf{6.48}\\
 \midrule
-R1&Salt / Z 12&5.18&4.46&4.13&3.73&3.57&\textbf{2.60}\\
-R2&Faults / Z 12&5.22&4.52&4.17&3.76&3.62&\textbf{2.57}\\
-R3&Folds / Z 12&5.23&4.55&4.22&3.77&3.70&\textbf{2.62}\\
+R1&Salt / Z 12&5.71&4.91&4.53&4.14&3.89&\textbf{2.74}\\
+R2&Faults / Z 12&5.79&5.05&4.68&4.28&4.09&\textbf{2.98}\\
+R3&Folds / Z 12&5.42&4.74&4.38&4.02&3.77&\textbf{2.70}\\
 \addlinespace[2pt]
-R4&Salt / X 14&12.71&11.42&10.68&9.12&10.18&\textbf{7.43}\\
-R5&Faults / X 14&9.60&8.72&8.18&7.30&7.72&\textbf{5.99}\\
-R6&Folds / X 14&11.80&10.72&10.03&8.68&9.53&\textbf{7.11}\\
+R4&Salt / X 14&10.39&9.40&8.82&7.96&8.31&\textbf{6.54}\\
+R5&Faults / X 14&8.31&7.65&7.21&6.62&6.75&\textbf{5.42}\\
+R6&Folds / X 14&9.59&8.78&8.25&7.49&7.75&\textbf{6.15}\\
 \addlinespace[2pt]
-R7&Salt / E 16&29.85&27.01&26.34&25.16&25.88&\textbf{24.06}\\
-R8&Faults / E 16&22.99&20.94&20.35&19.51&19.93&\textbf{18.78}\\
-R9&Folds / E 16&26.49&24.07&23.40&22.29&22.90&\textbf{21.03}\\
-\rowcolor{mist}&\hd{Repeat median}&11.80&10.72&10.03&8.68&9.53&\hd{7.11}\\
+R7&Salt / E 16&33.39&30.47&29.54&27.93&28.98&\textbf{26.30}\\
+R8&Faults / E 16&26.26&24.49&23.80&22.96&23.36&\textbf{21.96}\\
+R9&Folds / E 16&29.20&26.93&26.13&25.00&25.56&\textbf{23.46}\\
+\rowcolor{mist}&\hd{Repeat median}&9.59&8.78&8.25&7.49&7.75&\textbf{6.15}\\
 \bottomrule
 \end{tabular*}}
 \begingroup\captab{Whole-volume relative error (\%) at the same $24^3$ rank. X, Y and Z denote force directions. E denotes an explosion. Numbers after the source codes are peak frequencies in Hz. Rows N1--N3 and R1--R9 correspond to the ordering in the companion score files.}\label{tab:all}\endgroup
 
 \subsection{Three comparisons have different meanings}
-Changing from Galerkin to Zero improved all 12 shots without fitting any weight. On R1 this accounts for a change from 5.18 to 4.46\%. The gain reflects a different propagation rule.
+Projecting every eight steps instead of after every step improved all 12 shots without fitting any weight. On R1 the error decreased from 5.71 to 4.91\%. This gain comes from a different propagation rule.
 
-Holding the linear output fixed, fitting the weights improved all 12 volume scores relative to fixed relaxation. The median dropped by 1.07 percentage points on the new cases and 1.35 points on the repeats, using unrounded values. This is the direct test of the learned propagation correction.
+Holding the linear output fixed, fitting the weights improved all 12 volume scores. The median dropped by 0.85 percentage points for N1--N3 and 0.76 points on the repeats, using unrounded values. This comparison isolates the learned propagation correction.
 
-With detail enabled for both methods, the fitted model again had lower volume error in all 12 cases. Paired reductions ranged from 0.97 to 2.75 percentage points. The repeated geologies and small test set preclude treating these wins as 12 independent geological replications.
+With detail enabled for both methods, the fitted model again had lower volume error in every case. Paired reductions ranged from 1.07 to 2.68 percentage points. These 12 shots share six geometries. They are not independent replications.
 
 \turn{ERROR ATTRIBUTION}
 \section{Separating dynamics from reconstruction}
-For a reference field $\up_n^*$ let $z_n^*=E\up_n^*$. The forecast with detail is $D\widehat z_n+H_a\widehat z_n$. Its error separates into two orthogonal parts because $E H_a=0$ and $D^\mathsf{T}D=I$.
+Restrict $E,D,Q$ and $z$ to the physical cube. The basis separates interior and exterior coefficients, so $E H_a=0$ still holds on that cube even though $H_a$ uses the full padded state. With $z_n^*=E\up_n^*$, orthogonality gives
 \begin{equation}
  \norm{\widehat{\up}_n-\up_n^*}_2^2 =
  \underbrace{\norm{\widehat z_n-z_n^*}_2^2}_{\text{inside the retained basis}}
- +\underbrace{\norm{H_a\widehat z_n-Q\up_n^*}_2^2}_{\text{outside the retained basis}}.
+ +\underbrace{\norm{(H_a\widehat z_n^{\rm pad})_{\rm cube}-Q\up_n^*}_2^2}_{\text{outside the retained basis}}.
  \label{eq:split}
 \end{equation}
 Sum over time and normalize both sides by the same reference energy. With a linear readout, the second term is $\norm{Q\up_n^*}_2^2$. This is the smallest squared error attainable in the original basis. Reconstructing detail adds directions determined by the geology and can reduce this error.
 
 \subsection{An example from the salt flank}
-On R1 the linear projection error alone is 3.45\%. A perfect predictor of those coefficients would still lose the corresponding motion. With learned propagation, in-basis error is 1.41\%. The linear output therefore gives $\sqrt{1.41^2+3.45^2}\simeq3.73$\%. Restoring detail reduces the outside term to 2.19\%, with unchanged dynamics. The resulting total is 2.60\%.
+On R1, linear projection loses 3.89\%. With learned propagation the in-basis error is 1.42\%, giving 4.14\% overall. Reconstructing detail reduces the outside term to 2.35\% without changing the forecast coefficients.
 
 {\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
 \hd{R1 forecast} & \hd{Inside basis} & \hd{Outside basis} & \hd{Total}\\\midrule
-Zero, linear &2.82&3.45&4.46\\
-Fixed, linear &2.27&3.45&4.13\\
-Learned, linear &1.41&3.45&3.73\\
-\rowcolor{mist}Learned + detail &1.41&2.19&2.60\\
+Zero, linear &2.99&3.89&4.91\\
+Fixed, linear &2.32&3.89&4.53\\
+Learned, linear &1.42&3.89&4.14\\
+\rowcolor{mist}Learned + detail &1.42&2.35&2.74\\
 \bottomrule\end{tabular*}}
 \begingroup\captab{Error components in percent of the same reference norm. Squared values add before rounding. The two learned rows have identical latent trajectories.}\endgroup
 \fig{rollout}
 \begingroup\capfig{Relative vector error at each saved frame in the original salt basin. Vertical scales differ. Panel A is R1 and panel B is R7. Both start 8\,ms after handoff.}\endgroup
 
 \subsection{How the error changes with time}
-R1 ends at 3.38\% error with learned detail. R7 ends at 35.09\%, well above its pooled 24.06\%. The error over the full forecast can understate the error at its end.
+The final error is 4.48\% for R1 and 45.59\% for R7 with detail. Both exceed the pooled error.
 
 
 \turn{RECEIVER AND CONTACT TESTS}
@@ -391,12 +442,12 @@ R1 ends at 3.38\% error with learned detail. R7 ends at 35.09\%, well above its 
 A gather displays time vertically and receiver position horizontally. Here 47 interior receivers run along $X$ at $Y=320$\,m and a depth of approximately 253\,m. We average the two adjacent staggered vertical displacements to obtain each receiver sample. A second diagnostic measures the three components at interior nodes with at least one face neighbor of a different rock type. Each such node counts once. Both diagnostics use the normalization in equation~\eqref{eq:score} restricted to the relevant samples.
 
 \fig{gathers}
-\begingroup\capfig{Reference gathers and matched residuals for R1 and R7. Each reference is scaled to its own peak absolute amplitude. Both residual panels within a row share the scale shown above them. Each cell is one recorded sample. Stronger residuals persist for the explosion even at six times the display range.}\label{fig:gather}\endgroup
+\begingroup\capfig{Reference gathers and matched residuals for R1 and R7. Each reference is scaled to its own peak absolute amplitude. Both residual panels within a row share the scale shown above them. Each cell is one recorded sample. The two rows use different residual scales.}\label{fig:gather}\endgroup
 
-\subsection{A better volume can give a worse gather}
-With linear readout, fitted weights improved volume error in 12 of 12 cases compared with fixed weights. They improved contact error in 11 cases and receiver-line error in nine. On N1, the volume improved from 9.24 to 8.17\%, yet receiver error rose from 4.61 to 5.38\%. A score integrated over the entire domain can conceal a concentrated local mismatch.
+\subsection{Volume and receiver errors answer different questions}
+With linear output, fitting the weights improved volume and contact error on all 12 cases, and the receiver line on 11. On N1, the volume improved from 8.96 to 8.11\%, yet receiver error rose from 7.61 to 7.91\%. A whole-domain metric can conceal a concentrated local mismatch.
 
-With detail enabled for both methods, the learned gather improved in all 12 paired comparisons. On the three new cases, median gather error fell from 3.84 to 3.55\%. On the nine repeats it fell from 5.98 to 4.23\%. The corresponding learned contact medians were 5.92 and 6.37\%. These diagnostics use a single receiver line and a broad contact mask. Neither distinguishes reflected P energy from converted S energy or measures arrival-time bias separately.
+With detail enabled for both methods, the learned gather improved in all 12 pairs. Median gather error fell from 6.74 to 5.30\% on N1--N3 and from 6.93 to 5.87\% on the repeats. The learned contact medians were 6.81 and 5.69\%. These scores use a single line and a broad contact mask. They do not isolate reflected P or converted S arrivals or measure arrival-time bias.
 
 \turn{SOURCE SENSITIVITY}
 \section{Why were explosions harder?}\label{sec:matched}
@@ -408,14 +459,14 @@ We ran an additional diagnostic with the original salt geometry, a common source
 {\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
 \hd{Source}&\hd{POD loss}&\hd{Inside}&\hd{Outside}&\hd{Total}&\hd{Gather}\\\midrule
-Vertical, 12\,Hz &3.45&1.41&2.19&\textbf{2.60}&1.34\\
-Vertical, 16\,Hz &6.30&3.26&4.99&\textbf{5.97}&2.97\\
-Explosion, 12\,Hz &9.45&4.76&7.39&\textbf{8.79}&5.74\\
-Explosion, 16\,Hz &16.46&9.33&14.65&\textbf{17.37}&13.14\\
+Vertical, 12\,Hz &3.89&1.42&2.35&\textbf{2.74}&2.09\\
+Vertical, 16\,Hz &6.90&3.14&5.47&\textbf{6.30}&3.54\\
+Explosion, 12\,Hz &11.92&6.02&9.85&\textbf{11.54}&7.62\\
+Explosion, 16\,Hz &19.22&10.52&17.51&\textbf{20.43}&18.47\\
 \bottomrule\end{tabular*}}
 \begingroup\captab{Matched salt experiment, all errors in percent. POD loss is the projection error of the original basis. Inside, outside and total refer to the learned model with detail. The gather samples vertical displacement. Handoff occurs at 128\,ms for 12\,Hz and 96\,ms for 16\,Hz.}\label{tab:matched}\endgroup
 
-At the same 12\,Hz peak, changing the vertical force to an explosion adds 6.19 percentage points of error. At 16\,Hz the difference is 11.40 points. Increasing the frequency raises error for each source, by 3.37 points for the vertical force and 8.58 points for the explosion. The larger penalty for the higher-frequency explosion persists after controlling the elapsed forecast time and nominal source location.
+Changing from a vertical force to an explosion increases error by 8.79 percentage points at 12\,Hz and 14.12 points at 16\,Hz. Increasing frequency adds 3.56 points for the vertical force and 8.89 points for the explosion. The larger penalty for the higher-frequency explosion persists at a common location and elapsed forecast time.
 
 \subsection{An explanation that can be tested}
 The explosion is a spatial difference of a Gaussian, which weights short spatial wavelengths more strongly than the undifferentiated envelope. For a forward difference the factor has magnitude $2|\sin(k\dx/2)|$ in one dimension. It vanishes at zero wavenumber. A smaller shared basis can therefore lose more of this source signature. The larger POD losses in Table~\ref{tab:matched} are consistent with that interpretation.
@@ -424,24 +475,26 @@ The experiment changes the force polarization and radiation pattern as well. It 
 
 \turn{COMPUTATIONAL COST AND IMPLICATIONS}
 \section{What the smaller state costs}
-The reference is a highly relevant competitor here. It already has the complete state at handoff and can simply continue. We timed the original salt case in Node.js 24.24.0 on an Apple ARM64 host, using one warmup and three interleaved timed trials per method. Each trial includes initialization and all full-field reconstructions. It excludes the shared input simulation, scoring, frame storage and graphics.
+The reference can continue from the complete padded state at handoff. We timed R1 in Node.js 24.24.0 on a Linux x86-64 host, using one warmup and three interleaved timed trials per method. Each trial includes initialization and cropping all full-field outputs. It excludes the shared source simulation, scoring, frame storage and graphics.
 
 {\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
 \hd{Method}&\hd{State ratio}&\hd{Median (s)}&\hd{Range (s)}&\hd{Error (\%)}\\\midrule
-Direct 1\,ms reference &1.00&0.436&0.408--0.523&---\\
-Earlier Galerkin &8.51&2.535&2.479--2.613&5.18\\
-Zero &8.51&0.896&0.893--0.899&4.46\\
-Fixed, linear &8.51&4.403&4.392--4.433&4.13\\
-Learned, linear &8.51&4.379&4.343--4.477&3.73\\
-\rowcolor{mist}Learned + detail &8.51&4.284&4.246--4.410&2.60\\\bottomrule
+Direct 1\,ms reference &1.00&3.252&2.981--3.531&---\\
+Zero &8.33&8.534&8.501--8.562&4.91\\
+\rowcolor{mist}Learned + detail &8.33&42.466&39.509--44.132&2.74\\\bottomrule
+
+
+
+
+
 \end{tabular*}}
-\begingroup\captab{Post-handoff wall time for 24 outputs. The range is the observed minimum to maximum. The state ratio counts recurrent scalars, including the boundary samples of the reference. The matched fixed-detail diagnostic was evaluated separately without a timing trial.}\endgroup
+\begingroup\captab{Post-handoff wall time for 24 outputs. Ranges show the extrema over three timed runs. State ratios include the exterior. We timed direct continuation, the eight-step baseline and the final learned method.}\endgroup
 
 \subsection{Why the forecast is slower}
-An eight-step reference interval applies the stiffness stencil eight times. Computing four responses for each of two fields adds another eight applications and repeated projections onto the omitted space. The corrected predictor still needs full-grid work arrays. It can reuse the display reconstruction as the next decoded input. Small timing differences between the two learned readouts should be interpreted cautiously.
+An eight-step reference interval applies the stiffness stencil eight times. Computing four responses for each of two fields adds another eight applications and repeated projections onto the omitted space. The corrected predictor still needs full-grid work arrays. It can reuse the display reconstruction as the next decoded input. The sponge increases the cost of both the reference and its reduced counterparts.
 
-The measured learned forecast with detail took about 9.8 times as long as direct continuation. At double precision the two nominal state arrays shrink from 5.39 to 0.63\,MiB. This calculation omits scratch storage, material grids, caches and the playback archive. We did not establish a reduction in peak memory. A target of 2\% error with eightfold state compression and a runtime advantage remains unmet.
+The learned forecast with detail took 13.1 times as long as direct continuation. Two double-precision arrays occupy 19.52\,MiB for the full state and 2.34\,MiB for the compressed pair. This omits scratch arrays, material grids, caches and playback frames. We have not established a peak memory reduction or a speed advantage.
 
 \subsection{Implications for seismic workflows}
 For an inversion, a solver also needs an appropriate adjoint and gradients that survive comparison with a reference. For migration, image location, amplitudes and focusing matter. This study measures none of these outputs. The present use is diagnostic. By separating state evolution from display reconstruction, it identifies where a larger research effort would be justified.
@@ -452,20 +505,22 @@ For an inversion, a solver also needs an appropriate adjoint and gradients that 
 \turn{DISCUSSION AND CONCLUSIONS}
 \section{Interpretation and limits}
 \subsection{What the results support}
-The most informative comparison uses the same fixed encoder, four stiffness responses per field, identical stepping and a linear decoder. Fitted weights reduce whole-volume error relative to unit weights on all three new cases and all nine repeats. The extra matched readout test confirms that the advantage persists when the fixed model also reconstructs fine detail. The learned head estimates a useful component of the omitted motion in this synthetic family.
+\textbf{What changes with a wider reference?} On R1, the two direct solutions differ by 5.46\% of the enlarged reference norm over all post-handoff frames. The learned forecast differs by 2.74\% from its standard reference and by 6.12\% from the enlarged solution. These discrepancies are measured on the same physical cube. They caution against treating a small forecast error as evidence of a sufficiently large modeling domain.
+
+The most informative comparison uses the same fixed encoder, four stiffness responses per field, identical stepping and a linear decoder. Fitted weights reduce whole-volume error relative to unit weights on N1--N3 and all nine repeats. The extra matched readout test confirms that the advantage persists when the fixed model also reconstructs fine detail. 
 
 This comparison cannot tell us whether a feature-space objective is preferable to direct wavefield training. With an orthonormal decoder and a linear readout, the squared field error is the sum of the squared coefficient error and a term independent of the predictor. For a given field, minimizing either unnormalized squared error gives the same solution. The relative weighting of the displacement and difference targets, the constrained response library and the detail readout are consequential design choices. A claim of an advantage intrinsic to JEPA would require separate tests of representation learning and loss design.
 
 \subsection{Limits of the evidence}
-The geologies share a generator and the same ten material classes. A new geometry here means a new combination of shape parameters. It does not establish transfer to a new basin, a different rock table or recorded seismograms. The sources, cutoffs and reflecting walls limit the physical interpretation of late arrivals. The reported metric weights high-amplitude samples and omits stress and kinetic energy. Tests of long-time stability, energy behavior and amplitude-versus-offset fidelity remain necessary.
+The geologies share a generator and the same ten material classes. A new geometry here means a new combination of shape parameters. It does not establish transfer to a new basin, a different rock table or recorded seismograms. The finite source bandwidth, truncation and residual sponge returns limit the physical interpretation of late arrivals. The reported metric weights high-amplitude samples and omits stress and kinetic energy. Tests of long-time stability, energy behavior and amplitude-versus-offset fidelity remain necessary.
 
 \subsection{A next experiment with a clear failure criterion}
-First, keep these splits fixed and train a short-history correction with a loss over several autonomous steps. Compare it with the present memoryless predictor on late-time error. Second, replace full-volume response evaluation by a sampled or local approximation and include the cost of assembling it. Finally, reserve a separate geological family for a single evaluation with a refined grid and absorbing boundaries. A speed claim should require lower total forecast time at a predeclared tolerance for both volume and gather errors.
+First, keep these splits fixed and train a short-history correction with a loss over several autonomous steps. Compare it with the present memoryless predictor on late-time error. Second, replace full-volume response evaluation by a sampled or local approximation and include the cost of assembling it. Finally, reserve a separate geological family for a single evaluation with a refined grid and a second absorbing scheme. A speed claim should require lower total forecast time at a predeclared tolerance for both volume and gather errors.
 
 \subsection{Conclusions}
-Eight fitted coefficients improved a physically defined reduced propagation operator. On the original salt shot, the fitted operator reduced the fixed model's 4.13\% error to 3.73\% with a common linear readout. Reconstructing detail reduced the result to 2.60\%. The 16\,Hz explosion in the same basin retained 24.06\% error in the original benchmark. Preserving weak and short-wavelength arrivals remains a practical challenge.
+On the original salt shot under revised boundaries, fitted weights reduced the fixed model's error from 4.53 to 4.14\% with the same linear readout. Detail reconstruction reduced error to 2.74\%. The 16\,Hz explosion in the same basin retained 26.30\% error. Prediction error relative to the solver and artificial returns in that solver are separate uncertainties.
 
-The study establishes a measurable correction effect while exposing a computational bottleneck. Explicitly rebuilding the discarded motion makes the method slower than direct time stepping. A useful acceleration will have to preserve that correction at substantially lower cost.
+The predictor still costs more than direct continuation. Near-boundary amplitudes should be checked against a larger domain before interpretation.
 
 \turn{APPENDIX A \quad NUMERICAL DETAILS}
 \appendix
@@ -481,36 +536,36 @@ For the constant density $\rho$, write $c_{ij}=C_{ij}/\rho$ in Voigt notation, w
 The positive branch fixes the sign of $c_{13}+c_{44}$. Symmetry gives $c_{22}=c_{11}$, $c_{23}=c_{13}$ and $c_{55}=c_{44}$. The code tests each input for positive stiffness. This parameterization uses the definitions of the anisotropy parameters, without a weak-anisotropy expansion of phase speeds.
 
 \subsection{Grid and forcing}
-Displacement components are staggered by half a cell in their respective positive coordinate directions. Normal strains use backward differences at nodes. The engineering shear strains use sums of forward differences at edges. Each edge shear modulus is the harmonic mean of the four neighboring values. With $B$ denoting dimensionless differences and $C_\rho$ the assembled density-normalized coefficients, the interior action is
+Displacement components are staggered by half a cell in their respective positive directions. Normal strains use backward differences at nodes. Shear strains use sums of forward differences at edges. Shear moduli are harmonic means of the four adjacent values. In the interior $\K=(\dt/\dx)^2 B^\mathsf{T} C_\rho B$, for dimensionless differences $B$ and density-normalized stiffness $C_\rho$. Section~\ref{sec:half} gives the modified surface rows. For the padded state, set $J=G(2I-\K)-G^2$. Then
 \begin{equation}
- \K=(\dt/\dx)^2 B^\mathsf{T} C_\rho B,\qquad
- \F=\left[\begin{array}{cc}I-\K&I\\-\K&I\end{array}\right]^8 .
+ \F=\left[\begin{array}{cc}J&G^2\\J-I&G^2\end{array}\right]^8 .
+%
 \end{equation}
-The reference recurrence has the standard modal stability condition $\lambda_{\max}(\K)\leq4$ for bounded oscillatory modes away from the endpoint. The implementation requires its conservative upper bound to be strictly below four. The bound is 2.2329 in these runs. This check alone places no equivalent bound on the learned transition.
+The code checks a bulk stiffness bound of 2.2329 against the undamped central-difference threshold of four. That screen gives no long-time stability guarantee for the padded or learned update.
 
 During the input interval the update adds a normalized force vector times $(1-2p)e^{-p}$, where $p=(\pi f_0 t)^2$ and $t$ is in seconds. Amplitudes are in arbitrary units. Body forces sample the Gaussian at component positions. Each explosion component is a signed one-cell difference of the centered Gaussian.
 
-\subsection{The earlier Galerkin comparator}
-The earlier code uses $G=E\K D$ and approximates a fitted modal rotation by Chebyshev polynomials. It starts from the two encoded fields. Subsequent 8\,ms outputs use a multiplier approximating $2\cos[8\sqrt{x}(w_0+w_1 x+w_2 x^2)]$ for eigenvalue $x$ of $G$, then subtract the preceding output. The six frozen startup and phase coefficients and polynomial evaluation are included in the source.
+\subsection{Why the previous penalty failed}
+After changing the boundaries, the original relative penalty $10^{-4}$ gave a one-step validation error of 1.771\%, yet its full validation forecasts scored 4.38, 11.91 and 84.76\% with detail. The last validation shot reached 409.06\% error at the final frame. Observing late growth during the initial evaluation prompted the regularization check.
 
-\textbf{Time-step control.} We repeated all 12 Galerkin forecasts with equation~\eqref{eq:step} applied directly to $G$ at 1\,ms. The largest absolute change in the pooled percentage error was $2.37\times10^{-5}$ percentage points. The distinction between projecting before and after propagation remains consequential even when both methods use the same time step.
+With $10^{-2}$ the respective forecast errors were 2.96, 6.63 and 26.56\%. At $10^{-1}$ they were 3.18, 7.20 and 27.55\%. The selected penalty sacrifices a little one-step accuracy. Such a finite-horizon screen can detect some unstable fits. It cannot exclude growth beyond the test interval.
 
 \turn{APPENDIX B \quad REPRODUCIBILITY}
 \section{Basis, weights and experimental record}\label{app:design}
 \subsection{Spatial basis}
-For each snapshot, unfold the interior array along each of its three spatial axes. Concatenate the component samples conceptually along the nonspatial dimension. Form the sum of the three $47\times47$ axis Gram matrices and divide by its trace. Average across the 240 snapshots. Add $10^{-3}$ times the tridiagonal second difference with main diagonal $-2$ and adjacent entries 1. Take the 24 leading eigenvectors, align their span to a sine cardinal basis by orthogonal Procrustes rotation and pad the ends with zeros. Their tensor product, repeated per component, defines $D$. The fit uses only the preliminary shots on this grid.
+For each physical snapshot sum the three $49\times49$ axis Gram matrices, pooling components, and divide by the trace. Average over 240 snapshots and subtract $10^{-3}B_1^\mathsf{T}B_1$ with $B_1$ the forward first difference without wraparound. Keep the leading 24 eigenvectors. Each exterior interval uses eight modes $2\cos[\pi(i+1/2)(j+1/2)/15.5]/\sqrt{31}$ for $0\le i<15$, $0\le j<8$ from the interface outward. The last sample is fixed at zero. Form tensor products of the resulting axis bases.
 
 \subsection{Coefficients and conditioning}
 {\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
 \hd{Response weight}&$j=1$&$j=2$&$j=3$&$j=4$\\\midrule
-Displacement $a_j$ &2.223175&$-2.801126$&$-11.788516$&33.628220\\
-Difference $b_j$ &2.188616&$-4.055051$&$-9.193538$&30.671495\\
+Displacement $a_j$ &$0.632782$&$-3.469860$&$5.962883$&$13.885131$\\
+Difference $b_j$ &$-1.247616$&$2.920827$&$6.349720$&$7.905568$\\
 \bottomrule
 \end{tabular*}}
 \begingroup\captab{Fitted weights, rounded to six decimals. The code uses full precision.}\endgroup
 
-The unregularized feature Gram matrix has condition number about $6.31\times10^4$. The selected penalty $\lambda=3.01\times10^{-10}$ lowers it to $3.20\times10^4$. The coefficient norm falls from 66.37 to 48.26, while validation error changes from 1.771 to 1.772\%. Omitting each training shot in turn and refitting the four-term model gives validation scores of 1.762--1.788\%. These are sensitivity checks on the same validation set. The coefficients can cancel across correlated features and have no independent interpretation as rock properties.
+The feature Gram matrix has condition number $1.19\times10^5$. Adding $\lambda=4.61\times10^{-8}$ lowers it to 689. The unpenalized coefficient norm of 95.49 falls to 18.81. Leaving out one whole training shot at a time gives one-step validation scores of 1.861--1.878\%. These are sensitivity checks on the same validation set. The weights have no individual interpretation as rock properties.
 
 \subsection{Shot specification}
 {\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrl@{}}
@@ -526,16 +581,16 @@ R7--R9&Explosion, 16\,Hz&24&24&18&A, B, C\\
 \begingroup\captab{Coordinates are zero-based grid indices. Controls are salt size, fault throw, fold relief and channel width. The repeat geometries are A $(158,78,70,96)$, B $(0,126,36,146)$ and C $(0,0,124,74)$.}\endgroup
 
 \subsection{Data and software availability}
-The companion archive contains the offline simulator, training and test configurations, weights, sufficient statistics, score tables, audit scripts and editable manuscript. The training data are synthetic and can be regenerated. Primary volume scores use double precision. The earlier contact and gather scores use archived single-precision frames. The added matched readout checks use double precision. Run instructions and numerical tolerances accompany the source.
+The archive supplies the offline simulator, training and test configurations, timing data, scripts and editable manuscript. Reference and audit scores use double precision. The interactive viewer stores single-precision playback frames. The controlled wall run is confined to the boundary test. No closed-box scores enter the forecast comparisons.
 
 
 \turn{REFERENCES}
 \pdfbookmark[1]{References}{refs}
 \begingroup
-\fontsize{10.2}{12.1}\selectfont
+\fontsize{9.9}{11.5}\selectfont
 \setlength{\parskip}{0pt}
 \begin{thebibliography}{99}
-\setlength{\itemsep}{5.1pt}
+\setlength{\itemsep}{4.1pt}
 \setlength{\parsep}{0pt}
 \bibitem{virieuxoperto} J. Virieux and S. Operto (2009). An overview of full-waveform inversion in exploration geophysics. \emph{Geophysics} 74(6), WCC1--WCC26. \doi{10.1190/1.3238367}.
 \bibitem{assran} M. Assran, Q. Duval, I. Misra, P. Bojanowski, P. Vincent, M. Rabbat, Y. LeCun and N. Ballas (2023). Self-supervised learning from images with a joint-embedding predictive architecture. \emph{IEEE/CVF Conference on Computer Vision and Pattern Recognition}. \arx{2301.08243}.
@@ -553,6 +608,8 @@ The companion archive contains the offline simulator, training and test configur
 \bibitem{thomsen} L. Thomsen (1986). Weak elastic anisotropy. \emph{Geophysics} 51(10), 1954--1966. \doi{10.1190/1.1442051}.
 \bibitem{virieux} J. Virieux (1986). P-SV wave propagation in heterogeneous media: Velocity-stress finite-difference method. \emph{Geophysics} 51(4), 889--901. \doi{10.1190/1.1442147}.
 \bibitem{pod} G. Berkooz, P. Holmes and J. L. Lumley (1993). The proper orthogonal decomposition in the analysis of turbulent flows. \emph{Annual Review of Fluid Mechanics} 25, 539--575. \doi{10.1146/annurev.fl.25.010193.002543}.
+\bibitem{graves} R. W. Graves (1996). Simulating seismic wave propagation in 3D elastic media using staggered-grid finite differences. \emph{Bulletin of the Seismological Society of America} 86(4), 1091--1106. \doi{10.1785/BSSA0860041091}.
+\bibitem{cerjan} C. Cerjan, D. Kosloff, R. Kosloff and M. Reshef (1985). A nonreflecting boundary condition for discrete acoustic and elastic wave equations. \emph{Geophysics} 50(4), 705--708. \doi{10.1190/1.1441945}.
 \end{thebibliography}
 \endgroup
 

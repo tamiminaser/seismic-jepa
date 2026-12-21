@@ -1,0 +1,23 @@
+<section class="panel" style="padding:14px 19px;margin:8px 0 16px;border-left:4px solid #087969" id="bcPanel">
+<div class="row split"><strong style="color:#036651">Traction-free surface &nbsp; / &nbsp; Absorbing sides and base</strong><span id="domain" class="hint"></span></div>
+<details id="boundaryDetails"><summary style="cursor:pointer;padding-top:8px">Inspect boundary tests</summary>
+<p class="hint">The surface reflects waves and can convert P and S energy. The two X faces, two Y faces and base have 16 cells of exterior damping. The full 640 m cube stays undamped. Some artificial returns remain, especially at oblique incidence.</p>
+<div class="row split"><strong>Return from the artificial boundaries</strong><div class="row">
+<select id="bcShot" aria-label="Boundary experiment"><option value="vertical">Vertical force · salt basin</option><option value="explosion">Explosion · uniform rock</option><option value="x">X force · uniform rock</option></select>
+<select id="bcFace" aria-label="Boundary receiver"><option value="5">Bottom</option><option value="1">X−</option><option value="2">X+</option><option value="3">Y−</option><option value="4">Y+</option><option value="7">Corner A</option><option value="8">Corner B</option></select></div></div>
+<div class="row" style="gap:20px;padding:12px 0"><b style="color:#b4542d">Reflecting control</b><b style="color:#087969">16-cell absorber</b><strong id="bcScore"></strong></div>
+<div id="bcPlot"></div><p id="bcCaption" class="hint"></p>
+<p class="hint">These saved 3-D tests compare the reference solver with a larger domain containing 32 additional undamped cells on each of the five faces. Each curve shows the norm of the three-component difference. The reflecting control places a fixed wall one cell outside. The percentage compares the two residual norms over the shaded 144–320 ms interval. The same free surface is present in every run.</p>
+<div style="background:var(--pale,#eaf5f2);padding:14px 16px;margin:12px 0 20px;border-radius:8px">
+<strong>How much does the reference matter?</strong>
+<p class="hint">Saved R1 salt basin shot · 12 Hz vertical force · relative displacement error over the full 49³ volume from 136 to 320 ms</p>
+<div class="row" style="gap:12px 26px">
+<span>Learned + detail vs standard FD &nbsp; <b>{{estimatedToStandard}}</b></span>
+<span>Standard FD vs wider FD &nbsp; <b>{{standardToWide}}</b></span>
+<span>Learned + detail vs wider FD &nbsp; <b>{{estimatedToWide}}</b></span>
+</div><p class="hint" style="margin-bottom:0">Each error uses the second field as its reference. The larger grid also has finite boundaries. Choose <b>Wider FD check</b> under Same shot to compare the two direct solutions for your current settings.</p>
+</div>
+<div class="row split"><strong>Surface reflection at normal incidence</strong><select id="bcMode" aria-label="Surface pulse"><option value="0">Vertical P</option><option value="1">Horizontal S · X</option><option value="2">Horizontal S · Y</option></select></div>
+<div class="row" style="gap:20px;padding:12px 0"><b style="color:#b4542d">Incident pulse alone</b><b style="color:#087969">Incident + surface return</b><b id="bcMirror"></b></div>
+<div id="bcTop"></div><p class="hint">A separate plane-wave test uses a symmetric image source as the independent prediction. The solid green trace comes from the free-surface stencil. Time is in ms and amplitudes are normalized to the display peak.</p>
+</details></section>

@@ -75,6 +75,7 @@ legend(31,10,'Fixed, linear',gold,[3,2]);legend(130,10,'Learned, linear',blue,[4
 for j,(id,title,ymax,step) in enumerate([('legacy0','12 Hz vertical force',6,2),('legacy6','16 Hz explosion',40,10)]):
  f,l=[np.array(a[id,k]['errors']) for k in ['F','L']]
  t=l[:,0]
+ ymax=int(step*np.ceil(100*max(f[:,1:3].max(),l[:,1:3].max())/step))
  print(id,'peaks',f[:,1:3].max(axis=0),l[:,1:3].max(axis=0))
  X=lambda k:26+238*j+184*(k-t[0])/(320-t[0])
  Y=lambda v:130-84*v/ymax
@@ -116,4 +117,30 @@ g.saveState();g.translate(7,205);g.rotate(90);g.setFont('h',8);g.drawCentredStri
 text(38,279,'Receiver position along X (m)',8.5,gray)
 for i in range(101):rect(305+i,271,1.1,7,'#%02x%02x%02x'%tuple(color(np.array([i/50-1]))[0]))
 text(301,278,'Negative',8,gray,align='r');text(410,278,'Positive',8,gray)
+finish()
+
+page('boundaries',151)
+s=np.array(read('surface.json')[0]['traces'])
+ex=read('bounds-vertical.json')
+ty=np.array([q[0] for q in ex['48']])
+def bottom(p):return np.array([q[5] for q in ex[str(p)]])
+for j in range(2):
+ x0=27+237*j
+ if j==0:
+  tx=s[:,0];v1=s[:,2];v2=s[:,1];lo=-1;end=190
+  title='A    Free surface   /   P displacement';ticks=[0,40,80,120,160];legs=['Incident only','With reflection']
+ else:
+  tx=ty;v1=np.linalg.norm(bottom(1)-bottom(48),axis=1);v2=np.linalg.norm(bottom(16)-bottom(48),axis=1)
+  lo=0;end=320;title='B    Salt basin   /   Base residual';ticks=[0,80,160,240,320];legs=['Wall control','Sponge']
+ X=lambda x:x0+185*x/end
+ Y=lambda y:119-79*(y-lo)/(1-lo)
+ vmax=max(max(abs(v1)),max(abs(v2)))
+ text(x0-23,11,title,10,dark,True)
+ legend(x0-12,27,legs[0],gold,[4,2]);legend(x0+85,27,legs[1],teal)
+ if j:rect(X(144),40,X(320)-X(144),79,'#ecf5f3')
+ for y in np.linspace(lo,1,3):
+  line([(X(0),Y(y)),(X(end),Y(y))]);text(x0-5,Y(y)+3,f'{y:g}',8,gray,align='r')
+ for x in ticks:text(X(x),132,str(x),8,gray,align='c')
+ for vals,c,d in [(v2,teal,[]),(v1,gold,[4,2])]:line([(X(t),Y(y/vmax)) for t,y in zip(tx,vals)],c,1.3,d)
+ text(x0+89,147,'Time (ms)',8.5,gray,align='c')
 finish()

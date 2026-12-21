@@ -37,8 +37,8 @@ def write(name, rows):
         writer.writerows(rows)
 
 original = read('model/guided-results.json')
-controls = {r['id']:r for r in read('galerkin-control.json')}
-assert len(original) == len(controls) == 12
+
+assert len(original) == 12
 paired = []
 for r in original:
     key, methods = r['id'], r['methods']
@@ -49,8 +49,8 @@ for r in original:
     same(b['linear'], methods['learned']['overall'])
     same(b['lift'], methods['guided']['overall'])
     same(a['projection'], b['projection'])
-    same(controls[key]['original'], methods['gal24']['overall'])
-    same(controls[key]['delta_points'], 100*(controls[key]['one_ms']-controls[key]['original']))
+    same(a['lift'], methods['fixedDetail']['overall'])
+    same(a['gatherLift'], methods['fixedDetail']['gather'])
     paired.append(dict(shot=label, id=key, source=r['source'], Hz=r['freq'], handoff_ms=a['handoff'],
         frames=a['nsteps'], galerkin=pct(methods['gal24']['overall']), zero=pct(methods['zero']['overall']),
         fixed=pct(a['linear']), learned=pct(b['linear']), fixed_detail=pct(a['lift']), learned_detail=pct(b['lift']),
@@ -59,7 +59,7 @@ for r in original:
         gather_fixed=pct(a['gatherLinear']), gather_learned=pct(b['gatherLinear']),
         gather_fixed_detail=pct(a['gatherLift']), gather_learned_detail=pct(b['gatherLift']),
         contact_fixed=pct(methods['physics']['contact']), contact_learned=pct(methods['learned']['contact']),
-        contact_learned_detail=pct(methods['guided']['contact']), galerkin_1ms=pct(controls[key]['one_ms'])))
+        contact_learned_detail=pct(methods['guided']['contact'])))
 assert [r['shot'] for r in paired] == [f'N{i}' for i in range(1,4)] + [f'R{i}' for i in range(1,10)]
 cols = list(paired[0])[6:12]
 for group in (paired[:3], paired[3:]):
@@ -67,11 +67,11 @@ for group in (paired[:3], paired[3:]):
         print(r['shot'], *(f'{r[k]:.2f}' for k in cols))
     print('Medians', *(f'{median(r[k] for r in group):.2f}' for k in cols))
 for left, right, n in [('fixed','learned',12), ('fixed_detail','learned_detail',12),
-                       ('gather_fixed','gather_learned',9), ('gather_fixed_detail','gather_learned_detail',12),
-                       ('contact_fixed','contact_learned',11)]:
+                       ('gather_fixed','gather_learned',11), ('gather_fixed_detail','gather_learned_detail',12),
+                       ('contact_fixed','contact_learned',12)]:
     assert sum(r[left] > r[right] for r in paired) == n
     print(left, right, 'improvements', n, 'of', len(paired))
-print('Largest absolute Galerkin change in percentage points', max(abs(x['delta_points']) for x in controls.values()))
+
 
 cross = []
 for r in records:
@@ -101,4 +101,30 @@ for r in cross:
     check_row(r['source'].capitalize()+', '+str(r['Hz'])+r'\,Hz &',list(r.values())[4:])
 write('paired-results.csv', paired)
 write('matched-sources.csv', cross)
-print('All case-by-case values in Tables 3 and 5 verified.')
+print('All case-by-case values in Tables 4 and 6 verified.')
+
+# Relative two-norm of the three-component differences, with both time endpoints.
+bounds = []
+for key, title in [('explosion','Explosion, uniform'), ('x','X force, uniform'), ('vertical','Vertical force, salt')]:
+    data = read('bounds-'+key+'.json')
+    line = []
+    for j, name in enumerate(data['faces'],1):
+        def residual(pad):
+            return sum((x-y)**2 for f,g in zip(data[pad], data['48']) if f[0]>=144
+                       for x,y in zip(f[j],g[j]))
+        refnorm=sum(x*x for f in data['48'] if f[0]>=144 for x in f[j])
+        value = 100*(residual('16')/residual('1'))**0.5
+        if j<=5:line.append(value)
+        bounds.append(dict(shot=key,receiver=name,remaining_wall_mismatch_pct=value,
+                           mismatch_relative_to_wide_pct=100*(residual('16')/refnorm)**0.5))
+    check_row(title+'&',line)
+write('boundary-results.csv',bounds)
+assert all(x['rel']<1e-12 for x in read('surface.json'))
+for j in range(3):
+    val=read('validation'+str(j)+'.json')
+    assert min(val,key=lambda x:x['pooled'])['reg']==0.01
+wide=read('wide-check.json')['scores']
+assert abs(wide['estimatedToStandard']-original[3]['methods']['guided']['overall'])<1e-6
+for k in ['standardToWide','estimatedToWide']:
+    assert f'{100*wide[k]:.2f}' in tex
+print('All five boundary columns in Table 2, three image tests, wider FD and model choice verified.')

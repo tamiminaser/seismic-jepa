@@ -9,7 +9,8 @@ function gram(cols,target){
 }
 const stats={order,rank,steps:8,train:[],validation:[]};
 for(const set of ['train','validation'])for(const [i,cfg] of designs(set).entries()){
-  const mat=C.medium(cfg),N=3*(mat.n+1)**3,zero=C.vec(N);
+  if(process.argv[3] && i%4!==Number(process.argv[3]))continue;
+  const mat=C.medium(cfg),N=3*mat.m,zero=C.vec(N);
   const basis=bank[mat.n]['pod'+rank],code=L.codec(basis);
   const {push,features}=closure(C,mat,code,rank);
   const K=C.operator(mat),f=C.vec(N),data=fs.readFileSync(dir+'/'+set+i+'.bin');
@@ -35,4 +36,4 @@ for(const set of ['train','validation'])for(const [i,cfg] of designs(set).entrie
   }
   console.log(set,i);
 }
-fs.writeFileSync('statistics.json',JSON.stringify(stats));
+fs.writeFileSync(process.argv[3]?('part-'+process.argv[3]+'.json'):'statistics.json',JSON.stringify(stats));
