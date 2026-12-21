@@ -1,69 +1,65 @@
-"""Train and test a small spectral joint-embedding predictive model.
-
-Run python train.py in this directory. Only synthetic fields are used.
-The JS application implements the same finite differences and inference.
-"""
+"""Fit a JEPA-style spectral rotation to variable-speed acoustic snapshots."""
 from pathlib import Path
-import json, math
+import math, json
 import numpy as np
 import torch
-
-N, K = 192, 48   # N intervals along each axis, K sine modes retained per axis
-DX, DT = 5., .001
-END, SAMPLE = 360, 4
-idx = np.arange(1, N)
-modes = np.arange(1, K+1)
-B = np.sqrt(2/N) * np.sin(np.pi/N * np.outer(idx, modes))
-lam = 4 * np.sin(np.pi * modes / (2*N))**2
-WAVE = np.sqrt(lam[:, None] + lam[None, :])
-
-def handoff(f):
-    return SAMPLE*math.ceil(1500/f/SAMPLE)
-
-def reference(speed, f, sx, sz, end=END):
-    """Return p_t in the interior every millisecond, from pulse peak t=0.
-    Zero pressure along all four sides. Time step and f in ms and Hz.
-    """
-    r2 = (speed*DT/DX)**2
-    assert 0 < r2 <= .5
-    prev, cur, work = (np.zeros((N+1,N+1)) for _ in range(3))
-    start = handoff(f)
-    for t in range(-start, end+1):
-        if t>=0:
-            yield cur[1:-1,1:-1].copy()
-        if t==end: return
-        p = cur[1:-1,1:-1]
-        work[1:-1,1:-1] = ((2-4*r2)*p - prev[1:-1,1:-1]
-            +r2*(cur[1:-1,2:]+cur[1:-1,:-2]+cur[2:,1:-1]+cur[:-2,1:-1]))
-        if t<start:
-            a = (np.pi*f*t*DT)**2
-            work[sz,sx] += (1-2*a)*np.exp(-a)
-        prev,cur,work = cur,work,prev
-
-def samples(seed=17):
-    rng = np.random.default_rng(seed)
-    rows = []
-    for speed in [1500,1750,2250,2500,2750,3000]:
-        for freq in [14,18,22,26,30,34]:
-            x,z = rng.integers(38,154,2)
-            q = WAVE*speed*DT/DX
-            base = handoff(freq) + rng.integers(0,55)
-            lags = [0,1,4,16,48,96,176]
-            want = {i+base-j for i in lags for j in (1,0)}
-            p = {i:B.T@field@B for i,field in enumerate(reference(speed,freq,x,z,max(want))) if i in want}
-            def state(i):
-                return np.stack([p[i],(p[i]-p[i-1])/q], axis=-1)
-            a = state(base)
-            norm = np.linalg.norm(a,axis=-1)
-            # Equalize modal energies, ignoring modes below a numerical floor.
-            good = np.flatnonzero(norm>norm.max()*1.e-5)
-            for lag in lags[1:]:
-                ids = rng.choice(good,size=128,replace=False)
-                rows.append(np.column_stack([q.ravel(),np.full(q.size,lag),
-                    (a/norm[...,None].clip(1e-15)).reshape(-1,2),
-                    (state(base+lag)/norm[...,None].clip(1e-15)).reshape(-1,2)])[ids])
-    return torch.tensor(np.concatenate(rows),dtype=torch.float64).T
-
+ROOT=Path(__file__).parent
+def geometry(n,kind,depth):
+    """Mask of material B. Interior arrays indexed [z-1, x-1]."""
+    z,x=np.mgrid[1:n,1:n]
+    if kind=='flat':return z>=depth
+    if kind=='dip':return z>=depth+(x-n/2)*.32
+    if kind=='fold':return z>=depth-.105*n*np.cos(2*np.pi*(x-n/2)/(.84*n))
+    if kind=='lens':return ((x-.52*n)/(.25*n))**2+((z-depth)/(.108*n))**2<=1.
+    raise ValueError(kind)
+def handoff(f): return 4*math.ceil(1500/f/4)
+def reference(speed,freq,sx,sz,end):
+    c2=(speed/5000)**2
+    assert c2.max()<.5
+    a,b,d=[np.zeros((len(speed)+2,)*2) for _ in range(3)]
+    H=handoff(freq)
+    for t in range(-H,end+1):
+        p=b[1:-1,1:-1]
+        if t>=0: yield p.copy()
+        d[1:-1,1:-1]=2*p-a[1:-1,1:-1]+c2*(b[:-2,1:-1]+b[2:,1:-1]+b[1:-1,:-2]+b[1:-1,2:]-4*p)
+        if t<H:
+            arg=(np.pi*freq*t*.001)**2
+            d[sz,sx]+=(1-2*arg)*np.exp(-arg)
+        a,b,d=b,d,a
+def eigensystem(speed):
+    # H=-D² Laplacian is similar to -D Laplacian D, D=c*dt/dx.
+    m=len(speed)
+    L=2*np.eye(m)-np.eye(m,k=1)-np.eye(m,k=-1)
+    A=np.kron(L,np.eye(m))+np.kron(np.eye(m),L)
+    r=speed.ravel()/5000
+    e,V=np.linalg.eigh(r[:,None]*A*r[None,:])
+    return np.sqrt(e),V,r
+def samples(seed=93):
+    rng=np.random.default_rng(seed)
+    n=32
+    logs=[];rows=[]
+    for j in range(24):
+        kind=['flat','dip','fold'][j%3]  # lens deliberately withheld
+        depth=int(rng.integers(16,23))
+        speed1,speed2=rng.choice([1500,1700,1900,2100,2300,2500,2700,2900,3000],size=2,replace=False)
+        f=int(rng.choice([14,18,20,24,26,30,32,34]))
+        speed=np.where(geometry(n,kind,depth),speed2,speed1)
+        sx,sz=int(rng.integers(8,24)),int(rng.integers(6,13))
+        q,V,r=eigensystem(speed)
+        base=handoff(f)+int(rng.integers(0,60))
+        lags=[0,1,4,16,48,96,176]
+        want={base+t-h for t in lags for h in (0,1)}
+        U={t:V.T@(p.ravel()/r) for t,p in enumerate(reference(speed,f,sx,sz,max(want))) if t in want}
+        def state(t):return np.stack((U[t],(U[t]-U[t-1])/q),axis=1)
+        a=state(base)
+        norm=np.linalg.norm(a,axis=1)
+        keep=np.flatnonzero((norm>norm.max()*1e-5)&(q<.62))
+        logs.append(dict(kind=kind,depth=depth,speed=int(speed1),other=int(speed2),freq=f,sx=sx,sz=sz,context_ms=base,modes=len(keep)))
+        for lag in lags[1:]:
+            ids=rng.choice(keep,96,replace=len(keep)<96)
+            rows.append(np.column_stack((q[ids],np.full(len(ids),lag),a[ids]/norm[ids,None],state(base+lag)[ids]/norm[ids,None])))
+        if j%6==5:print('Shots generated:',j+1,flush=True)
+    return torch.tensor(np.concatenate(rows),dtype=torch.float64).T,logs
 def encode(x,y,q,params):
     # The identity pressure channel prevents a constant latent representation.
     h,b,c = params
@@ -97,38 +93,8 @@ def fit(data):
         if epoch%5==0 or epoch==59: print(epoch,loss,pars.detach().tolist(),flush=True)
     return pars.detach().numpy(),history
 
-def rollout(weights, speed, freq, sx, sz):
-    """Per-frame relative pressure errors and cumulative space-time metrics."""
-    start=handoff(freq)
-    q=WAVE*speed*DT/DX
-    w0,w1,w2=weights[3:]
-    angle=q*(w0+w1*q**2+w2*q**4)
-    sums = np.zeros(4)
-    frames = []
-    for t,p in enumerate(reference(speed,freq,sx,sz)):
-        if t==start-1: prior=B.T@p@B
-        if t==start:
-            u=B.T@p@B
-            u,v=encode(u,(u-prior)/q,q,weights[:3])
-        if t<=start or t%SAMPLE: continue
-        arg=(t-start)*angle
-        hat=np.cos(arg)*u+np.sin(arg)*v
-        proj=B.T@p@B
-        exact=B@proj@B.T
-        prediction=B@hat@B.T
-        a=np.array([np.sum(x*x) for x in (p,p-prediction,p-exact,proj-hat)])
-        np.testing.assert_allclose(a[1],a[2]+a[3],rtol=1e-7,atol=1e-12)
-        sums+=a
-        frames.append([t,*np.sqrt(a[1:]/a[0]),float(prediction[95,143]),float(p[95,143])])
-    return dict(speed=speed,freq=freq,sx=sx,sz=sz,forecast_from_ms=start,
-                relative_l2=np.sqrt(sums[1:]/sums[0]).tolist(),frames=frames)
-
 if __name__=='__main__':
     torch.set_num_threads(2)
-    weights,history=fit(samples())
-    cases=[(2000,24,96,96),(2000,24,62,76),(2000,24,96,40),
-           (1600,32,62,76),(2400,20,96,40),(2900,16,96,96),(1500,34,96,96)]
-    results=[rollout(weights,*case) for case in cases]
-    for c in results: print(c['speed'],c['freq'],c['relative_l2'])
-    out=Path(__file__).resolve().parent
-    (out/'model.json').write_text(json.dumps(dict(weights=weights.tolist(),loss=history,tests=results),indent=2))
+    data,shots=samples()
+    weights,loss=fit(data)
+    (ROOT/'model.json').write_text(json.dumps(dict(weights=weights.tolist(),loss=loss,shots=shots),indent=2))

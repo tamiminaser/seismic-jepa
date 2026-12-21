@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wavefield Lab · Heterogeneous acoustics</title>
+<style>
+:root{--bg:#f4f6f8;--ink:#162435;--gray:#596b7f;--line:#dce3e9;--teal:#087969;--blue:#2464ce;--violet:#9046c6;--mono:"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}button,select,input[type=range]{cursor:pointer}button,select{border:1px solid #d2dae2;background:white;border-radius:8px;font-size:13px;font-weight:550;padding:0 12px;min-height:35px}button,nav,.row,.brand,.key,header,.mhead,.buttons,.control,.markers,.colorbar{display:flex;align-items:center;gap:8px}button:hover,select:hover{background:#f2f6f7;border-color:#b8c6cf}button:active{transform:translateY(1px)}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #67c0b8;outline-offset:3px}
+svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.wrap{width:min(1220px,94%);margin:auto}.split{justify-content:space-between}.top{background:white;border-bottom:1px solid var(--line)}nav{height:62px}.brand{font-size:18px;font-weight:700;letter-spacing:-.6px;gap:10px}.brand svg{width:33px;height:33px;background:var(--teal);color:white;padding:5px;border-radius:9px}.navtag{margin-left:9px;padding-left:17px;border-left:1px solid var(--line);font-size:13px;color:var(--gray);font-weight:500;letter-spacing:0}.ghost{border-color:transparent;background:transparent}.subtle{color:var(--gray)}header{margin:23px 0 18px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,2.25vw,30px);letter-spacing:-1px;font-weight:680}h2{letter-spacing:-.35px;font-weight:640;font-size:16px}h3{font-size:15px;margin-top:20px}p{line-height:1.55}.settings,.panel{border:1px solid var(--line);background:white;box-shadow:0 2px 4px #22334404;border-radius:14px}
+.settings{display:grid;grid-template-columns:1.1fr 1fr 1fr .9fr 1.1fr auto;align-items:center;gap:24px;padding:16px 20px;margin-bottom:16px}.setting{display:grid;gap:9px;font-size:13px;font-weight:550}.setting output{font-family:var(--mono);font-weight:550;font-size:13px;color:var(--teal)}.setting select{height:33px;min-height:30px;padding:0 8px;width:100%}.setting label{display:flex;justify-content:space-between;gap:10px}
+input[type=range]{width:100%;margin:0;height:18px;appearance:none;background:transparent;--pct:50%;--fill:var(--teal);min-width:40px}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:6px;background:linear-gradient(90deg,var(--fill) var(--pct),#e3e9ed var(--pct))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;height:15px;width:15px;border-radius:100%;background:var(--fill);border:2px solid white;box-shadow:0 0 0 1px var(--fill);margin-top:-5px}
+input[type=range]::-moz-range-track{height:5px;background:#e3e9ed}input[type=range]::-moz-range-progress{background:var(--fill);height:5px}input[type=range]::-moz-range-thumb{background:var(--fill);border:2px solid white;border-radius:100%;width:13px;height:13px}
+#reset{padding:0 8px}.settings .row{gap:4px}.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:0 18px}.mhead{height:52px;justify-content:space-between}.mhead select{border:none;background:#eff3f6;font-size:12px;min-height:26px;padding:0 5px}.mhead .subtle{font-size:12px}.field{position:relative;aspect-ratio:1/1;background:#091529;border-radius:9px;overflow:hidden;cursor:crosshair}.field canvas{width:100%;height:100%;display:block}.field .badge{position:absolute;top:10px;left:10px;color:#c9d7e5;font:11px var(--mono);letter-spacing:.1px;background:#0b172bbb;padding:5px 7px;border-radius:5px;pointer-events:none}
+.markers,.colorbar{font-size:12px;color:var(--gray);gap:7px}.keys{padding:13px 18px;flex-wrap:wrap;gap:12px}.markers{gap:17px}.key{gap:5px}.key svg{width:15px;height:15px}.src{color:#132234}.rec{color:#c98700}.gradient{width:116px;height:8px;background:linear-gradient(to right,#a9fafa,#26c5ec,#185cb1,#091529,#8c313f,#fb7340,#ffe5a1);border-radius:8px}
+.control{padding:13px 18px 15px;border-top:1px solid #e7ebee;gap:14px}.icon{justify-content:center;width:32px;height:32px;min-height:32px;padding:0;flex:none}#play{width:40px;height:40px;background:var(--teal);color:white;border:0;border-radius:50%}#play:hover{background:#056558}#play svg{width:19px;height:19px;fill:currentColor;stroke-width:1}.buttons{gap:5px}.time{font:13px var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}.time b{font-size:14px}.time span{color:var(--gray)}#rate{min-height:30px;font-size:12px;padding:0 6px}.track{flex:1;position:relative;display:flex;align-items:center}.track input{z-index:1;position:relative}.track:before{content:"";position:absolute;left:var(--start);height:16px;width:2px;bottom:1px;background:#879ab2;z-index:2;pointer-events:none}.stage{font-size:12px;border-radius:6px;padding:5px 9px;background:#e5f5f0;color:#0b7466;font-weight:600;white-space:nowrap}.stage[data-warm=true]{background:#eff3f6;color:var(--gray)}
+.bottom{margin:16px 0;display:grid;grid-template-columns:minmax(0,2.05fr) minmax(275px,1fr);gap:16px}.chart,.metrics{padding:18px 20px}.chart .row{flex-wrap:wrap}.hint{font-size:12px;color:var(--gray);line-height:1.5}.legend{font-size:12px;gap:14px}.line{width:20px;border-top:2.5px solid var(--blue)}.line.pred{border-top:2px dashed var(--violet)}#trace{display:block;width:100%;height:155px;cursor:crosshair;margin-top:8px;touch-action:pan-y}.chart p{margin-top:3px}.metrics h2{margin-bottom:5px}.metrics .row{padding:7px 0;font-size:13px}.metrics b{font:600 14px var(--mono)}.metrics .big{font-size:24px;letter-spacing:-1px;color:var(--teal)}.metrics .rule{height:1px;background:var(--line);margin:4px 0 6px}.metrics .hint{margin-top:3px}.inf{padding:0;min-height:22px;border:0;background:none;color:var(--gray)}footer{padding:0 0 24px;font-size:12px;color:var(--gray)}dialog{border:0;border-radius:16px;padding:24px;width:min(94%,595px);color:var(--ink);box-shadow:0 12px 75px #0a162b33}dialog::backdrop{background:#0c20385e}dialog p{margin:6px 0 10px;color:#405165}dialog h2{font-size:21px}dialog .formula{font:13px/1.5 var(--mono);background:var(--bg);padding:12px;border-radius:8px}dialog header{margin:0 0 10px}#busy{display:none;color:var(--teal);font-size:13px;font-weight:600}body.busy #busy{display:inline}body.busy .experiment{opacity:.48;pointer-events:none}.experiment{transition:opacity 100ms}#notice{line-height:1.4;color:#b44414;font-size:13px}
+@media(min-width:1500px){.wrap{width:min(1320px,90%)}}@media(max-width:1000px){.settings{gap:15px;padding:15px}.maps{gap:10px;padding:0 13px}.mhead .subtle,.optional{display:none}.control{gap:10px}.keys{padding:12px 13px}.mhead h2{font-size:15px}.metrics,.chart{padding:15px}.markers{gap:10px}.brand{font-size:17px}}
+@media(max-width:780px){.settings{grid-template-columns:1fr 1fr}.setting{gap:6px}.settings #reset{grid-column:1/-1;min-height:26px;padding:0;justify-content:center;background:#f5f7f9}.settings{gap:11px 20px}.bottom{grid-template-columns:1fr}.mhead h2{font-size:14px}.mhead{height:43px}.navtag,.stage{display:none}header{margin:17px 0 14px}.control{flex-wrap:wrap;padding:11px 14px}.track{order:-1;flex-basis:100%;width:100%}#rate{margin-left:auto}.keys{justify-content:center}.colorbar{width:100%;justify-content:center}.mhead select{max-width:72px}footer{flex-wrap:wrap}}
+@media(max-width:600px){.brand{font-size:16px}.brand svg{width:29px;height:29px}.buttons{gap:3px}nav{height:54px}nav button{padding:0 8px;font-size:12px}nav button svg{display:none}.settings{padding:12px;gap:10px}.setting,.setting output{font-size:12px}.setting label{flex-wrap:wrap;gap:4px}.setting select{font-size:12px}.maps{grid-template-columns:1fr 1fr;gap:0 9px;padding:0 10px}.maps article:last-child{width:calc(50% - 4px);grid-column:1/-1;justify-self:center}.mhead{height:38px}.mhead h2{font-size:13px}.mhead select{font-size:11px;padding:0 2px;min-height:22px}.field{border-radius:7px}.keys{gap:7px}.markers,.colorbar{font-size:11px}.markers{gap:9px}.gradient{width:82px}.time,.time b{font-size:12px}.time span{display:none}.control{gap:8px}#play{width:34px;height:34px}.icon{width:26px}.chart .legend{gap:9px}#rate{padding:0 3px}.chart,.metrics{padding:13px}.hint{font-size:11px}header .subtle{font-size:12px}}
+
+.toolbar{border-bottom:1px solid #e6ebf0;padding:11px 18px;flex-wrap:wrap}.toolbar select,.probes button{min-height:30px;padding:0 8px;font-size:12px}
+.tools{gap:18px}.tools label{display:flex;align-items:center;gap:6px;color:var(--gray);font-size:13px}.tools input{accent-color:var(--teal)}
+.probes{margin:10px 0;color:var(--teal);font-size:12px}.probes button{color:var(--teal);background:#edf7f5;border-color:#c8e6de}.probes button:hover{background:#dff2ed}
+.swatch{display:inline-block;width:14px;height:12px;background:#153349;border-radius:3px;border-top:2px solid #64b4b3}
+.readouts{padding:0 18px 11px;color:var(--gray);font-size:12px;flex-wrap:wrap}#gainText{font-family:var(--mono);color:#086a5d}.keys{padding-bottom:8px}
+@media(max-width:1120px){.settings{grid-template-columns:1fr 1fr 1fr;gap:12px 25px}.settings #reset{grid-column:auto;justify-content:center}}
+@media(max-width:700px){.settings{grid-template-columns:1fr 1fr;gap:10px 15px}.toolbar{padding:10px;gap:9px}.toolbar>div{width:100%;justify-content:space-between;flex-wrap:wrap;gap:6px}.toolbar select{min-width:0;max-width:100%}.toolbar select{font-size:12px}.readouts{padding:0 10px 10px;font-size:11px}.keys{gap:5px}.markers{flex-wrap:wrap}.mhead select{max-width:74px}.tools{gap:5px}.probes button{font-size:11px}.probes{gap:5px}.colorbar{display:none}}
+</style>
+</head>
+<body>
+<div class="top"><nav class="wrap split">
+<div class="brand"><svg viewBox="0 0 24 24"><path d="M1 12h3l2-6 3 14 3-17 3 14 2-9 2 4h4"/></svg>Wavefield Lab<span class="navtag">Experiment 02</span></div>
+<div class="buttons"><button class="ghost" id="method"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Method</button>
+<button id="download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export CSV</button></div>
+</nav></div>
+<main class="wrap">
+<header class="split"><h1>Heterogeneous acoustics</h1><span id="busy" role="status">Computing wavefields…</span><span class="subtle">2D pressure &nbsp;·&nbsp; 960 × 960 m &nbsp;·&nbsp; 1 ms step</span></header>
+<div class="settings">
+<div class="setting"><label for="kind">Velocity model</label><select id="kind"><option value="flat">Flat interface</option><option value="dip">Dipping interface</option><option value="fold">Curved interface</option><option value="lens">Buried lens</option></select></div>
+<div class="setting"><label for="speed">Speed A <output id="speedVal"></output></label><input id="speed" type="range" min="1500" max="3000" step="50" value="1800"></div>
+<div class="setting"><label for="other">Speed B <output id="otherVal"></output></label><input id="other" type="range" min="1500" max="3000" step="50" value="2800"></div>
+<div class="setting"><label for="depth"><span id="depthTitle">Depth</span> <output id="depthVal"></output></label><input id="depth" type="range" min="100" max="136" step="2" value="112"></div>
+<div class="setting"><label for="freq">Peak frequency <output id="freqVal"></output></label><input id="freq" type="range" min="14" max="34" step="1" value="22"></div>
+<button class="ghost subtle" id="reset"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .8 6"/></svg>Reset</button>
+</div>
+<p id="notice" role="alert"></p>
+<div class="experiment">
+<section class="panel">
+<div class="toolbar row split">
+<div class="row"><select id="view" aria-label="Field display"><option value="full">Total pressure</option><option value="scatter">Scattered pressure</option></select>
+<select id="grid" aria-label="Prediction grid" title="Prediction grid spacing"><option value="full">5 m · full grid</option><option value="coarse">10 m · basic</option><option value="matched">10 m · corrected</option></select>
+<select id="model" aria-label="Forecast law"><option value="new">Stage 2 fit</option><option value="old">Stage 1 fit</option><option value="exact">Exact rotation</option></select></div>
+<div class="row tools"><label><input type="checkbox" id="rays"> Ray path</label><label>Place <select id="place" aria-label="Map click target"><option value="receiver">Receiver</option><option value="source">Source</option></select></label></div>
+</div>
+<div class="maps">
+<article><div class="mhead"><h2>Finite difference</h2><span class="subtle">Reference</span></div><div class="field"><canvas id="fd" aria-label="Reference pressure. Click to position the selected marker."></canvas></div></article>
+<article><div class="mhead"><h2 id="predictTitle">JEPA prediction</h2><span class="subtle" id="compression"></span></div><div class="field"><canvas id="pred" aria-label="Predicted pressure. Click to position the selected marker."></canvas></div></article>
+<article><div class="mhead"><h2>Residual</h2><select id="gain" aria-label="Residual display gain" title="Residual display gain"><option value="1">1× gain</option><option value="5">5× gain</option><option value="20">20× gain</option><option value="100">100× gain</option><option value="1000">1000× gain</option><option value="10000">10k× gain</option><option value="auto" selected>Auto gain</option></select></div><div class="field"><canvas id="diff" aria-label="Prediction minus reference. Click to position the selected marker."></canvas></div></article>
+</div>
+<div class="row split keys">
+<div class="markers"><span class="key"><svg class="src" viewBox="0 0 20 20"><path d="M10 2v16M2 10h16M4 4l12 12M16 4 4 16"/></svg>Source</span><span class="key"><svg viewBox="0 0 20 20"><path fill="#f9bd3d" stroke="#956604" d="M2 4h16l-8 13z"/></svg>Receiver</span><span class="key"><i class="swatch"></i><span id="material"></span></span></div>
+<div class="colorbar"><span>−</span><div class="gradient"></div><span>+</span><span>Pressure<span class="optional"> · shared scale</span></span></div>
+</div>
+<div class="row split readouts"><span id="explanation"></span><span id="gainText"></span></div><div class="control">
+<div class="buttons">
+<button class="ghost icon" id="replay" aria-label="Replay from zero" title="Replay from zero"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .8 6"/></svg></button>
+<button class="ghost icon" id="back" aria-label="Previous frame" title="Previous frame (←)"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7Z" fill="currentColor"/></svg></button>
+<button class="icon" id="play" aria-label="Play" title="Play or pause (space)"><svg viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/></svg></button>
+<button class="ghost icon" id="next" aria-label="Next frame" title="Next frame (→)"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z" fill="currentColor"/></svg></button></div>
+<span class="time"><b id="clock">184 ms</b><span> / 360 ms</span></span>
+<div class="track" title="Gray mark indicates the end of the input window"><input type="range" min="0" max="90" value="46" id="time" aria-label="Simulation time"></div>
+<span class="stage" id="stage"></span>
+<select id="rate" title="1× plays 50 ms of simulated time per second" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div>
+</section>
+<section class="bottom">
+<div class="panel chart">
+<div class="row split"><h2>Receiver trace</h2><div class="row legend"><span class="key"><i class="line"></i>Reference</span><span class="key"><i class="line pred"></i><span id="legendPred">JEPA</span></span></div></div>
+<div class="row probes"><button id="upper">Upper receiver</button><button id="lower">Lower receiver</button><span id="path"></span></div><p class="hint" id="receiver"></p>
+<canvas id="trace" aria-label="Pressure at the receiver over time in milliseconds. Click to seek."></canvas>
+<p class="hint" id="window"></p>
+</div>
+<div class="panel metrics">
+<div class="row split"><h2>Forecast error</h2><button class="inf" id="info" aria-label="How errors are calculated"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.2"/></svg></button></div>
+<div class="row split"><span>Full forecast · relative L₂</span><b class="big" id="total"></b></div>
+<div class="row split"><span>Material A</span><b id="cut"></b></div>
+<div class="row split"><span>Material B</span><b id="dyn"></b></div>
+<div class="row split"><span>Uniform A baseline</span><b id="uniform"></b></div><div class="rule"></div>
+<div class="row split"><span id="current">Current frame</span><b id="frameError"></b></div>
+<p class="hint">Errors use total pressure after the source stops. Each region uses its own reference norm.</p>
+</div>
+</section>
+</div>
+<footer class="row split"><span>Ricker point source &nbsp;·&nbsp; 5 m grid &nbsp;·&nbsp; Reflecting boundaries</span><span id="sourceLabel"></span></footer>
+</main>
+<dialog id="about">
+<header class="split"><h2>How the forecast works</h2><button id="close" class="ghost icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+<p>A Ricker point source launches a pulse into a 2D model with constant density. Material B is shaded. Adjust either speed to change the impedance contrast. Set both speeds equal to remove it.</p>
+<h3>1 &nbsp; Wave propagation</h3>
+<p>The reference uses pₜₜ = c(x,z)² ∇²p + s on a 193 × 193 grid with 5 m spacing and 1 ms time steps. A five-point stencil advances pressure. Pressure is zero along all four sides, so reflections from the outer edges reverse polarity. Each grid square on the maps spans 240 m. Depth increases downward. Depth controls the first B row for flat layers, centerline depth for dipping layers, mean depth for curved layers or lens center for the lens.</p>
+<p id="handoff"></p>
+<h3>2 &nbsp; What is learned</h3>
+<p>The known velocity map and discrete Laplacian define the spatial operator. Six fitted coefficients encode the change in pressure and rotate each spectral pair forward in time. A Chebyshev polynomial applies the update to the full grid without building a dense eigenbasis. The 5 m forecast retains the entire spatial grid.</p>
+<p>Stage 2 fit uses joint-embedding prediction on 24 small heterogeneous shots. The lens geometry was withheld. Stage 1 fit transfers the original six coefficients into the same full-grid operator. Exact rotation uses the analytic time law for this discretization. The uniform baseline runs a separate finite-difference shot at speed A everywhere.</p>
+<p>Most of the physics is specified. These tests measure agreement with this solver. They establish neither acceleration nor validity for real data or 3D media.</p>
+<h3>3 &nbsp; Compare grid spacing</h3>
+<p>The reference always uses 5 m spacing. Both 10 m forecasts sample the two input fields on alternate grid points, reducing the spatial state from 193² to 97² points. The basic version uses the same five-point formula at 10 m. The corrected version uses a wider stencil to reduce phase error and averages squared slowness near interfaces. Both interpolate predictions back to the reference grid. Exact rotation is exact for the chosen spatial operator, so a coarse grid still introduces error.</p>
+<p>The correction comes from numerical analysis. It is independent of the learned parameters. Smaller state size does not guarantee a shorter runtime.</p>
+<h3>4 &nbsp; Inspect an arrival</h3>
+<p>For the default flat interface, select Upper receiver and inspect 224 ms in Scattered pressure. Then try Lower receiver at 208 ms in Total pressure. Turn on Ray path to see the specular reflection or Snell transmission path. Ray times are geometric estimates. The peak of a band-limited pulse can arrive several milliseconds later. Rays are available for flat layers with the source in A and different speeds.</p>
+<p>Choose Place → Source or Receiver, then click any map. Scattered pressure subtracts the same uniform A reference from both fields. Below the interface this includes a change in transmitted arrival time. The residual always equals prediction minus reference. Auto gain scales each residual frame separately. The indicated gain affects display only.</p>
+<p class="formula">Relative L₂ = ‖prediction − reference‖₂ / ‖reference‖₂</p>
+<p>Scores use every displayed frame after the handoff, sampled every 4 ms. The shaded interval on the trace is the shared input. The trace uses arbitrary pressure units. Export includes total and scattered traces and the frame errors. Press Space to play or pause and the arrow keys to step.</p>
+</dialog>
+<script>
+// Stage 2. Grid arrays include the pressure-release edges. No dependencies.
+function material(kind,depth,x,z,n=192) {
+  if(kind==='flat')return z>=depth;
+  if(kind==='dip')return z>=depth+(x-n/2)*.32;
+  if(kind==='fold')return z>=depth-.105*n*Math.cos(2*Math.PI*(x-n/2)/(.84*n));
+  if(kind==='lens')return ((x-.52*n)/(.25*n))**2+((z-depth)/(.108*n))**2<=1;
+  throw Error('Unknown geometry');
+}
+function medium(cfg,n=192) {
+  const w=n+1, r2=new Float64Array(w*w),mask=new Uint8Array(w*w);
+  for(let z=0;z<=n;z++)for(let x=0;x<=n;x++){
+    const i=z*w+x;
+    mask[i]=+material(cfg.kind,cfg.depth,x,z,n);
+    r2[i]=((mask[i]?cfg.other:cfg.speed)/5000)**2;
+  }
+  return {mask,r2};
+}
+// Evaluate the latent update without constructing a dense eigenbasis.
+// H = -diag(r²) Laplacian, q=sqrt(eigenvalue(H)), X = I - 2H/bound.
+// Chebyshev expansions are in X, on [-1,1].
+function coefficients(weights,bound,degree=18) {
+  const count=64, out=[0,1,2].map(()=>new Float64Array(degree+1));
+  for(let j=0;j<count;j++){
+    const t=Math.PI*(j+.5)/count, q=Math.sqrt(bound)*Math.sin(t/2), a=q*q;
+    let cs,A,B;
+    if(weights===null){ // exact discrete rotation for numerical controls only
+      cs=Math.cos(8*Math.asin(q/2));
+      B=Math.sin(8*Math.asin(q/2))/(q*Math.sqrt(1-a/4));
+      A=cs-.5*a*B;
+    }else{
+      const [h,b,d,w0,w1,w2]=weights;
+      const phi=4*q*(w0+w1*a+w2*a*a);
+      cs=Math.cos(phi);
+      B=Math.sin(phi)*(1+b*a+d*a*a)/q;
+      A=cs-h*a*B;
+    }
+    for(let l=0;l<=degree;l++){
+      const factor=(l?2:1)*Math.cos(l*t)/count;
+      out[0][l]+=factor*A;out[1][l]+=factor*B;out[2][l]+=factor*2*cs;
+    }
+  }
+  return out;
+}
+function forecast(r2,prev,now,weights,n=192,degree=18,correct=false) {
+  const w=n+1,m=w*w,vec=()=>new Float64Array(m);
+  let bound=0;
+  for(let i=0;i<m;i++)bound=Math.max(bound,8*r2[i]);
+  // For stride two, approximate the fine symbol 8(1-sqrt(1-v/4))
+  // for each axis, v the nonnegative coarse 1D Laplacian eigenvalue.
+  const series=[1,1/16,1/128,5/4096];
+  if(correct)bound*=series.reduce((sum,x,j)=>sum+x*4**j,0);
+  if(bound>=4 || !(bound>0))throw Error('CFL limit exceeded');
+  const [A,B,C]=coefficients(weights,bound,degree);
+  const f=r2.map(x=>2*x/bound);
+  let a=vec(),b=vec(),c=vec();
+  let u=vec(),vwork=vec(),sum=vec();
+  function corrected(x){
+    sum.fill(0);
+    for(const d of [1,w]){
+      u.set(x);
+      for(const coef of series){
+        for(let z=1;z<n;z++)for(let i=z*w+1;i<z*w+n;i++){
+          vwork[i]=2*u[i]-u[i-d]-u[i+d];sum[i]+=coef*vwork[i];
+        }
+        const tmp=u;u=vwork;vwork=tmp;
+      }
+    }
+  }
+  // Clenshaw recurrence. The boundary stays zero for each action.
+  function apply(coef,v,out){
+    a.fill(0);b.fill(0);
+    for(let j=degree;j>=0;j--){
+      const k=coef[j],mult=j?2:1;
+      if(correct)corrected(b);
+      for(let z=1;z<n;z++)for(let i=z*w+1;i<z*w+n;i++){
+        const x=correct?b[i]-f[i]*sum[i]:b[i]+f[i]*(b[i-w]+b[i+w]+b[i-1]+b[i+1]-4*b[i]);
+        c[i]=mult*x-a[i]+k*v[i];
+      }
+      const tmp=a;a=b;b=c;c=tmp;
+    }
+    out.set(b);
+  }
+  // First step from two 1 ms snapshots. Subsequent steps use the rotation
+  // identity z(t+4)+z(t-4) = 2 cos(4 theta) z(t), with no further observations.
+  let p0=now.slice(),p1=vec(),p2=vec(),first=true;
+  const diff=now.map((x,i)=>x-prev[i]);
+  apply(A,p0,p1);apply(B,diff,p2);
+  for(let i=0;i<m;i++)p1[i]+=p2[i];
+  return ()=>{
+    if(first){first=false;return p1;}
+    apply(C,p1,p2);
+    for(let i=0;i<m;i++)p2[i]-=p0[i];
+    const tmp=p0;p0=p1;p1=p2;p2=tmp;
+    return p1;
+  };
+}
+// Optional reduced spatial state. Restriction uses grid-aligned samples.
+// Catmull-Rom interpolation uses odd continuation across zero-pressure walls.
+function compressed(r2,old,cur,weights,n,degree,s,correct){
+  if(s===1)return forecast(r2,old,cur,weights,n,degree);
+  if(n%s!==0)throw Error('Stride must divide the interval count');
+  const nc=n/s,w=n+1,m=nc+1;
+  const restrict=p=>Float64Array.from({length:m*m},(_,i)=>p[Math.floor(i/m)*s*w+(i%m)*s]);
+  const coarse=restrict(r2).map(a=>a/(s*s));
+  if(correct){
+    if(s!==2)throw Error('Matched operator requires stride two');
+    // Cell average of squared slowness. Half weight on each outer fine sample.
+    for(let z=1;z<nc;z++)for(let x=1;x<nc;x++){
+      let avg=0;
+      for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)
+        avg+=(j?1:2)*(i?1:2)/r2[(2*z+j)*w+2*x+i];
+      coarse[z*m+x]=4/avg;
+    }
+  }
+  const advance=forecast(coarse,restrict(old),restrict(cur),weights,nc,degree,correct);
+  const indices=[],coefs=[];
+  for(let x=0;x<=n;x++){
+    const j=Math.floor(x/s),u=x/s-j;
+    const a=[-.5*u*(1-u)**2,1-2.5*u*u+1.5*u**3,.5*u+2*u*u-1.5*u**3,-.5*u*u*(1-u)];
+    for(let i=0;i<4;i++){
+      const p=j+i-1;indices.push(p<0?-p:p>nc?2*nc-p:p);
+      coefs.push((p<0||p>nc)?-a[i]:a[i]);
+    }
+  }
+  const temp=new Float64Array(m*w),out=new Float64Array(w*w);
+  return ()=>{
+    const p=advance();
+    for(let z=0;z<m;z++)for(let x=0;x<w;x++){
+      let v=0;for(let k=4*x;k<4*x+4;k++)v+=coefs[k]*p[z*m+indices[k]];
+      temp[z*w+x]=v;
+    }
+    for(let z=0;z<w;z++)for(let x=0;x<w;x++){
+      let v=0;for(let k=4*z;k<4*z+4;k++)v+=coefs[k]*temp[indices[k]*w+x];
+      out[z*w+x]=v;
+    }
+    return out;
+  };
+}
+function simulate(cfg,weights,n=192,end=360,degree=18) {
+  const {speed,freq,sx,sz}=cfg, w=n+1,m=w*w,start=4*Math.ceil(1500/freq/4);
+  const {mask,r2}=medium(cfg,n),host=(speed/5000)**2;
+  const array=()=>new Float64Array(m);
+  let old=array(),cur=array(),next=array(),bo=array(),bc=array(),bn=array();
+  let advance,frames=[],power=0,err=0,hostErr=0,aSum=0,aErr=0,bSum=0,bErr=0;
+  for(let t=-start;t<=end;t++){
+    if(t===start)advance=compressed(r2,old,cur,weights,n,degree,cfg.stride||1,cfg.correct);
+    if(t>=0&&t%4===0){
+      const hat=t>start?advance():cur;
+      let max=0,emax=0,smax=0,energy=0,e=0,he=0;
+      for(let i=0;i<m;i++){
+        const a=cur[i]**2,d=(hat[i]-cur[i])**2,h=(bc[i]-cur[i])**2;
+        energy+=a;e+=d;he+=h;
+        max=Math.max(a,max);emax=Math.max(d,emax);smax=Math.max(h,smax);
+        if(t>start){
+          if(mask[i]){bSum+=a;bErr+=d}else{aSum+=a;aErr+=d}
+        }
+      }
+      if(t>start){power+=energy;err+=e;hostErr+=he}
+      frames.push({t,ref:new Float32Array(cur),hat:new Float32Array(hat),base:new Float32Array(bc),
+        rel:t>start?Math.sqrt(e/energy):null,uniform:t>start?Math.sqrt(he/energy):null,
+        max:Math.sqrt(max),emax:Math.sqrt(emax),smax:Math.sqrt(smax)});
+    }
+    if(t===end)break;
+    for(let z=1;z<n;z++)for(let i=z*w+1;i<z*w+n;i++){
+      next[i]=2*cur[i]-old[i]+r2[i]*(cur[i-1]+cur[i+1]+cur[i-w]+cur[i+w]-4*cur[i]);
+      bn[i]=2*bc[i]-bo[i]+host*(bc[i-1]+bc[i+1]+bc[i-w]+bc[i+w]-4*bc[i]);
+    }
+    if(t<start){
+      const arg=(Math.PI*freq*t*.001)**2, pulse=(1-2*arg)*Math.exp(-arg);
+      next[sz*w+sx]+=pulse;bn[sz*w+sx]+=pulse;
+    }
+    [old,cur,next]=[cur,next,old];[bo,bc,bn]=[bc,bn,bo];
+  }
+  return {frames,start,mask,overall:Math.sqrt(err/power),uniform:Math.sqrt(hostErr/power),
+    regionA:Math.sqrt(aErr/aSum),regionB:Math.sqrt(bErr/bSum)};
+}
+if(typeof module!=='undefined')module.exports={simulate,forecast,medium,coefficients};
+// Ray construction for horizontal layers. The interface lies halfway between rows.
+function ray(cfg,rx,rz){
+  const {speed,other,kind,sx,sz,depth}=cfg, z=depth-.5;
+  if(kind!=='flat'||speed===other||sz>=z)return null;
+  const dx=rx-sx, d1=z-sz, d2=Math.abs(rz-z), reflected=rz<z;
+  const c2=reflected?speed:other;
+  let lo=0,hi=1;
+  for(let step=0;step<48;step++){
+    const t=(lo+hi)/2;
+    if(t/(speed*Math.hypot(t*dx,d1))<(1-t)/(c2*Math.hypot((1-t)*dx,d2)))lo=t;
+    else hi=t;
+  }
+  const t=(lo+hi)/2;
+  return {x:sx+dx*t,z,ms:5000*(Math.hypot(t*dx,d1)/speed+Math.hypot((1-t)*dx,d2)/c2),
+    label:reflected?'Reflection':'Transmission',angle1:Math.atan2(Math.abs(dx*t),d1)*180/Math.PI,
+    angle2:Math.atan2(Math.abs(dx*(1-t)),d2)*180/Math.PI};
+}
+if(typeof module!=='undefined')module.exports.ray=ray;
+
+const weights=[0.4999886790225614, 0.12463398871668728, 0.02540285970529079, 1.000003704777101, 0.041585744920883023, 0.0051463386594312556],priorWeights=[0.4999874191377843, 0.12538149511651678, 0.018989001368788484, 1.000002120396531, 0.04160662643243303, 0.005094068616770547];
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const maps=[$('fd'),$('pred'),$('diff')];
+let result,config,sx=96,sz=74,rx=121,rz=74,playing=false,frame=46,stamp=0,anim,delay,job=0;
+const pct=x=>!Number.isFinite(x)?'—':x<1e-10?(x===0?'0%':'< 10⁻⁸%'):(x*100).toFixed(x<.001?4:x<.01?3:2)+'%';
+const pos=(x,z)=>'x = '+x*5+' m, z = '+z*5+' m';
+const fmt=x=>x.toLocaleString('en-US');
+const fill=slider=>slider.style.setProperty('--pct',100*(slider.value-slider.min)/(slider.max-slider.min)+'%');
+function controls(){
+  $('speedVal').textContent=fmt(+$('speed').value)+' m/s';
+  $('freqVal').textContent=$('freq').value+' Hz';
+  $('otherVal').textContent=fmt(+$('other').value)+' m/s';
+  $('depthVal').textContent=fmt(5*$('depth').value)+' m';
+  $('depthTitle').textContent=$('kind').value==='lens'?'Lens center':'Depth';
+  for(const id of ['speed','freq','other','depth'])fill($(id));
+}
+function params(){
+  return {speed:+$('speed').value,other:+$('other').value,depth:+$('depth').value,
+    freq:+$('freq').value,sx,sz,kind:$('kind').value,model:$('model').value,stride:$('grid').value==='full'?1:2,correct:$('grid').value==='matched'};
+}
+function compute(){
+  controls();pause();clearTimeout(delay);const local=++job;
+  document.body.classList.add('busy');$('notice').textContent='';
+  $('download').disabled=true;
+  // Yield before each run, and coalesce rapid slider movements.
+  delay=setTimeout(()=>{
+    try {
+      const values=params(),run=simulate(values,values.model==="new"?weights:values.model==="old"?priorWeights:null);
+      if(local!==job)return;
+      result=run;config=values;
+      const exact=values.model==='exact';
+      $('predictTitle').textContent=exact?'Analytic control':'JEPA prediction';
+      $('legendPred').textContent=exact?'Analytic':'JEPA';
+      $('compression').textContent=values.stride===1?'193 × 193':'97 × 97';
+      $('material').textContent='B · '+fmt(config.other)+' m/s';
+      $('uniform').textContent=pct(run.uniform);
+      $('sourceLabel').textContent='Source at '+pos(sx,sz);
+      $('window').textContent='Shading marks the shared input through '+result.start+' ms. Click the trace to seek.';
+      $('handoff').textContent='For this shot, the source stops at '+result.start+' ms. The forecast uses only the fields at '+(result.start-1)+' and '+result.start+' ms, plus the full velocity field and forecast horizon. Earlier frames display the same reference in both maps. No later corrections are applied.';
+      $('total').textContent=pct(result.overall);$('cut').textContent=pct(result.regionA);
+      $('dyn').textContent=pct(result.regionB);
+      document.querySelector('.track').style.setProperty('--start','calc(7px + (100% - 14px) * '+result.start/360+')');
+      $('download').disabled=false;
+      show(frame);
+    }catch(e){$('notice').textContent='Simulation error: '+e.message;console.error(e)}
+    finally{document.body.classList.remove('busy')}
+  },90);
+}
+const palette=[[169,250,250],[38,197,236],[24,92,177],[9,21,41],[140,49,63],[251,115,64],[255,229,161]];
+const lut=new Uint8ClampedArray(2049*4);
+for(let i=0;i<=2048;i++){
+  const v=i/1024-1, a=3+3*Math.sign(v)*Math.pow(Math.abs(v),.82);
+  const j=Math.min(5,Math.floor(a));
+  for(let col=0;col<3;col++)lut[4*i+col]=palette[j][col]*(1-a+j)+palette[j+1][col]*(a-j);
+  lut[4*i+3]=255;
+}
+const temp=document.createElement('canvas');
+temp.width=temp.height=193;
+const work=temp.getContext('2d'),im=work.createImageData(193,193);
+function canvas2d(el){
+  const rect=el.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.round(rect.width*dpr),h=Math.round(rect.height*dpr);
+  if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
+  const ctx=el.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  return [ctx,rect.width,rect.height];
+}
+const scatter=()=>$('view').value==='scatter';
+const value=(f,key,i)=>f[key][i]-(scatter()?f.base[i]:0);
+function paint(el,f,type){
+  const [g,w,h]=canvas2d(el),data=im.data;
+  const sc=scatter(),peak=sc?Math.max(f.smax,f.max*.02):f.max;
+  const gain=$('gain').value==='auto'?(f.emax>1e-10*f.max?peak/f.emax:1):+$('gain').value;
+  if(type===2)$('gainText').textContent=f.t<=result.start?'Input window':
+    'Residual ×'+(gain>=100?fmt(Math.round(gain)):gain.toPrecision(3))+'  ·  peak |Δp| '+f.emax.toExponential(2);
+  const scale=1024*(type===2?gain:1)/(peak||1);
+  for(let i=0;i<193*193;i++) {
+    const at=4*i, val=type===2?f.hat[i]-f.ref[i]:(type===0?f.ref[i]:f.hat[i])-(sc?f.base[i]:0);
+    const a=4*Math.max(0,Math.min(2048,Math.round(1024+scale*val)));
+    data[at]=lut[a];data[at+1]=lut[a+1];data[at+2]=lut[a+2];data[at+3]=255;
+    if(result.mask[i]){
+      const tint=Math.max(0,1-Math.abs(val*scale)/740);
+      data[at]+=11*tint;data[at+1]+=30*tint;data[at+2]+=32*tint;
+    }
+  }
+  work.putImageData(im,0,0);
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.drawImage(temp,.5,.5,192,192,0,0,w,h);
+  g.strokeStyle='rgba(172,201,236,.14)';g.lineWidth=1;g.beginPath();
+  for(let j=1;j<4;j++){
+    const x=j*w/4,y=j*h/4;
+    g.moveTo(x,0);g.lineTo(x,h);g.moveTo(0,y);g.lineTo(w,y);
+  }
+  g.stroke();
+  g.lineWidth=1.2;g.strokeStyle='rgba(152,226,221,.78)';g.setLineDash([5,4]);g.beginPath();
+  const depth=config.depth;
+  if(config.kind==='lens')g.ellipse(.52*w,depth*h/192,.25*w,.108*h,0,0,Math.PI*2);
+  else for(let x=0;x<=192;x++){
+    const z=config.kind==='flat'?depth-.5:config.kind==='dip'?depth+.32*(x-96):depth-.105*192*Math.cos(2*Math.PI*(x-96)/(.84*192));
+    g.lineTo(w*x/192,h*z/192);
+  }
+  g.stroke();g.setLineDash([]);
+  const rayPath=ray(config,rx,rz);
+  if($('rays').checked&&rayPath&&type!==2){
+    g.strokeStyle='#ffce65';g.lineWidth=1.6;g.beginPath();g.moveTo(w*config.sx/192,h*config.sz/192);
+    g.lineTo(w*rayPath.x/192,h*rayPath.z/192);g.lineTo(w*rx/192,h*rz/192);g.stroke();
+  }
+  const a=config.sx*w/192,b=config.sz*h/192, radius=w<230?5:7;
+  g.beginPath();
+  for(let i=0;i<8;i++){g.moveTo(a,b);g.lineTo(a+radius*Math.cos(i*Math.PI/4),b+radius*Math.sin(i*Math.PI/4))}
+  g.lineCap='round';g.lineWidth=3.5;g.strokeStyle='#07162d';g.stroke();g.lineWidth=1.7;g.strokeStyle='white';g.stroke();
+  const x=rx*w/192,y=rz*h/192;
+  g.fillStyle='#ffc74e';g.strokeStyle='#151f33';g.lineWidth=1.3;
+  g.beginPath();g.moveTo(x-radius,y-radius*.6);g.lineTo(x+radius,y-radius*.6);g.lineTo(x,y+radius);g.closePath();g.fill();g.stroke();
+}
+const ix=()=>193*rz+rx;
+function drawTrace() {
+  const [g,w,h]=canvas2d($('trace')),i=ix(),fs=result.frames;
+  const left=46,right=w-13,top=12,bottom=h-26,span=bottom-top,mid=(top+bottom)/2;
+  const peak=Math.max(1e-12,...fs.flatMap(f=>[Math.abs(value(f,'ref',i)),Math.abs(value(f,'hat',i))]));
+  const x=ms=>left+(right-left)*ms/360, y=v=>mid-v/peak*span*.47;
+  const line=(a,b,c,d,color,width=1)=>{g.lineWidth=width;g.beginPath();g.strokeStyle=color;g.moveTo(a,b);g.lineTo(c,d);g.stroke()};
+  g.clearRect(0,0,w,h);
+  g.fillStyle='#eef2f6';g.fillRect(left,top,x(result.start)-left,span);
+  g.font='11px -apple-system,Arial';g.textAlign='right';g.fillStyle='#627486';
+  for(let j=-1;j<=1;j++){
+    const Y=mid+j*span*.47;
+    line(left,Y,right,Y,j?'#e2e8ee':'#cbd6df');
+    const v=-j*peak;
+    g.fillText(j?(peak<.001?v.toExponential(0):v.toFixed(peak<.1?3:2)):'0',left-7,Y+4);
+  }
+  for(let ms=0;ms<=360;ms+=(w<430?120:60)){
+    line(x(ms),top,x(ms),bottom,'#e1e7ee');
+    g.textAlign=ms===360?'right':'center';
+    g.fillText(ms===360?'360 ms':String(ms),x(ms),h-6);
+  }
+  line(x(result.start),top,x(result.start),bottom,'#aabbcc');
+  const now=fs[frame],rp=ray(config,rx,rz);
+  $('rays').disabled=!rp;
+  $('path').textContent=rp?rp.label+' ray ≈ '+rp.ms.toFixed(1)+' ms · '+rp.angle1.toFixed(1)+'° → '+rp.angle2.toFixed(1)+'°':'Ray estimates require a flat contrast with source in A.';
+  if(rp&&rp.ms<=360&&$('rays').checked){g.setLineDash([4,3]);line(x(rp.ms),top,x(rp.ms),bottom,'#c17a03',1.6);g.setLineDash([])}
+  $('explanation').textContent=(scatter()?'Uniform A response subtracted. ':'')+'Click a map to move the '+$('place').value+'. Dashed line marks the interface.';
+
+  for(const [key,color,dash] of [['ref','#2464ce',[]],['hat','#9046c6',[6,5]]]){
+    g.setLineDash(dash);g.strokeStyle=color;g.lineWidth=key==='ref'?2.7:2;g.beginPath();
+    for(const f of fs)g.lineTo(x(f.t),y(value(f,key,i)));
+    g.stroke();g.setLineDash([]);
+  }
+  line(x(now.t),top-4,x(now.t),bottom,'#087969',1.5);
+  g.beginPath();g.arc(x(now.t),y(value(now,'ref',i)),4,0,2*Math.PI);g.fillStyle='#087969';g.fill();g.strokeStyle='white';g.stroke();
+  $('receiver').textContent=pos(rx,rz)+'  ·  '+Math.round(Math.hypot(rx-config.sx,rz-config.sz)*5)+' m offset  ·  '+fs[frame].t+' ms: '+value(now,'ref',i).toPrecision(3)+' / '+value(now,'hat',i).toPrecision(3)+' a.u.';
+}
+function show(index) {
+  if(!result)return;
+  frame=Math.max(0,Math.min(90,index));const f=result.frames[frame];
+  $('time').value=frame;fill($('time'));$('clock').textContent=f.t+' ms';
+  $('time').setAttribute('aria-valuetext',f.t+' milliseconds');
+  $('stage').textContent=f.t<=result.start?'Shared input':'Forecast +'+(f.t-result.start)+' ms';
+  $('stage').dataset.warm=String(f.t<=result.start);
+  $('current').textContent='Frame at '+f.t+' ms';$('frameError').textContent=f.rel==null?'Input':pct(f.rel);
+  maps.forEach((el,j)=>paint(el,f,j));drawTrace();
+}
+function pause(){
+  playing=false;cancelAnimationFrame(anim);$('play').setAttribute('aria-label','Play');
+  $('play').innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/></svg>';
+}
+function toggle(){
+  if(playing){pause();return}
+  if(!result)return;
+  if(frame===90)show(0);
+  playing=true;stamp=performance.now();
+  $('play').setAttribute('aria-label','Pause');
+  $('play').innerHTML='<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+  function tick(now) {
+    if(!playing)return;
+    const dt=80/+$('rate').value;
+    if(now-stamp>=dt){
+      const jump=Math.max(1,Math.floor((now-stamp)/dt));stamp+=jump*dt;show(frame+jump);
+      if(frame===90){pause();return}
+    }
+    anim=requestAnimationFrame(tick);
+  }
+  anim=requestAnimationFrame(tick);
+}
+function seek(index){pause();show(index)}
+$('play').onclick=toggle;
+$('replay').onclick=()=>{seek(0);toggle()};
+$('time').oninput=e=>seek(+e.target.value);$('next').onclick=()=>seek(frame+1);$('back').onclick=()=>seek(frame-1);
+$('gain').onchange=$('place').onchange=$('view').onchange=$('rays').onchange=()=>show(frame);
+for(const id of ['speed','other','freq','depth'])$(id).oninput=compute;
+$('kind').onchange=$('grid').onchange=$('model').onchange=compute;
+$('upper').onclick=()=>{rx=121;rz=74;show(frame)};
+$('lower').onclick=()=>{rx=146;rz=148;show(frame)};
+$('reset').onclick=()=>{
+  const defaults={speed:1800,other:2800,depth:112,freq:22,kind:'flat',gain:'auto',rate:1,place:'receiver',view:'full',model:'new',grid:'full'};
+  for(const [id,v] of Object.entries(defaults))$(id).value=v;
+  $('rays').checked=false;sx=96;sz=74;rx=121;rz=74;frame=46;compute();
+};
+$('method').onclick=$('info').onclick=()=>{pause();$('about').showModal()};
+$('close').onclick=()=>$('about').close();
+for(const el of maps)el.onclick=e=>{
+  const rect=el.getBoundingClientRect(),grid=v=>Math.max(1,Math.min(191,Math.round(192*v)));
+  const x=grid((e.clientX-rect.left)/rect.width),z=grid((e.clientY-rect.top)/rect.height);
+  if($('place').value==='source'){sx=x;sz=z;compute()}else{rx=x;rz=z;show(frame)}
+};
+$('trace').onclick=e=>{
+  const r=$('trace').getBoundingClientRect();
+  seek(Math.round((e.clientX-r.left-46)/(r.width-59)*90));
+};
+document.addEventListener('keydown',e=>{
+  if($('about').open||['INPUT','SELECT','BUTTON'].includes(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(frame+(e.key==='ArrowLeft'?-1:1))}
+});
+window.addEventListener('resize',()=>show(frame));
+$('download').onclick=()=>{
+  if(!result)return;
+  const {speed,other,freq,sx,sz,kind,depth,model}=config,i=ix();
+  let csv='time_ms,stage,reference_au,prediction_au,residual_au,uniform_au,scatter_ref_au,scatter_pred_au,frame_relative_l2,uniform_frame_l2,speed_A_m_s,speed_B_m_s,peak_Hz,source_x_m,source_z_m,receiver_x_m,receiver_z_m,kind,depth_parameter_m,model,forecast_dx_m,corrected,handoff_ms,forecast_relative_l2,uniform_relative_l2\r\n';
+  for(const f of result.frames){
+    const a=f.ref[i],b=f.hat[i],h=f.base[i];
+    csv+=[f.t,f.rel==null?'input':'forecast',a,b,b-a,h,a-h,b-h,f.rel,f.uniform,speed,other,freq,sx*5,sz*5,rx*5,rz*5,kind,depth*5,model,config.stride*5,+config.correct,result.start,result.overall,result.uniform].join(',')+'\r\n';
+  }
+  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  link.download='stage2-'+kind+'-'+model+'-'+$('grid').value+'-'+speed+'-'+other+'-'+freq+'Hz.csv';document.body.append(link);link.click();
+  link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),1500);
+};
+compute();
+
+</script>
+</body></html>

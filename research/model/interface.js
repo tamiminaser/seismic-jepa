@@ -1,19 +1,22 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const maps=[$('fd'),$('pred'),$('diff')];
-let result,config,rx=144,rz=96,playing=false,frame=40,stamp=0,anim,delay,job=0;
-const pct=x=>x==null?'—':(x*100).toFixed(x<.001?4:x<.01?3:2)+'%';
+let result,config,sx=96,sz=74,rx=121,rz=74,playing=false,frame=46,stamp=0,anim,delay,job=0;
+const pct=x=>!Number.isFinite(x)?'—':x<1e-10?(x===0?'0%':'< 10⁻⁸%'):(x*100).toFixed(x<.001?4:x<.01?3:2)+'%';
 const pos=(x,z)=>'x = '+x*5+' m, z = '+z*5+' m';
 const fmt=x=>x.toLocaleString('en-US');
 const fill=slider=>slider.style.setProperty('--pct',100*(slider.value-slider.min)/(slider.max-slider.min)+'%');
 function controls(){
   $('speedVal').textContent=fmt(+$('speed').value)+' m/s';
   $('freqVal').textContent=$('freq').value+' Hz';
-  fill($('speed'));fill($('freq'));
+  $('otherVal').textContent=fmt(+$('other').value)+' m/s';
+  $('depthVal').textContent=fmt(5*$('depth').value)+' m';
+  $('depthTitle').textContent=$('kind').value==='lens'?'Lens center':'Depth';
+  for(const id of ['speed','freq','other','depth'])fill($(id));
 }
 function params(){
-  const [sx,sz]=$('source').value.split(',').map(Number);
-  return {speed:+$('speed').value,freq:+$('freq').value,sx,sz,k:+$('modes').value};
+  return {speed:+$('speed').value,other:+$('other').value,depth:+$('depth').value,
+    freq:+$('freq').value,sx,sz,kind:$('kind').value,model:$('model').value,stride:$('grid').value==='full'?1:2,correct:$('grid').value==='matched'};
 }
 function compute(){
   controls();pause();clearTimeout(delay);const local=++job;
@@ -22,16 +25,20 @@ function compute(){
   // Yield before each run, and coalesce rapid slider movements.
   delay=setTimeout(()=>{
     try {
-      const values=params(),run=simulate(values,weights);
+      const values=params(),run=simulate(values,values.model==="new"?weights:values.model==="old"?priorWeights:null);
       if(local!==job)return;
       result=run;config=values;
-      const {sx,sz,k}=config;
-      $('compression').textContent=(191*191/k/k).toFixed(1)+'× compression';
+      const exact=values.model==='exact';
+      $('predictTitle').textContent=exact?'Analytic control':'JEPA prediction';
+      $('legendPred').textContent=exact?'Analytic':'JEPA';
+      $('compression').textContent=values.stride===1?'193 × 193':'97 × 97';
+      $('material').textContent='B · '+fmt(config.other)+' m/s';
+      $('uniform').textContent=pct(run.uniform);
       $('sourceLabel').textContent='Source at '+pos(sx,sz);
       $('window').textContent='Shading marks the shared input through '+result.start+' ms. Click the trace to seek.';
-      $('handoff').textContent='For this shot, the source stops at '+result.start+' ms. The forecast uses only the fields at '+(result.start-1)+' and '+result.start+' ms, plus wave speed and forecast horizon. Earlier frames display the same reference in both maps. No later corrections are applied.';
-      $('total').textContent=pct(result.overall);$('cut').textContent=pct(result.cutoff);
-      $('dyn').textContent=pct(result.dynamics);
+      $('handoff').textContent='For this shot, the source stops at '+result.start+' ms. The forecast uses only the fields at '+(result.start-1)+' and '+result.start+' ms, plus the full velocity field and forecast horizon. Earlier frames display the same reference in both maps. No later corrections are applied.';
+      $('total').textContent=pct(result.overall);$('cut').textContent=pct(result.regionA);
+      $('dyn').textContent=pct(result.regionB);
       document.querySelector('.track').style.setProperty('--start','calc(7px + (100% - 14px) * '+result.start/360+')');
       $('download').disabled=false;
       show(frame);
@@ -57,15 +64,23 @@ function canvas2d(el){
   const ctx=el.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
   return [ctx,rect.width,rect.height];
 }
+const scatter=()=>$('view').value==='scatter';
+const value=(f,key,i)=>f[key][i]-(scatter()?f.base[i]:0);
 function paint(el,f,type){
   const [g,w,h]=canvas2d(el),data=im.data;
-  const scale=1024*(type===2?+$('gain').value:1)/(f.max||1);
-  for(let y=0;y<193;y++)for(let x=0;x<193;x++) {
-    const i=(y-1)*191+x-1, at=4*(y*193+x);
-    const val=(y===0||x===0||x===192||y===192)?0:
-        type===0?f.ref[i]:type===1?f.hat[i]:f.hat[i]-f.ref[i];
+  const sc=scatter(),peak=sc?Math.max(f.smax,f.max*.02):f.max;
+  const gain=$('gain').value==='auto'?(f.emax>1e-10*f.max?peak/f.emax:1):+$('gain').value;
+  if(type===2)$('gainText').textContent=f.t<=result.start?'Input window':
+    'Residual ×'+(gain>=100?fmt(Math.round(gain)):gain.toPrecision(3))+'  ·  peak |Δp| '+f.emax.toExponential(2);
+  const scale=1024*(type===2?gain:1)/(peak||1);
+  for(let i=0;i<193*193;i++) {
+    const at=4*i, val=type===2?f.hat[i]-f.ref[i]:(type===0?f.ref[i]:f.hat[i])-(sc?f.base[i]:0);
     const a=4*Math.max(0,Math.min(2048,Math.round(1024+scale*val)));
     data[at]=lut[a];data[at+1]=lut[a+1];data[at+2]=lut[a+2];data[at+3]=255;
+    if(result.mask[i]){
+      const tint=Math.max(0,1-Math.abs(val*scale)/740);
+      data[at]+=11*tint;data[at+1]+=30*tint;data[at+2]+=32*tint;
+    }
   }
   work.putImageData(im,0,0);
   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
@@ -76,6 +91,19 @@ function paint(el,f,type){
     g.moveTo(x,0);g.lineTo(x,h);g.moveTo(0,y);g.lineTo(w,y);
   }
   g.stroke();
+  g.lineWidth=1.2;g.strokeStyle='rgba(152,226,221,.78)';g.setLineDash([5,4]);g.beginPath();
+  const depth=config.depth;
+  if(config.kind==='lens')g.ellipse(.52*w,depth*h/192,.25*w,.108*h,0,0,Math.PI*2);
+  else for(let x=0;x<=192;x++){
+    const z=config.kind==='flat'?depth-.5:config.kind==='dip'?depth+.32*(x-96):depth-.105*192*Math.cos(2*Math.PI*(x-96)/(.84*192));
+    g.lineTo(w*x/192,h*z/192);
+  }
+  g.stroke();g.setLineDash([]);
+  const rayPath=ray(config,rx,rz);
+  if($('rays').checked&&rayPath&&type!==2){
+    g.strokeStyle='#ffce65';g.lineWidth=1.6;g.beginPath();g.moveTo(w*config.sx/192,h*config.sz/192);
+    g.lineTo(w*rayPath.x/192,h*rayPath.z/192);g.lineTo(w*rx/192,h*rz/192);g.stroke();
+  }
   const a=config.sx*w/192,b=config.sz*h/192, radius=w<230?5:7;
   g.beginPath();
   for(let i=0;i<8;i++){g.moveTo(a,b);g.lineTo(a+radius*Math.cos(i*Math.PI/4),b+radius*Math.sin(i*Math.PI/4))}
@@ -84,11 +112,11 @@ function paint(el,f,type){
   g.fillStyle='#ffc74e';g.strokeStyle='#151f33';g.lineWidth=1.3;
   g.beginPath();g.moveTo(x-radius,y-radius*.6);g.lineTo(x+radius,y-radius*.6);g.lineTo(x,y+radius);g.closePath();g.fill();g.stroke();
 }
-const ix=()=>191*(rz-1)+rx-1;
+const ix=()=>193*rz+rx;
 function drawTrace() {
   const [g,w,h]=canvas2d($('trace')),i=ix(),fs=result.frames;
   const left=46,right=w-13,top=12,bottom=h-26,span=bottom-top,mid=(top+bottom)/2;
-  const peak=Math.max(1e-12,...fs.flatMap(f=>[Math.abs(f.ref[i]),Math.abs(f.hat[i])]));
+  const peak=Math.max(1e-12,...fs.flatMap(f=>[Math.abs(value(f,'ref',i)),Math.abs(value(f,'hat',i))]));
   const x=ms=>left+(right-left)*ms/360, y=v=>mid-v/peak*span*.47;
   const line=(a,b,c,d,color,width=1)=>{g.lineWidth=width;g.beginPath();g.strokeStyle=color;g.moveTo(a,b);g.lineTo(c,d);g.stroke()};
   g.clearRect(0,0,w,h);
@@ -106,15 +134,20 @@ function drawTrace() {
     g.fillText(ms===360?'360 ms':String(ms),x(ms),h-6);
   }
   line(x(result.start),top,x(result.start),bottom,'#aabbcc');
-  const now=fs[frame];
+  const now=fs[frame],rp=ray(config,rx,rz);
+  $('rays').disabled=!rp;
+  $('path').textContent=rp?rp.label+' ray ≈ '+rp.ms.toFixed(1)+' ms · '+rp.angle1.toFixed(1)+'° → '+rp.angle2.toFixed(1)+'°':'Ray estimates require a flat contrast with source in A.';
+  if(rp&&rp.ms<=360&&$('rays').checked){g.setLineDash([4,3]);line(x(rp.ms),top,x(rp.ms),bottom,'#c17a03',1.6);g.setLineDash([])}
+  $('explanation').textContent=(scatter()?'Uniform A response subtracted. ':'')+'Click a map to move the '+$('place').value+'. Dashed line marks the interface.';
+
   for(const [key,color,dash] of [['ref','#2464ce',[]],['hat','#9046c6',[6,5]]]){
     g.setLineDash(dash);g.strokeStyle=color;g.lineWidth=key==='ref'?2.7:2;g.beginPath();
-    for(const f of fs)g.lineTo(x(f.t),y(f[key][i]));
+    for(const f of fs)g.lineTo(x(f.t),y(value(f,key,i)));
     g.stroke();g.setLineDash([]);
   }
   line(x(now.t),top-4,x(now.t),bottom,'#087969',1.5);
-  g.beginPath();g.arc(x(now.t),y(now.ref[i]),4,0,2*Math.PI);g.fillStyle='#087969';g.fill();g.strokeStyle='white';g.stroke();
-  $('receiver').textContent=pos(rx,rz)+'  ·  '+Math.round(Math.hypot(rx-config.sx,rz-config.sz)*5)+' m offset  ·  '+fs[frame].t+' ms: '+fs[frame].ref[i].toPrecision(3)+' / '+fs[frame].hat[i].toPrecision(3)+' a.u.';
+  g.beginPath();g.arc(x(now.t),y(value(now,'ref',i)),4,0,2*Math.PI);g.fillStyle='#087969';g.fill();g.strokeStyle='white';g.stroke();
+  $('receiver').textContent=pos(rx,rz)+'  ·  '+Math.round(Math.hypot(rx-config.sx,rz-config.sz)*5)+' m offset  ·  '+fs[frame].t+' ms: '+value(now,'ref',i).toPrecision(3)+' / '+value(now,'hat',i).toPrecision(3)+' a.u.';
 }
 function show(index) {
   if(!result)return;
@@ -152,17 +185,22 @@ function seek(index){pause();show(index)}
 $('play').onclick=toggle;
 $('replay').onclick=()=>{seek(0);toggle()};
 $('time').oninput=e=>seek(+e.target.value);$('next').onclick=()=>seek(frame+1);$('back').onclick=()=>seek(frame-1);
-$('gain').onchange=()=>show(frame);
-$('speed').oninput=$('freq').oninput=$('source').onchange=$('modes').onchange=compute;
+$('gain').onchange=$('place').onchange=$('view').onchange=$('rays').onchange=()=>show(frame);
+for(const id of ['speed','other','freq','depth'])$(id).oninput=compute;
+$('kind').onchange=$('grid').onchange=$('model').onchange=compute;
+$('upper').onclick=()=>{rx=121;rz=74;show(frame)};
+$('lower').onclick=()=>{rx=146;rz=148;show(frame)};
 $('reset').onclick=()=>{
-  $('speed').value=2000;$('freq').value=24;$('source').selectedIndex=0;$('modes').selectedIndex=0;
-  $('gain').value=20;$('rate').value=1;rx=144;rz=96;frame=40;compute();
+  const defaults={speed:1800,other:2800,depth:112,freq:22,kind:'flat',gain:'auto',rate:1,place:'receiver',view:'full',model:'new',grid:'full'};
+  for(const [id,v] of Object.entries(defaults))$(id).value=v;
+  $('rays').checked=false;sx=96;sz=74;rx=121;rz=74;frame=46;compute();
 };
 $('method').onclick=$('info').onclick=()=>{pause();$('about').showModal()};
 $('close').onclick=()=>$('about').close();
 for(const el of maps)el.onclick=e=>{
   const rect=el.getBoundingClientRect(),grid=v=>Math.max(1,Math.min(191,Math.round(192*v)));
-  rx=grid((e.clientX-rect.left)/rect.width);rz=grid((e.clientY-rect.top)/rect.height);show(frame);
+  const x=grid((e.clientX-rect.left)/rect.width),z=grid((e.clientY-rect.top)/rect.height);
+  if($('place').value==='source'){sx=x;sz=z;compute()}else{rx=x;rz=z;show(frame)}
 };
 $('trace').onclick=e=>{
   const r=$('trace').getBoundingClientRect();
@@ -176,14 +214,14 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('resize',()=>show(frame));
 $('download').onclick=()=>{
   if(!result)return;
-  const {speed,freq,sx,sz,k}=config,i=ix();
-  let csv='time_ms,stage,reference_au,prediction_au,residual_au,frame_relative_l2,frame_compression_relative_l2,frame_latent_relative_l2,speed_m_s,peak_Hz,source_x_m,source_z_m,receiver_x_m,receiver_z_m,modes_per_axis,handoff_ms,forecast_relative_l2\r\n';
+  const {speed,other,freq,sx,sz,kind,depth,model}=config,i=ix();
+  let csv='time_ms,stage,reference_au,prediction_au,residual_au,uniform_au,scatter_ref_au,scatter_pred_au,frame_relative_l2,uniform_frame_l2,speed_A_m_s,speed_B_m_s,peak_Hz,source_x_m,source_z_m,receiver_x_m,receiver_z_m,kind,depth_parameter_m,model,forecast_dx_m,corrected,handoff_ms,forecast_relative_l2,uniform_relative_l2\r\n';
   for(const f of result.frames){
-    const a=f.ref[i],b=f.hat[i],cut=f.rel==null?null:Math.sqrt(Math.max(0,f.rel**2-f.motion**2));
-    csv+=[f.t,f.rel==null?'input':'forecast',a,b,b-a,f.rel,cut,f.motion,speed,freq,sx*5,sz*5,rx*5,rz*5,k,result.start,result.overall].join(',')+'\r\n';
+    const a=f.ref[i],b=f.hat[i],h=f.base[i];
+    csv+=[f.t,f.rel==null?'input':'forecast',a,b,b-a,h,a-h,b-h,f.rel,f.uniform,speed,other,freq,sx*5,sz*5,rx*5,rz*5,kind,depth*5,model,config.stride*5,+config.correct,result.start,result.overall,result.uniform].join(',')+'\r\n';
   }
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  link.download='wavefield-'+speed+'mps-'+freq+'Hz-'+k+'modes.csv';document.body.append(link);link.click();
+  link.download='stage2-'+kind+'-'+model+'-'+$('grid').value+'-'+speed+'-'+other+'-'+freq+'Hz.csv';document.body.append(link);link.click();
   link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),1500);
 };
 compute();
