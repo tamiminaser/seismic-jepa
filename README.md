@@ -1,6 +1,8 @@
 # Seismic JEPA
 
-This research project tests whether a learned correction can improve a reduced model of 3D elastic wave propagation. The current model uses a traction-free surface and absorbing layers along the four sides and base. The offline viewer compares the forecast with a finite-difference reference for each shot.
+**Seismic forward modeling** predicts how waves from a known source travel through the subsurface and what receivers record. This experiment asks how accurately a compressed 3D wavefield can predict reflections from faults, folded layers, and salt bodies.
+
+**How JEPA is applied.** We use the learning objective of a Joint Embedding Predictive Architecture (JEPA). A fixed encoder compresses the current and future wavefields into a shared representation. The model learns a correction to the physics-based propagator by predicting the future representation from the current one.
 
 [Read the paper](Seismic-JEPA.pdf) · [Browse the simulator](research/model/) · [Reproduce the experiments](research/model/README.md) · [View the scores](research/model/guided-scores.csv)
 
