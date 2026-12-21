@@ -1,0 +1,270 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,left=1.02in,right=1.02in,top=.93in,bottom=.92in,headheight=22pt,headsep=18pt,footskip=33pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,booktabs,array,tabularx,graphicx,microtype}
+\usepackage{newtxtext,newtxmath}
+\usepackage[scale=.954]{sourcesans}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{fancyhdr,titlesec,caption,enumitem}
+\definecolor{ink}{HTML}{122E44}
+\definecolor{teal}{HTML}{007665}
+\definecolor{body}{HTML}{182A36}
+\definecolor{slate}{HTML}{435D70}
+\definecolor{mist}{HTML}{EDF6F4}
+\definecolor{ice}{HTML}{EFF4F8}
+\definecolor{rust}{HTML}{AB4A24}
+\definecolor{rulec}{HTML}{BACDD4}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,bookmarksnumbered]{hyperref}
+\hypersetup{pdftitle={Latent propagation for repeated 3-D seismic shots},pdfsubject={A JEPA-inspired study of synthetic anisotropic basins},pdfauthor={},pdfkeywords={elastic waves, JEPA, reduced-order modeling, closure, VTI, POD}}
+\pagestyle{fancy}\fancyhf{}
+\newcommand{\runtitle}{COMPUTATIONAL COST}
+\fancyhead[L]{\sffamily\bfseries\small\color{teal}SEISMIC MODELING\hspace{6pt}\textcolor{rulec}{/}\hspace{6pt}\textcolor{slate}{COMPANION STUDY}}
+\fancyhead[R]{\sffamily\small\color{slate}\runtitle}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulec}\leaders\hrule height .45pt\hfill}}
+\fancyfoot[L]{\small\sffamily\color{slate}Latent propagation for repeated 3-D seismic shots}
+\fancyfoot[R]{\sffamily\bfseries\color{ink}\thepage}
+\newcommand{\turn}[1]{\clearpage\renewcommand{\runtitle}{#1}}
+\titleformat{\section}{\sffamily\bfseries\color{ink}\fontsize{20}{22}\selectfont}{\color{teal}\thesection}{.55em}{}
+\titleformat{\subsection}{\sffamily\bfseries\color{ink}\fontsize{13.4}{15}\selectfont}{\thesubsection}{.55em}{}
+\titlespacing*{\section}{0pt}{0pt}{10pt}
+\titlespacing*{\subsection}{0pt}{10pt}{2pt}
+\captionsetup{hypcap=false,labelfont={sf,bf,color=teal},textfont={sf,small,color=slate},font=small,singlelinecheck=false,justification=raggedright,labelsep=period,skip=5pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5.4pt}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\setlist{leftmargin=19pt,topsep=3pt,itemsep=3pt,parsep=0pt}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\newcommand{\capfig}[1]{\captionof{figure}{#1}}
+\newcommand{\captab}[1]{\captionof{table}{#1}}
+\newcommand{\fig}[1]{\par\noindent\includegraphics[width=\linewidth]{figures/#1.pdf}\par}
+\newcommand{\tbl}{\sffamily\fontsize{10}{12}\selectfont\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{5pt}\arrayrulecolor{rulec}}
+\newcommand{\hd}[1]{\textcolor{ink}{\textbf{#1}}}
+\newcommand{\key}[1]{\par\smallskip\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\sffamily\color{ink}\normalsize #1}}\par\endgroup}
+\newcommand{\note}[1]{{\small\sffamily\color{slate}#1\par}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\R}{\mathbb{R}}\newcommand{\I}{\mathrm{I}}
+\newcommand{\dt}{\Delta t}\newcommand{\dx}{\Delta x}
+\newcommand{\K}{K_m}\newcommand{\F}{F_m}\newcommand{\Q}{\mathcal Q}
+\newcommand{\E}{\mathcal E}\newcommand{\D}{\mathcal D}
+\newcommand{\pp}{\widehat P_\theta}
+\newcommand{\up}{\boldsymbol u}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\,#1}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:\,#1}}
+\linespread{1.075}\selectfont
+
+\input{results/values.tex}
+\makeatletter
+\def\tablerows#1{\@@input #1 }
+\makeatother
+\begin{document}\color{body}
+\pdfbookmark[1]{Summary}{summary}
+{\sffamily\small\bfseries\color{teal}SEISMIC FORWARD MODELING \hfill 21 DECEMBER 2026\par}
+\vspace{6pt}
+{\sffamily\bfseries\fontsize{27}{29}\selectfont\color{ink}Latent propagation for repeated\\3-D seismic shots\par}
+{\sffamily\fontsize{14.5}{17}\selectfont\color{slate}Where computation is saved, and what learning adds\par}
+\vspace{5pt}
+{\sffamily\bfseries\large\color{teal}Abstract\par}
+Can a seismic predictor advance a small state without solving the full elastic equation at every step? We test this for two uses of a simulated survey. In the first, a geophysicist varies the source wavelet at a fixed location in a known Earth model. In the second, the source position or geology can also change.
+
+For the first task we fit a \Rank-dimensional linear recurrence to a single Gaussian calibration shot at each source footprint. The recurrence predicts future embeddings without spatial stencils. Across 12 calibrated configurations, median errors relative to fresh Ricker simulations are \Gather\% on a receiver line and \Field\% on sampled three-component volumes. On the salt case R1, the same outputs take \LatMS\,ms after about \Setup\,s of setup. A fresh direct simulation takes \FD\,s. A conventional convolution using the same rank takes \PodMS\,ms and gives smaller errors.
+
+For the second task we fit three parameters of a reduced elastic stencil on two training shots. Its median receiver and volume errors are \FastLine\% and \FastVol\%. It takes \Coarse\,s on R1 without a calibration at the new source. The two results quantify different savings. The experiments establish no unique computational advantage of a joint-embedding objective.
+
+\fig{salt}
+\begingroup\capfig{R1 at 0.60\,s after the source peak. Vertical displacement at $Y=1.856$\,km. Horizontal position and depth are in km. Positive motion is red. The first two panels share a scale. The signed residual is prediction minus reference, with its gain shown above.}\endgroup
+
+\key{\textbf{Scope.} This is a synthetic, linear elastic experiment. We use the same finite-difference geometry and elastic properties as the preceding study. All error percentages measure agreement with that discrete solver.}
+
+\turn{THE EXPERIMENT}
+\section{Two ways to reuse a wavefield}
+\subsection{What a change of wavelet permits}
+Consider a source with a fixed spatial force distribution and a time history $s(t)$. The material model $m$ includes density and the elastic stiffness tensor. With a fixed acquisition operator $L$ and zero initial data, write the recorded displacement as
+\[
+ y(t)=L\up(t)=(g_m*s)(t),
+\]
+where $g_m$ is the impulse response for that spatial force. Linear time-invariant propagation makes this reuse possible. Green's-function databases exploit related structure \cite{insta}. A response calibrated for one subsurface and source site generally changes when either one changes.
+
+Our earlier hybrid compressed a simulation at 0.8\,s, then used 16 full-grid updates for every 40\,ms forecast. A compact restart saved stored values but still required spatial derivatives at every step. Here we ask if a predictor can evolve without those derivatives, and what price we pay for that ability.
+
+\subsection{A common measurement grid}
+The synthetic solid sector spans $3.072\times3.072\times2.560$\,km. It includes folded and faulted beds, channels and an optional salt body. The ten assigned materials include vertical transverse isotropy (VTI) and isotropic salt. A staggered displacement solver uses 32\,m spacing, 2.5\,ms time steps, a free top and approximate one-way lateral and basal terminations. The earlier manuscript gives its equations, mesh study and limitations.
+
+All full records start from rest at $-0.80$\,s and finish at 2.00\,s. Time zero denotes the original source peak. We return two products on identical coordinates.
+\begin{itemize}
+\item \textbf{Receiver line.} Vertical displacement every 20\,ms at 96 receivers from $X=0$ to $3{,}040$\,m, $Y=1{,}536$\,m and depth 160\,m.
+\item \textbf{Sampled volume.} All three components every 40\,ms on $48\times48\times39$ collocated sites, 64\,m apart. Depths span 64--2,496\,m. Each of 70 frames contains 269,568 values. These outputs cover part of the native staggered grid.
+\end{itemize}
+
+\subsection{Which examples are independent?}
+N1--N3 and R1--R9 come from six geometries. The R triplets repeat the same three structures under three sources. Each fixed-geometry test uses a fresh Ricker target after calibrating on \emph{that same} geometry, position and force type. Only the time signature changes. In the separate reduced-grid experiment, T1 and T2 train a single parameter vector for all subsequent shots.
+
+\key{\textbf{Interpretation.} Changing the source signature tests reuse. Changing the source position tests transfer. The two tasks have different inputs and different setup costs.}
+
+\turn{THE DRIVEN PREDICTOR}
+\section{From a pulse to a latent state}
+\subsection{Identifying a response without a discrete spike}
+We run one direct calibration with $p(t)=\exp[-t^2/(2\sigma_p^2)]$, $\sigma_p=0.080$\,s. Its 165 samples $h_j$ cover $-0.48$ to $2.80$\,s in increments $\delta=0.020$\,s. Each row of $H_v$ is a sampled displacement volume, and the corresponding row of $H_l$ is the receiver line. Calibration runs from rest at $-0.8$\,s. It contains no Ricker targets.
+
+A unit-peak Ricker pulse at frequency $f_0$ is the negative second derivative of a Gaussian scaled by its variance $\sigma_r^2=1/(2\pi^2f_0^2)$. Gaussian variances add under convolution. For $\sigma_d^2=\sigma_r^2-\sigma_p^2>0$, a delayed Ricker pulse with delay $d$ therefore has the following approximation as a sum of shifted calibration pulses.
+\[
+ \begin{aligned}
+ s(t)&\simeq\sum_{i=0}^{80}w_i p(t-\tau_i),\qquad
+   \tau_i=(i-40)\delta,\quad a_i=(\tau_i-d)/\sigma_d,\\
+ w_i&=\frac{\delta}{\sqrt{2\pi}\sigma_p}
+       \left(\frac{\sigma_r}{\sigma_d}\right)^3(1-a_i^2)\exp(-a_i^2/2).
+ \end{aligned}
+\]
+Finite support and sampling introduce error. The direct Ricker simulation also turns off the source at $+0.8$\,s. Long delays can increase the mismatch. Adding the coefficient sequences for several pulses produces a composite input.
+
+\subsection{Learning predictive coordinates}
+A joint-embedding predictive architecture (JEPA) learns by predicting representations of a target from representations of its context \cite{jepa}. We adopt that objective in a linear realization. The training objects are overlapping windows of the calibration response. They contain information about motion still to arrive at the receivers.
+
+Define the joint time Gram matrix
+\[
+ G=\tfrac12\left(\frac{H_vH_v^\mathsf T}{\norm{H_v}_F^2}
+              +\frac{H_lH_l^\mathsf T}{\norm{H_l}_F^2}\right).
+\]
+For the embedding fit only, taper each response smoothly to zero with a half cosine over its final 0.36\,s. Denote the resulting Gram matrix by $\widetilde G$. Form $K_{ij}=\sum_{\ell=0}^{40}\widetilde G_{i+\ell,j+\ell}$ with zeros beyond the record. This is the Gram matrix of 41-frame future windows. Let $V$ contain its leading $r$ orthonormal eigenvectors. The coordinates $z_j=V^\mathsf T e_j$ are the corresponding sample scores after dividing by their singular values.
+
+The eigenvectors come from the calibration record. We never inspect future Ricker fields at inference. The state is specific to a response history and cannot initialize an arbitrary incident wavefield from a single snapshot.
+
+\turn{LATENT DYNAMICS}
+\section{Learning the transition}
+Predict the next embedding using a common matrix $A$, assigning a zero target after the last calibration sample. The least-squares problem and its solution are
+\[
+ \min_A\;\sum_{j=0}^{164}\norm{Az_j-z_{j+1}}_2^2,\quad z_{165}=0,
+ \qquad A=\sum_{j=0}^{163}z_{j+1}z_j^\mathsf T=V^\mathsf T S V.
+\]
+Here $S e_j=e_{j+1}$ until the final column, which is zero. The identity follows from $\sum_j z_j z_j^\mathsf T=I$. Since the shift is nonexpansive, $\norm{A}_2\leq1$. Thus the unforced recurrence cannot increase the Euclidean state norm in exact arithmetic. This bound alone says little about waveform accuracy.
+
+\subsection{Inference with no spatial solver}
+Write $b=z_0$ and $C=H^\mathsf T V$ for either untapered output record $H$. Starting with $x_{-1}=0$, use
+\[
+ \boxed{x_n=A x_{n-1}+b w_n,\qquad \widehat y_n=C x_n.}
+\]
+Set $w_n=0$ beyond the 81 driving coefficients. At full rank this shift implements discrete convolution exactly. At reduced rank, the influence of older pulse coefficients is summarized by $x_n$. Decoding once, repeatedly or only at receivers has no effect on the next state.
+
+Output index $n$ corresponds to time $(n-64)\delta$. We report $n=25,\ldots,164$ and retain alternate frames for volumes. The offset combines the pulse start and the drive start. The construction requires a preplanned wavelet with up to 0.48\,s of input lookahead. It cannot predict the response to unknown live forcing.
+
+\subsection{Choosing the rank}
+We developed the 0.8\,s window and taper using V1, then required both errors below 0.1\% on V1--V3. The smallest tested rank meeting this target was \Rank. The checks use the same calibration protocol at every rank.
+
+{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrr@{}}
+\toprule \hd{Rank}&\hd{Worst receiver error (\%)}&\hd{Worst volume error (\%)}\\\midrule
+\tablerows{results/dimension.tex}
+\bottomrule\end{tabular*}}
+\begingroup\captab{Worst relative errors among the three development cases. Selection used no N or R targets.}\endgroup
+
+With zero lookahead the initial embedding nearly vanishes because the first calibration frame precedes the pulse. Errors approach 100\% for this initialization. This illustrates an observability problem. A snapshot-based model given a different initialization could behave differently.
+
+\turn{ACCURACY}
+\begingroup\setlength{\parskip}{3.2pt}
+\section{What does the recurrence recover?}
+We report $100\norm{\widehat y-y}_2/\norm{y}_2$ over the full record for each shot, with the direct solution $y$ as reference. Each shot has equal weight in the median. Two controls reuse the same calibration.
+\begin{itemize}
+\item \textbf{Pulse convolution} sums the shifted pulse responses with the source weights.
+\item \textbf{Proper orthogonal decomposition (POD)} first projects the response onto the leading \Rank{} eigenvectors of $G$, then convolves. This matches the recurrence's weighting and decoder size.
+\end{itemize}
+
+{\tbl\renewcommand{\arraystretch}{1.04}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule&\multicolumn{2}{c}{\hd{Recurrence}}&\multicolumn{2}{c}{\hd{POD convolution}}&\multicolumn{2}{c}{\hd{Pulse convolution}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\hd{Case}&Line&Volume&Line&Volume&Line&Volume\\\midrule
+\tablerows{results/fixed_scores.tex}
+\bottomrule\end{tabular*}}
+\begingroup\captab{Errors in percent against independent runs with 1.6 or 1.8\,Hz Ricker pulses. Each row has its own calibration.}\endgroup
+
+The recurrence gives median errors of \LateLine\% and \LateField\% on the late receiver and volume windows $(0.80,2.00]$\,s. The original hybrid starts this interval from an exact state.
+
+\subsection{A source signature outside the calibration}
+A separate R1 test combines a 1.7\,Hz pulse delayed 37\,ms with a 1.8\,Hz pulse of amplitude $-0.55$ delayed 217\,ms. Relative to a fresh simulation, errors are \DLine\% on the line and \DField\% on the volume.
+
+\par\noindent\makebox[\linewidth]{\includegraphics[width=.92\linewidth]{figures/doublet.pdf}}\par
+\begingroup\capfig{One receiver in the two-pulse test. The residual uses the displayed gain.}\endgroup
+
+\endgroup
+\turn{COMPUTATIONAL COST}
+\section{When does the calculation pay off?}
+For R1 we time the same 2.8\,s source-to-record calculation, returning 140 receiver samples per trace and 70 three-component volumes in memory. We exclude scoring, plots and result serialization. These measurements use one Apple Silicon host. They characterize these implementations, with noticeable variability among the native runs.
+
+{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule\hd{Method}&\hd{Median (s)}&\hd{Range (s)}&\hd{Line (\%)}&\hd{Volume (\%)}\\\midrule
+\tablerows{results/native.tex}
+\bottomrule\end{tabular*}}
+\begingroup\captab{Three native runs per method. The direct, fitted and hybrid order rotates. The fixed reduced control runs last. Setup of the materials and working arrays is included. The hybrid uses the exact direct state up to 0.8\,s.}\endgroup
+
+{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule\hd{After calibration}&\hd{Line (ms)}&\hd{Both (ms)}&\hd{Line (\%)}&\hd{Volume (\%)}\\\midrule
+\tablerows{results/reuse.tex}
+\bottomrule\end{tabular*}}
+\begingroup\captab{Warm R1 medians over 15 measurements in NumPy. Each receiver-only measurement averages 50 queries. Both includes the complete sampled volume product. All three use the same wavelet expansion and resident calibration arrays.}\endgroup
+
+\subsection{First query versus repeated use}
+Calibration and fitting for R1 take about \Setup\,s. The estimate includes the pulse integration, recording to scratch files and a median \FitTime\,ms to compute the temporal basis, transition and readouts. The pulse timer starts after material and buffer allocation. Model serialization, loading, validation and development are excluded. The threshold is therefore approximate.
+
+For $n$ requested signatures at the same footprint, compare
+\[
+  T_{\rm latent}(n)\simeq\Setup+0.001(\LatMS)n\ {\rm s},\qquad
+  T_{\rm direct}(n)\simeq\FD n\ {\rm s}.
+\]
+Under the measured medians the recurrence recovers its setup cost at query \Threshold. Moving the source resets this comparison. A fresh direct run costs less for one signature. There is no corresponding evidence that recurrence recovers its cost against POD convolution.
+
+\subsection{Why a small state is insufficient evidence}
+The transition stores $r^2$ coefficients and uses $r$ dynamic values. The volume decoder still contains $269{,}568\,r$ values, about 37\,MiB at this rank in single precision. A dense output costs $O(rn_{\rm out})$. The receiver-only result shows appreciable loop overhead. A shorter output vector changes both the bottleneck and the ranking.
+
+\turn{NEW SOURCE POSITIONS}
+\section{What works when the source moves?}
+We also fit a transferable reduced elastic solver. It reads the current material map and source description, starts from rest and advances a $69\times69\times96$ padded array. Horizontal spacing doubles to 64\,m. Vertical spacing stays at 32\,m. The time step increases to 4\,ms, giving 700 updates. Staggered sampling and the vertical surface closure follow the reference. The high-side lateral termination changes position by 32\,m.
+
+Three fitted parameters modify the horizontal derivative, horizontal material averaging and face shear stiffness. We form one-sided response differences from T1 and T2, then solve a bounded ridge problem against both volumes and receiver lines. The full and late windows have equal weight so late arrivals contribute twice. T1 and T2 require ten reduced simulations including confirmation. No new reference shot is needed for inference.
+
+{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule\hd{Output}&\hd{Fixed (\%)}&\hd{Fitted (\%)}&\hd{Improved}&\hd{Gain (\%)}\\\midrule
+\tablerows{results/transfer.tex}
+\bottomrule\end{tabular*}}
+\begingroup\captab{Medians on 12 cases. Gain is the median relative reduction within matched shots. Late windows use $0.80<t\leq2.00$\,s. All runs start before the source, including the late tests.}\endgroup
+
+On R1 the fitted reduced solver is \Speed{} times as fast as the direct solver by the ratio of medians. The two reduced runtimes overlap. Their common saving comes from the reduced mesh and update count. The fitted coefficients affect accuracy. At the 5\,Hz design edge the slowest S wavelength has only four horizontal intervals, below the reference design target of six. This method requires an independent dispersion assessment before extending the band.
+
+\subsection{Timing and displacement gradients}
+{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule\hd{Predictor}&\hd{Divergence (\%)}&\hd{Curl (\%)}&\hd{Shift (ms)}\\\midrule
+\tablerows{results/gradient.tex}
+\bottomrule\end{tabular*}}
+\begingroup\captab{Median relative errors of centered spatial derivatives at interior common nodes. Shift is the median across shots of median absolute whole-trace lag, from a linearized fit $\widehat y\simeq a y-a\tau\dot y$.}\endgroup
+
+Divergence and curl are sensitive to compressional and rotational structure. In heterogeneous VTI media they cannot identify individual converted phases. Lag is a waveform diagnostic, with 20\,ms receiver sampling. It is not the uncertainty of a submillisecond arrival pick. The latent model's median reference-power-weighted RMS phase difference over 0.5--5\,Hz is \Phase{} degrees. Weak arrivals have little influence on this statistic.
+
+\turn{INTERPRETATION}
+\section{What did the learning contribute?}
+\subsection{Where this fits among reduced models}
+The predictor estimates a future representation from a current one, following the central idea of JEPA \cite{jepa}. Here a single temporal basis supplies both branches. We obtain that basis from a predictive window decomposition, then fit a linear map by least squares. This construction is related to dynamic mode decomposition and subspace identification \cite{tu}. It has no neural encoder or joint end-to-end optimization. It would be misleading to infer a general advantage over classical linear system identification from this experiment.
+
+At a fixed footprint, the response can be stored as a short state transition plus output matrices. This removes all spatial propagation from each new signature. However, the same linear structure permits direct reuse through convolution. The comparison with equal-rank POD convolution is decisive for the present implementation. It gives lower median errors on both outputs and a slightly shorter median R1 time. The recurrent form is useful when an explicit stepwise state is required. We have not established a speed or accuracy advantage for the learned recurrence over that control.
+
+\subsection{Limits on physical interpretation}
+All examples share a procedural onshore generator. The six evaluation structures differ from their closest training structures at only 1.22--8.80\% of material sites. The fixed-footprint models receive an even stronger prior through their own calibration records. No field observations enter the experiment.
+
+The preceding study reported a 2.995\% R1 change when halving the reference mesh and time step, and a 10.084\% change when extending the exterior. Those are late-window differences for the numerical target. Agreement to several decimal places with that target cannot establish the same accuracy for real seismic data.
+
+\key{\textbf{Next decisive test.} Hold out whole source positions on an independent model. Charge for every calibration shot. Compare a position-conditioned predictor with interpolation of the same response library, matching storage, bandwidth and offset. Score identified reflections and converted arrivals separately.}
+
+\subsection{Reproducibility and reading}
+The companion directory contains code, receiver operators for 12 shots, the R1 volume decoder, timing samples, an interactive viewer and an audit. The full workflow is \texttt{bash latent/reproduce.sh}. See \texttt{latent/README.md} for the short prediction commands.
+
+\begingroup
+\small
+\renewcommand{\refname}{}
+\makeatletter
+\renewcommand{\section}{\@ifstar{\@gobble}{\@gobble}}
+\makeatother
+\begin{thebibliography}{3}
+\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}
+\bibitem{insta} M. van Driel, L. Krischer, S. C. Stähler, K. Hosseini and T. Nissen-Meyer (2015). Instaseis: instant global seismograms based on a broadband waveform database. \emph{Solid Earth} 6, 701--717. \doi{10.5194/se-6-701-2015}.
+\bibitem{jepa} M. Assran et al. (2023). Self-supervised learning from images with a joint-embedding predictive architecture. \emph{CVPR}. \arx{2301.08243}.
+\bibitem{tu} J. H. Tu et al. (2014). On dynamic mode decomposition: theory and applications. \emph{Journal of Computational Dynamics} 1, 391--421. \doi{10.3934/jcd.2014.1.391}.
+\end{thebibliography}
+\endgroup
+\end{document}

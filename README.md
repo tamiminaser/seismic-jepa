@@ -4,6 +4,16 @@
 
 Seismic forward modeling turns a source and a model of the subsurface into the motion recorded by receivers. Imaging and inversion revisit these wavefields many times. Compressing them saves storage, but discarded motion can still influence later arrivals.
 
+## Can a latent predictor save computation?
+
+The [companion study](latent/README.md) tests a predictor that advances 36 numbers every 20 ms. It reconstructs receiver traces or 3D volumes only when requested. A new source wavelet at the same site in the same Earth model takes **4.55 ms** to evaluate after **38.98 s** of calibration on the salt example R1. A fresh 3D elastic simulation takes **30.08 s**. Conventional convolution with the same compression rank takes **4.35 ms** and has lower median errors. These results show the value of reusing a response. The experiment found no speed advantage specific to JEPA.
+
+For a new source position or changed geology, a separate reduced-grid solver takes **1.52 s** on R1 without a new calibration. Its median receiver error is **0.726%** across 12 synthetic shots. The coarser mesh saves computation, while fitting the stencil improves accuracy.
+
+[Read the computational study](latent/Latent-Propagation.pdf) · [Download the offline comparison](latent/Latent-Wavefield.html) · [Run either model](latent/README.md#run-a-new-wavelet)
+
+## What survives a compressed restart?
+
 This experiment borrows a learning objective from **Joint Embedding Predictive Architectures (JEPA)**. The same fixed spatial basis encodes a wavefield now and 40 ms later. A 3D elastic solver advances the state. Eight fitted weights estimate the influence of motion lost during compression. After a single restart, the model predicts 30 intervals without seeing another reference frame.
 
 We compare the predicted state and its reconstructed wavefield separately. The main finding is a trade-off. The learned correction improves the reconstructed volume much more consistently than it improves the signal at the receivers.
