@@ -1,63 +1,124 @@
-# 3-D VTI wavefields with a free surface and absorbing boundaries
+# Reproduce the Seismic JEPA experiment
 
-Open Wavefield-Guided.html in a modern desktop browser. It runs offline. The first shot starts automatically and can take tens of seconds. Check the progress near the title. The physical cube spans 640 m along each axis. Positive Z points down.
+[Project overview and viewer walkthrough](../../README.md) · [Paper](../../Seismic-JEPA.pdf) · [Per-shot results](../paired-results.csv)
 
-## Boundary diagnostics
+The repository includes the fitted model, all six sets of forecast scores and the standalone [viewer](Wavefield-Guided.html). Choose the smallest run that answers your question.
 
-1. Open **Inspect boundary tests**. The saved experiments include an explosion and an X-directed force in uniform rock and a vertical force in the salt basin. Select a face or a corner. The two curves show the displacement mismatches relative to a larger model. The orange line uses a reflecting wall control. The green line uses the standard sponge. All three runs share the same traction-free top.
-2. Switch the plane-wave test between P and the two S polarizations. It compares the actual surface stencil with a symmetric image solution at normal incidence.
-3. Choose any live geology and source. Select **Wider FD check** to test sensitivity to boundary placement. The left reference adds 32 undamped intervals on each artificial face before the same 16-cell sponge. The right simulation uses standard padding. Both run independently from rest. The physical grid and source are unchanged. This option can need over 1 GB of working memory.
-4. Return to **Learned + detail** to compare against the standard reference. Direct FD is a numerical identity check against the same standard reference.
+| Goal | What runs | Requirements |
+| --- | --- | --- |
+| [Check the paper](#check-the-paper) | Recalculate tables from archived results | Python 3.10+ |
+| [Test the predictor](#test-the-predictor) | Run the solver and compare a fresh shot with its saved score | Node.js 24 |
+| [Refit the correction](#refit-the-correction) | Solve for the weights from saved training statistics and rebuild the viewer | Python 3.10+, NumPy and Node.js 24 |
+| [Regenerate the study](#regenerate-the-study) | Generate wavefields, train, validate and score all cases | Same tools plus about 2.5 GB of temporary disk space |
 
-The five exterior strips extend the nearest rock in the outward direction. Each uses a cubic exponential sponge. No damping overlaps the physical grid. There is no sponge above the surface. The top sets normal traction to zero by eliminating vertical strain at the top stress nodes. Odd shear images double the vertical flux terms at the surface. Internal reflectors, surface returns and converted waves remain present. The absorber is finite and residuals depend on incidence angle, frequency, material properties and the source. This is an approximation to a half-space.
+Start each section at the **repository root** in a fresh terminal. Commands use macOS or Linux shell syntax. Keep the `research/` directory intact. Several scripts write results alongside their inputs, so use a separate clone for experiments that change the fitted model.
 
-Every production path uses solver.js and the same 1 ms stepper. The reference, projection after each step, eight-step baseline, fixed corrections and fitted corrections all include exterior motion. A projection separates the physical POD modes and eight cosine modes per exterior interval. At the default resolution this gives a computational grid of 81 × 81 × 65 and a compressed state of 40 × 40 × 32 per field component. Each output only scores the physical 49³ cube. The state count excludes work arrays. The old closed-box mode rotations, averaged stiffness and sine controls do not implement the new boundary law and are not offered.
-
-## Reproduction
-
-Run from this directory with Python 3, NumPy and Node.js 24. The included data allow the short checks below. All outputs can be regenerated. Work in a copy. For a clean environment the only optional JavaScript dependency is @napi-rs/canvas for simulated interface tests and geological figure export.
+## Check the paper
 
 ```sh
-python3 fit.py
-python3 ../sensitivity.py
-python3 summarize.py
-python3 build.py
-node test-boundaries.js
-node test-closure.js
-node test-worker.js
-node test-wide.js
+python3 research/report_tables.py
 ```
 
-For the control test with real canvases and simulated form fields, install @napi-rs/canvas and run node test-interface.js --quick. The full test also runs another source, switches readouts and verifies direct continuation. Neither check substitutes for testing interactive performance on the target hardware.
+The script checks the shot-level numbers in Tables 3 and 5 of the [manuscript](../../Seismic-JEPA.tex), verifies the error decomposition and selected regularization, and regenerates [paired-results.csv](../paired-results.csv), [matched-sources.csv](../matched-sources.csv) and [boundary-results.csv](../boundary-results.csv). It uses only the Python standard library.
 
-### From scratch
-
-These steps can take many minutes and use about 2.5 GB of temporary disk for training. No field data are required. The earlier saved 3-D models are historical runs with different boundaries.
+## Test the predictor
 
 ```sh
-python3 train.py
+cd research/model
+node test-closure.js
+node test-worker.js
+```
+
+The first test checks that the learned model can advance without reading another reference frame and that turning on detail reconstruction leaves the predicted embeddings unchanged. The second runs the solver embedded in the HTML for the 12 Hz salt shot. It checks the forecast error against the saved score and verifies that the worker returns 41 playback frames, including the source interval. Expect `Worker and buffer transfer passed` after the simulation finishes.
+
+For optional interface checks, install `@napi-rs/canvas` with `npm install --no-save @napi-rs/canvas` in this directory. Run `node test-interface.js --quick` to test the salt shot and plots with simulated controls and real canvases. Omit `--quick` to exercise a second shot and switch forecast methods.
+
+## Refit the correction
+
+To fit the weights without generating the 3D training wavefields again, start with [statistics.json](statistics.json). It contains the sums of products needed for the least-squares fit. Only the displacement and displacement-change terms (`Z` and `V`) enter the eight-weight predictor.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install numpy
+cd research/model
+python fit.py
+python build.py
+node test-closure.js
+```
+
+Look for the row beginning with `4 train %`. With the supplied statistics, the validation error for predicting **one 8 ms step** is about **1.87%**. The default viewer score of **2.74%** measures a different task, a sequence of 24 forecasts evaluated in the full physical volume.
+
+- [fit.py](fit.py) writes `heads.json` and `penalties.json`. Entry `"4"` in [heads.json](heads.json) holds the four displacement weights (`u`) and four change weights (`v`). Numerical libraries can differ in the final digits.
+- [build.py](build.py) bundles the current weights, solver and saved scores into `Wavefield-Guided.html`. Reopen that file after building. The unbundled `index.html` is a template.
+- If you change the fit, the live solver will use your new weights. The archived comparison bars still show the old evaluation until you rerun `node ../audit.js`, `python summarize.py` and `python build.py` from this directory. Regenerate the other study outputs below if you change the training data, basis or physics.
+
+## Regenerate the study
+
+For a full run, start with a fresh clone and run the following blocks **in order in the same terminal**. Allow time for dozens of 3D simulations. The examples use synthetic sources and a 3D elastic model with vertical transverse isotropy (VTI). All scored runs use a 49³ physical grid, a traction-free top and absorbing sides and base.
+
+### 1. Build the spatial encoder and training pairs
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install numpy
+cd research/model
+python train.py
 node sample.js cache
 node gather-fit.js cache
-python3 fit.py
-python3 ../sensitivity.py
+```
+
+[train.py](train.py) uses 12 preliminary simulations per grid to estimate spatial modes. [sample.js](sample.js) generates four pairs per shot, each separated by 8 ms. [gather-fit.js](gather-fit.js) reduces these examples to the statistics used for fitting. The [shot definitions](shots.js) separate 12 fitting shots, 3 validation shots and 3 reserved shots.
+
+### 2. Fit and check stability
+
+```sh
+python fit.py
+python ../sensitivity.py
 node ../stability.js 0
 node ../stability.js 1
 node ../stability.js 2
+```
+
+The one-step objective alone can favor a fit that drifts over many steps. The study compared three ridge penalties over complete validation forecasts and selected 0.01. The sensitivity analysis also refits after omitting each training shot in turn.
+
+### 3. Evaluate and rebuild
+
+```sh
+node ../audit.js
+python summarize.py
 node ../boundary.js explosion
 node ../boundary.js x
 node ../boundary.js basin
 node ../surface.js
-node ../audit.js
 node test-wide.js
-python3 summarize.py
 node measure-guided.js
-python3 build.py
+python build.py
+python ../report_tables.py
 ```
 
-- train.py uses 12 preliminary shots per grid to estimate each spatial POD basis. The --cached option uses the existing covariances.
-- shots.js defines 12 fitting, 3 validation and 3 reserved configurations. audit.js adds nine previously used configurations and four matched source runs, including the default shot a second time. N and R cases were inspected during development.
-- statistics.json contains normalized Gram matrices. Only Z and V enter the fit. Each of 12 training shots contributes four 8 ms context–target pairs. The selected four terms have a relative ridge factor of 0.01, chosen by comparing full validation rollouts after observing late growth with weaker regularization.
-- The shot IDs blind0 through blind2 correspond to N1 through N3. legacy0 through legacy8 correspond to R1 through R9. All were rerun. The retained file identifiers describe shot configurations.
-- guided-scores.csv has six rows per shot, with percentage errors. guided-results.json uses fractions. The audit uses double precision. The viewer saves single-precision playback arrays to reduce browser memory. On-screen contact and gather scores may differ in their final digits.
-- The wider-domain test stores floating-point traces and checks their relative mismatch below 1e-6 against archived traces. The algebraic tests use double precision and verify the learned correction, projection and identical forecast trajectories for the two learned readouts.
-- Additional code outside this folder is part of the package. Keep the research directory intact so the scripts can locate each other.
+The audit evaluates the three reserved shots (N1–N3), nine earlier shots (R1–R9) and four matched source comparisons. It writes [audit.json](../audit.json) and [guided-results.json](guided-results.json). The final table check targets the published experiment. A deliberate change to the model can cause a mismatch with the paper.
+
+| Output | How to interpret it |
+| --- | --- |
+| [guided-scores.csv](guided-scores.csv) | Six rows per shot. Values are percentages. The JSON results use fractions. |
+| [paired-results.csv](../paired-results.csv) | One row per shot. IDs `blind0`–`blind2` map to N1–N3. IDs `legacy0`–`legacy8` map to R1–R9. |
+| [matched-sources.csv](../matched-sources.csv) | Compare the source type and frequency at the same location and forecast duration. |
+| [guided-timings.json](guided-timings.json) | Three timed runs per method after warmup, excluding the initial source simulation. Timings depend on the computer. |
+
+The wider-domain check can require over 1 GB of working memory. The viewer offers the same diagnostic under **Wider FD check**. For a basic grid check across nine presets and three resolutions, run `node test-boundaries.js` from `research/model`.
+
+## Regenerate the paper
+
+The [PDF](../../Seismic-JEPA.pdf), [LaTeX source](../../Seismic-JEPA.tex) and [figures](../../figures/) are supplied. To redraw the plots from archived results, start at the repository root with the Python environment from the fitting step and a LaTeX installation.
+
+```sh
+source .venv/bin/activate
+python -m pip install pillow reportlab
+python research/figures.py
+pdflatex -halt-on-error Seismic-JEPA.tex
+pdflatex -halt-on-error Seismic-JEPA.tex
+```
+
+The second pass resolves cross-references. Alternatively, use `tectonic -X compile Seismic-JEPA.tex`. To recreate the geological illustration and section data, install `@napi-rs/canvas` at the repository root and run `node research/geometry.js` before plotting. The manuscript contains static numerical tables. Rerunning a simulation does not rewrite the paper.
