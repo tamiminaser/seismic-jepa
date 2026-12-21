@@ -185,12 +185,15 @@ const guide={
  sh0:'Same shot, γ = 0. The transverse peak occurs at 216 ms.',
  custom:'Changes trigger a new simulation. A and B use the same density. Speeds are in m/s.'
 };
-function loadCase(id,method="pod20"){
+function loadCase(id,method,example){
   const p=preset(id),ps=id==='ps'||id==='null',sh=id==='sh'||id==='sh0';
+  if(!method)method=p.kind==='basin'?'gal24':'pod20';
+  if(example)Object.assign(p,{freq:example.freq,source:example.source});
   active=id;setCamera();if(p.kind==='basin')resetEarth(id);
   for(const k of knobs)$(k).value=Math.round(p[k]*(/^(eps|delta|gamma)/.test(k)?100:1));
   const defaults={size:p.n,kind:p.kind,shot:id==='channel'||p.kind==='basin'?'side':ps?'ps':sh?'center':'default',source:p.source,view:ps?'xz':sh?'xy':'cut',model:method,
      component:id==='channel'?'ux':ps?'curl':sh?'uy':'uz',sliceMode:'ref',mode:'auto',rate:1,angle:45};
+  if(example)defaults.shot=({offset:'side',shallow:'shallow',center:'default'})[example.shot];
   for(const [k,v] of Object.entries(defaults))$(k).value=v;
   [rx,ry,rz,frame]=p.kind==='basin'?[28,24,19,22]:id==='channel'?[30,27,24,22]:ps?[36,24,22,30]:sh?[35,20,20,id==='sh'?22:27]:[30,20,15,17];
   receiverGrid=p.n;config=null;result=null;memo=null;compute();
@@ -199,6 +202,7 @@ function compute(){
   pause();clearTimeout(delay);
   const token=++revision;
   if(job){job.terminate();job=null}
+  solverSwitch();
   const c=params(),law=c.model;
   for(const id of experiments)$(id).setAttribute('aria-pressed',String(active===id));
   $('guide').textContent=guide[active];studio(c);
@@ -216,6 +220,7 @@ function compute(){
     receiverGrid=c.n;config=c;result=run;memo=null;$('display').hidden=false;document.body.classList.remove('busy');
     for(const id of ['x','y','z'])$(id).max=c.n-1;
     $('total').textContent=pct(run.overall);
+    $('atContact').textContent=contactScore(run,c.n);
     $('componentErrors').innerHTML=run.errors.map((x,k)=>'<div class="row split"><span>'+['X','Y','Z'][k]+' displacement</span><b>'+pct(x)+'</b></div>').join('');
     const method=names6[c.model];
     $('predictTitle').textContent=method;
@@ -239,6 +244,7 @@ function compute(){
     document.querySelector('.track').style.setProperty('--start','calc(7px + (100% - 14px) * '+run.start/320+')');
     const ppw=(c.rocks?Math.min(...c.rocks.map(r=>r.vs)):Math.min(c.vs,c.kind==='uniform'?c.vs:c.vsB))/(c.dx*c.freq);
     if(ppw<5)$('notice').textContent='Only '+ppw.toFixed(1)+' grid intervals per vertical S wavelength at the peak frequency. Expect numerical dispersion. Try a lower frequency or finer grid.';
+    if(c.rocks&&run.floor>.05)$('notice').textContent+=' This basis alone loses '+pct(run.floor)+' of the reference in relative L₂. For lower error, increase the rank or choose Full P6.';
     if(c.rocks&&run.overall>.15)$('notice').textContent+=' The compressed forecast has '+pct(run.overall)+' vector error. Use the 1 ms reference for interpretation.';
     if(c.source==='explosion'&&run.compression>1)$('notice').textContent+=' Compression can create spurious curl. Compare with the full Stage 5 model before interpreting conversion amplitudes.';
     $('download').disabled=false;phaseTable();show(frame);
@@ -433,7 +439,7 @@ $('time').oninput=e=>seek(+e.target.value);$('next').onclick=()=>seek(frame+1);$
 
 
 
-const names6={pod16:'Learned 16³',pod20:'Learned 20³',pod24:'Learned 24³',sin16:'Sine 16³',sin20:'Sine 20³',sin24:'Sine 24³',fast:'FD · 2 ms',full:'Stage 5',exact:'Exact rotation',fd:'FD · 1 ms'};
+const names6={gal20:'Galerkin 20³',gal24:'Galerkin 24³',gal28:'Galerkin 28³',gal32:'Galerkin 32³',gal36:'Galerkin 36³',poly6:'Full P6',step20:'20³ · 1 ms',pod16:'Original 16³',pod20:'Original 20³',pod24:'Original 24³',sin16:'Sine 16³',sin20:'Sine 20³',sin24:'Sine 24³',fast:'FD · 2 ms',full:'Stage 5',exact:'Exact rotation',fd:'FD · 1 ms'};
 function curve6(){
   const [g,w,h]=canvas2d($('errorsOverTime')),rows=result.frames.filter(f=>f.rel!=null);
   const span=320-result.start,lo=w<500?64:76,scale=Math.max(1e-10,...rows.map(r=>r.rel))*1.08;
@@ -488,4 +494,4 @@ function comparison(){
 }
 $('benchmark').onchange=comparison;
 /*STUDIO*/
-$('benchmark').value='default';$('exportSize').value='current';report();comparison();basinReport();loadCase('basin');
+$('benchmark').value='default';$('exportSize').value='current';report();comparison();basinReport();accuracyReport();loadCase('basin');

@@ -165,3 +165,62 @@ function basinReport(){
   $('reportB').innerHTML='<table><tr><th>Saved synthetic shot</th><th>Learned 16³</th><th>Learned 20³</th><th>Learned 24³</th><th>Fixed sine 20³</th><th>Full Stage 5</th></tr>'+
     Object.entries(checks.basin).map(([id,row])=>'<tr><td>'+basinNames[id]+'</td>'+['pod16','pod20','pod24','sin20','full'].map(k=>'<td>'+(row.methods[k]?pct(row.methods[k].overall):'—')+'</td>').join('')+'</tr>').join('')+'</table>';
 }
+
+// Score the forecast only. Each interior node touching another rock counts once.
+function contactScore(run,n){
+  const w=n+1,d=w*w,m=d*w,a=run.mask,faces=[];
+  for(let z=1;z<n;z++)for(let y=1;y<n;y++)for(let x=1;x<n;x++){
+    const i=x+w*y+d*z;
+    if(a[i]!==a[i+1]||a[i]!==a[i-1]||a[i]!==a[i+w]||a[i]!==a[i-w]||a[i]!==a[i+d]||a[i]!==a[i-d])faces.push(i);
+  }
+  let s=0,e=0;
+  for(const f of run.frames)if(f.rel!==null)for(let k=0;k<3;k++)for(const i of faces){
+    const j=i+k*m;
+    s+=f.ref[j]**2;e+=(f.ref[j]-f.hat[j])**2;
+  }
+  return s?pct(Math.sqrt(e/s)):'—';
+}
+const quickModels={tryOld:'pod20',tryGal:'gal20',try24:'gal24',try36:'gal36',tryFast:'poly6'};
+function solverSwitch(){
+  let m=$('model').value;
+  const coarse=+$('size').value===32;
+  $('rank32').disabled=$('rank36').disabled=coarse;
+  $('try36').hidden=coarse;
+  const limited=coarse&&['gal32','gal36'].includes(m);
+  if(limited)m=$('model').value='gal28';
+  for(const [id,k] of Object.entries(quickModels))$(id).setAttribute('aria-pressed',String(k===m));
+  const help=m.startsWith('gal')?'The forecast stores compressed states. Each update uses the original rock map and elastic stencil on the fine grid. This preserves contacts and increases compute time.':
+    m==='poly6'?'Full P6 keeps every grid point. It uses the fitted first frame and a six-product approximation for subsequent 8 ms steps.':
+    m==='step20'?'Time-step check. The original averaged 20³ operator advances at 1 ms using finite differences.':
+    /^(pod|sin)/.test(m)?'Original method. The solver averages rock stiffness onto the smaller grid. Try Galerkin at equal rank to isolate this approximation.':
+    'This method keeps the full displacement field. Use the vector error and receiver line to check the forecast.';
+  $('choiceNote').textContent=(limited?'The 33³ grid supports up to 28³ here. Selected Galerkin 28³. ':'')+help;
+}
+for(const [id,k] of Object.entries(quickModels))$(id).onclick=()=>{$('model').value=k;compute()};
+function accuracyReport(){
+  const metric=$('metric').value||'overall',ids=['pod20','gal20','pod24','gal24','gal36','poly6'];
+  const labels=['Original 20³','Galerkin 20³','Original 24³','Galerkin 24³','Galerkin 36³','Full P6'];
+  let html='<table><thead><tr><th>Geology</th><th>Source</th>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>';
+  checks.refined.forEach((r,i)=>{
+    html+='<tr class="'+(i%3===0?'grouped':'')+'"><td>'+basinNames[r.basin]+'</td><td>'+r.freq+' Hz · '+r.name+'</td>';
+    for(const id of ids){
+      const v=r.methods[id][metric];
+      html+='<td><button data-row="'+i+'" data-model="'+id+'" title="Load '+basinNames[r.basin]+' · '+r.name+' · '+names6[id]+'">'+(v===0?'0%':pct(v))+'</button></td>';
+    }
+    html+='</tr>';
+  });
+  $('savedGrid').innerHTML=html+'</tbody></table>';
+  const notes={overall:'All three displacement components, all grid points and all saved frames after handoff.',contact:'All components at interior nodes touching a different rock across at least one face.',gather:'Vertical displacement along X at Y = 320 m and Z ≈ 253 m. Each gather has 47 interior receivers.',last:'Full vector error at 320 ms. Earlier frames do not contribute.',floor:'Error remaining after orthogonal projection of the reference into the chosen spatial basis. This is the best possible reconstruction within that basis.',dynamic:'Error inside the spatial basis. Its square plus the squared projection error equals the squared total.'};
+  $('metricNote').textContent=notes[metric]+' Each percentage is relative to the same subset of the 1 ms reference. These are synthetic tests with fixed walls.';
+  document.querySelectorAll('[data-row]').forEach(btn=>btn.onclick=()=>{
+    const row=checks.refined[+btn.dataset.row];
+    loadCase(row.basin,btn.dataset.model,row);
+    $('waveTop').scrollIntoView({block:'start',behavior:'smooth'});
+  });
+  const keys=['fd','pod20','gal20','gal24','gal36','full','poly6'];
+  $('costs').innerHTML='<table><tr><th>Method</th><th>State ratio</th><th>Vector error</th><th>Forecast</th><th>Time / FD</th></tr>'+keys.map(k=>{
+    const a=checks.refined[0].methods[k],t=checks.costs[k];
+    return '<tr><td>'+names6[k]+'</td><td>'+(a?a.compression:1).toFixed(2)+'×</td><td>'+(a?pct(a.overall):'Reference')+'</td><td>'+t.toFixed(0)+' ms</td><td>'+(t/checks.costs.fd).toFixed(2)+'×</td></tr>';
+  }).join('')+'</table>';
+}
+$('metric').onchange=accuracyReport;

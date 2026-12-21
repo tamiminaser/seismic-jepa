@@ -29,3 +29,23 @@ html{scroll-behavior:smooth}.basinNav,.basinNav .row,.eBar,.eBar .row,.geoSlices
 .eBar button,.eBar select{font-size:12px;padding:0 7px}.geoLayout{gap:10px}.earthStamp{font-size:12px}#earth{aspect-ratio:1.24}}
 @media(max-width:850px){.geoLayout{grid-template-columns:1fr}#earth{aspect-ratio:1.48}.geoSettings{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}.geoSettings hr{display:none}.geoSettings>h2{grid-area:1/2}.geoSettings>p:nth-of-type(2){grid-area:2/2}.geoSettings>p:first-of-type{grid-area:2/1}.saveGrid{grid-column:1/-1}.geoSettings .setting{margin:6px 0}}
 @media(max-width:600px){.geoSettings,.settingsRock,.geoSlices,.survey{padding:12px}.geoSettings{gap:5px 15px}.geoSettings label,.geoSettings output{font-size:11px}.geoPlanes{gap:6px}.geoPlanes .row,.geoPlanes b{font-size:10px;gap:3px}.earthStamp{top:8px;left:9px;font-size:10px}.earthStamp span{display:none}#earth{aspect-ratio:1.08}.basinNav button{font-size:12px;padding:0 7px}.eBar{padding:9px}.eBar .row{gap:4px}.eMode button{padding:0 6px;font-size:11px}.earthZoom button{min-height:26px;width:26px;font-size:15px}.earthZoom{right:9px;bottom:9px}#readRock{font-size:11px}.geoSlices .hint{font-size:11px}#rockKey{gap:9px 12px;padding:12px}#gather{height:235px}#clipControls .setting input{min-width:0}.geoSettings .setting{min-width:0}.basinNav .row{gap:5px}}
+.switcher{padding:13px 18px;margin:0 0 12px}
+.switcher .row{gap:8px;flex-wrap:wrap}
+.switcher strong,.gScore{font-size:13px;color:#305169;margin-right:8px}
+.switcher button{padding:0 13px;background:#f2f6f9;color:#26445c;border:1px solid #dbe4ec;min-height:32px;font-size:13px}
+.switcher button[aria-pressed=true]{background:#067866;color:white;border-color:#067866}
+.switcher p{margin:9px 0 0}
+#savedGrid,#costs{overflow:auto}
+#validation{scroll-margin-top:14px}
+#validation select{max-width:100%;font-size:13px}
+#validation h3{font-size:15px;margin-top:20px}
+#savedGrid .grouped td{border-top:2px solid #d7e1e9}
+#savedGrid td,#savedGrid th,#costs th,#costs td{white-space:nowrap}
+#savedGrid td,#costs td{font-variant-numeric:tabular-nums}
+#savedGrid button{color:#086856;background:transparent;padding:3px 6px;min-height:26px;font-size:13px;font-weight:550;font-variant-numeric:tabular-nums}
+#savedGrid button:hover,#savedGrid button:focus{background:#d7f5eb;text-decoration:underline}
+#savedGrid td:nth-child(6),#savedGrid th:nth-child(6){background:#f0faf6}
+#savedGrid td:nth-child(8),#savedGrid th:nth-child(8){background:#eef6fc}
+#savedGrid td:last-child button{color:#245480}
+#validation .row{gap:12px}
+#survey .gScore{color:#066757;background:#eaf8f2;padding:6px 10px;border-radius:6px;font-weight:600}

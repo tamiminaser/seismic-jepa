@@ -7,18 +7,18 @@ for(const [n,bank] of Object.entries(B))for(const [key,basis] of Object.entries(
   const cfg={...preset('sh'),n:+n,dx:640/n},code=E.codec(basis),mat=core.medium(cfg),red=E.reduced(cfg,basis,mat,code);
   const x=wave(3*basis.r**3,1.56),y=wave(x.length,2.042),full=code.decode(x).slice();
   const back=code.encode(full);
-  assert(Math.max(...back.map((v,i)=>Math.abs(x[i]-v)))<1e-10);
+  assert(back.reduce((a,v,i)=>Math.max(a,Math.abs(x[i]-v)),0)<1e-10);
   const a=x.slice(),b=y.slice(),fine=new Float64Array(full.length);
   core.operator(mat)(full,fine);
   red.apply(x,a);red.apply(y,b);
   const proj=code.encode(fine);
-  assert(Math.max(...proj.map((v,i)=>Math.abs(a[i]-v)))<1e-10);
+  assert(proj.reduce((q,v,i)=>Math.max(q,Math.abs(a[i]-v)),0)<1e-10);
   small(dot(x,b),dot(y,a));assert(dot(x,a)>0 && dot(x,a)<red.norm*dot(x,x));
   cfg.kind='dome';const mixed=E.reduced(cfg,basis,core.medium(cfg),code);
   mixed.apply(x,a);mixed.apply(y,b);
   small(dot(x,b),dot(y,a));assert(dot(x,a)>0&&dot(x,a)<mixed.norm*dot(x,x));
 }
-console.log('All 18 encoders verified. Homogeneous projection and symmetry passed.');
+console.log('All encoders verified. Homogeneous projection and symmetry passed.');
 const suite={shots:{},modes:{}};
 for(const name of ['default','channel','ps','null','sh','sh0','lens','coarse']){
   let cfg=preset(name);

@@ -13,6 +13,9 @@ function gather(){
   const {alongX,key,records}=surveyData(),mode=$('gData').value||'ref',n=config.n;
   const [ctx,w,h]=canvas2d($('gather')),left=48,top=23,W=w-60,H=h-44;
   if(W<=0||H<=0)return;
+  let e=0,s=0;
+  for(const r of records)if(r.t>result.start){e+=r.diff**2;s+=r.ref**2}
+  $('gError').textContent='Forecast L₂  '+(s>0?pct(Math.sqrt(e/s)):'—');
   const peak=records.reduce((v,row)=>Math.max(v,mode==='diff'?Math.abs(row.diff):Math.max(Math.abs(row.ref),Math.abs(row.hat))),1e-20);
   const surf=document.createElement('canvas');surf.width=n-1;surf.height=41;
   const g=surf.getContext('2d'),im=g.createImageData(n-1,41);

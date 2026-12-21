@@ -69,4 +69,9 @@ if __name__=='__main__':
             (root/'covariance.json').write_text(json.dumps(data))
     bank={n:{method+str(r):build(int(n),r,method,np.array(row['gram']))
              for r in (16,20,24) for method in ['pod','sin']} for n,row in data.items()}
+    # Additional high-detail levels use the same training covariance.
+    for n,row in data.items():
+        for r in [28,32,36]:
+            if r<int(n):
+                bank[n]['pod'+str(r)]=build(int(n),r,'pod',np.array(row['gram']))
     (root/'basis.json').write_text(json.dumps(bank,separators=(',',':')))

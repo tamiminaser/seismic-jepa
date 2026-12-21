@@ -1,10 +1,10 @@
 function makeEngine(core,bank,weights){
 const {vec,coefficients,materials,medium,operator,context,reference,predictor}=core;
-function symbolBound(A,B){
-  const dominates=(u,v)=>{
+const dominates=(u,v)=>{
     const g=u.h-v.h,b=u.a-v.a-g,t=u.c-v.c;
     return g>=0&&u.l>=v.l&&b>=0&&t>=0&&b*t>=(u.f-v.f)**2;
   };
+function symbolBound(A,B){
   const upper=dominates(B,A)?B:dominates(A,B)?A:null;
   return upper?Math.max(upper.a,upper.c,upper.h,upper.l+Math.abs(upper.f+upper.l)):Math.max(A.norm,B.norm);
 }
@@ -69,8 +69,7 @@ function transpose(a,m,n){
 }
 function codec(basis){
   const {n,r}=basis,w=n+1,d=Float64Array.from(basis.d),e=transpose(d,w,r),a=vec(3*w*w*r),b=vec(3*w*r*r);
-  function encode(u,M=e,components=3){
-    const z=vec(components*r**3);
+  function encode(u,M=e,components=3,z=vec(components*r**3)){
     along(M,w,r,w*w,components,u,a);
     along(M,w,r,w,r*components,a,b);
     along(M,w,r,1,r*r*components,b,z);
@@ -124,11 +123,30 @@ function reduced(cfg,basis,mat,code){
   }
   return {apply,norm};
 }
-function compressed(cfg,mat,ctx,basis,law){
-  const code=codec(basis),{apply:K,norm}=reduced(cfg,basis,mat,code);
+function projected(basis,mat,code){
+  const K=operator(mat),out=vec(3*(mat.n+1)**3);
+  function apply(x,y){
+    K(code.decode(x),out);
+    code.encode(out,undefined,3,y);
+  }
+  return {apply,norm:3*basis.norm*mat.bound/12};
+}
+function compressed(cfg,mat,ctx,basis,law,mode='pod'){
+  const code=codec(basis),{apply:K,norm}=mode==='gal'?projected(basis,mat,code):reduced(cfg,basis,mat,code);
   let now=code.encode(ctx.now),prev=code.encode(ctx.prev);
   const len=now.length;
   let next=vec(len),temp=vec(len),tmp=vec(len);
+  if(mode==='step'){
+    function advance(){
+      for(let t=0;t<8;t++){
+        K(now,next);
+        for(let i=0;i<len;i++)next[i]=2*now[i]-prev[i]-next[i];
+        const v=prev;prev=now;now=next;next=v;
+      }
+      return now;
+    }
+    return {advance,decode:code.decode,encode:code.encode,norm,gamma:0};
+  }
   const [A,B,C]=coefficients(law,norm,15),r=2/norm;
   function times(co,x,out){
     let d=co.length-1;
@@ -188,14 +206,60 @@ function fd2(cfg,mat,ctx){
     first=false;return b;
   };
 }
+// A uniform isotropic upper material bounds the quadratic form, including
+// the harmonic shear means. Its Fourier symbol has max eigenvalue <= 12 a.
+// Rounding margin ensures the comparison is conservative at the threshold.
+function fullBound(cfg,mat){
+  const {A,B,props}=materials(cfg),all=props||[A,B];
+  let best=mat.bound;
+  for(const u of all){
+    if(u.h===u.l && u.a===u.c && Math.abs(u.f-u.k)<1e-13 && all.every(v=>dominates(u,v)))
+      best=Math.min(best,12*u.a+1e-10);
+  }
+  return best;
+}
+// Six K products per 8 ms interval. Match Stage 5's phase slope and its
+// value at x=.016, with high-order terms from a constrained polynomial.
+// verify-polynomial.py checks the envelope of the shipped coefficients.
+function shortPolynomial(){
+  const [,,,w0,w1,w2]=weights, x=.016;
+  const q=[2,-64*w0**2,0,-671.0274934058048,651.76343845024,-326.185389936,70.098012];
+  const target=2*Math.cos(8*Math.sqrt(x)*(w0+w1*x+w2*x*x));
+  q[2]=(target-q[0]-q[1]*x)/x**2-x*(q[3]+x*(q[4]+x*(q[5]+x*q[6])));
+  return q;
+}
+function shortStep(cfg,mat,ctx){
+  if(fullBound(cfg,mat)>1.31)
+    throw Error('This grid and stiffness exceed the spectral limit of the six-product method. Select Stage 5 · Full or reduce grid size.');
+  // The fitted full model initializes the first output. Only two full
+  // displacements persist as the state, with separate work arrays.
+  const K=operator(mat),q=shortPolynomial(),n=ctx.now.length;
+  let past=ctx.now.slice(),now=predictor(mat,ctx,weights)(),a=vec(n),b=vec(n),first=true;
+  function advance(){
+    if(first){first=false;return now}
+    K(now,a);
+    for(let i=0;i<n;i++)a[i]=q[6]*a[i]+q[5]*now[i];
+    for(let j=4;j>=1;j--){
+      K(a,b);
+      for(let i=0;i<n;i++)b[i]+=q[j]*now[i];
+      const v=a;a=b;b=v;
+    }
+    K(a,b);
+    for(let i=0;i<n;i++)b[i]+=2*now[i]-past[i];
+    const v=past;past=now;now=b;b=v;
+    return now;
+  }
+  return advance;
+}
 function prepare(cfg,mat,ctx,method){
+  if(method==='poly6')return {advance:shortStep(cfg,mat,ctx),decode:x=>x,rank:cfg.n+1};
   if(['fd','fast','full','exact'].includes(method)){
     const step=method==='fd'?reference(mat,ctx):method==='fast'?fd2(cfg,mat,ctx):predictor(mat,ctx,method==='exact'?null:weights);
     return {advance:step,decode:x=>x,rank:cfg.n+1};
   }
-  const basis=bank[cfg.n][method];
+  const mode=method.slice(0,-2),basis=bank[cfg.n][method.replace(/^(gal|step)/,'pod')];
   if(!basis)throw Error('No spatial encoder for this grid');
-  const engine=compressed(cfg,mat,ctx,basis,weights);
+  const engine=compressed(cfg,mat,ctx,basis,weights,mode);
   return {...engine,rank:basis.r};
 }
 function simulate(cfg,method=cfg.model||'pod20'){
@@ -234,6 +298,6 @@ function simulate(cfg,method=cfg.model||'pod20'){
     dynamic:Math.sqrt(Math.max(0,err-off)/total),errors:ss.map((s,k)=>s?Math.sqrt(ee[k]/s):null),
     fdMs,predMs:setup+step+decode,setup,step,decode,rank:pred.rank,compression:m/pred.rank**3,archive,method};
 }
-return {simulate,prepare,codec,reduced,compressed,symbolBound};
+return {simulate,prepare,codec,reduced,projected,compressed,symbolBound,shortPolynomial,fullBound};
 }
 if(typeof module!=='undefined')module.exports=makeEngine(require('./solver'),require('./basis.json'),require('./temporal.json'));

@@ -1,7 +1,7 @@
 // Component tests for the actual bundled scripts, using simulated controls and real canvases.
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const {createCanvas}=require('@napi-rs/canvas');
-const src=fs.readFileSync('Wavefield-Basin.html','utf8');
+const src=fs.readFileSync('Wavefield-Refined.html','utf8');
 const scripts=[...src.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const fields={},css={setProperty(){}},values={mode:'auto',time:17,rate:1,view:'cut',sliceMode:'ref',model:'pod20'};
 for(const [,id] of src.matchAll(/ id="(.*?)"/g)){
@@ -23,15 +23,28 @@ const doc={getElementById:id=>{assert(fields[id],id);return fields[id]},querySel
 let scheduled,blob;
 const fakeUrl={createObjectURL:b=>{blob=b;return 'ok'},revokeObjectURL(){}};
 const test=new Function('document','window','URL','cancelAnimationFrame','requestAnimationFrame','setTimeout',
-   scripts.join('\n')+';return {current:()=>frame,getRun:()=>result};');
+   scripts.join('\n')+';return {current:()=>frame,getRun:()=>result,loadCase};');
 const api=test(doc,{devicePixelRatio:1,addEventListener(){}},fakeUrl,()=>{},fn=>scheduled=fn,fn=>fn());
 const set=(id,v)=>{fields[id].value=v;(fields[id].onchange||fields[id].oninput)()};
-assert.equal(fields.total.textContent,'29.82%');
+assert.equal(fields.total.textContent,'5.18%');
 assert.equal(fields.clock.textContent,'176 ms');
-assert.equal(fields.dims.textContent,'49³ → 20³');
+assert.equal(fields.dims.textContent,'49³ → 24³');
 assert.equal(fields.studio.hidden,false);
 if(process.argv.includes('--plot'))require('./plot')(fields,api);
 if(process.argv.includes('--quick'))process.exit(0);
+assert.equal(fields.atContact.textContent,'5.00%');
+assert(fields.gError.textContent.includes('2.74%'));
+assert(fields.savedGrid.innerHTML.includes('29.82%'));
+set('metric','gather');assert(fields.savedGrid.innerHTML.includes('2.74%'));
+fields.tryOld.onclick();assert.equal(fields.total.textContent,'29.82%');
+fields.tryGal.onclick();assert.equal(fields.total.textContent,'8.92%');
+fields.tryFast.onclick();assert.equal(fields.total.textContent,'0.000357%');
+const finalRow=require('./refined-results.json')[8];
+api.loadCase('arch','gal24',finalRow);
+assert.equal(fields.total.textContent,'26.49%');assert.equal(fields.freq.value,16);
+fields.try36.onclick();assert.equal(fields.total.textContent,'9.96%');
+set('size',32);assert.equal(fields.model.value,'gal28');
+fields.basin.onclick();
 fields.earth.onpointerdown({clientX:414,clientY:246,pointerId:1});
 fields.earth.onpointerup({clientX:414,clientY:246,pointerId:1});
 fields.bodyBlock.onclick();set('bodyChoice',5);set('bodyChoice',2);
@@ -77,6 +90,6 @@ blob.text().then(csv=>{
   assert(rows.every(s=>s.split(',').length===rows[0].split(',').length));
   assert.equal(rows[12].split(',')[1],'input');
   assert.equal(rows[13].split(',')[1],'forecast');
-  assert(!csv.includes('NaN'));fields.reset.onclick();assert.equal(fields.total.textContent,'29.82%');
+  assert(!csv.includes('NaN'));fields.reset.onclick();assert.equal(fields.total.textContent,'5.18%');
   console.log('UI, export, rank changes, plotting and controls passed');
 });
