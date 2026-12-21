@@ -1,6 +1,5 @@
-// Exercise the exact worker payload embedded by the app in a separate Node thread.
 const fs=require('node:fs'),assert=require('node:assert/strict'),{Worker}=require('node:worker_threads');
-const page=fs.readFileSync('Wavefield-Stage5.html','utf8');
+const page=fs.readFileSync('Wavefield-Stage6.html','utf8');
 const code=page.match(/<script id="solverCode">([\s\S]*?)<\/script>/)[1];
 const appended=page.match(/const code=\$\('solverCode'\).textContent\+'([^']*)'/)[1].replace('\\n','\n');
 const adapter=`
@@ -15,7 +14,7 @@ worker.once('message',r=>{
   assert.notEqual(r.frames[15].ref,r.frames[15].hat);
   assert.equal(r.frames[40].hat.length,3*41**3);
   assert.equal(r.mask.length,41**3);
-  assert(Math.abs(r.overall-require('./results.json').records.find(r=>r.name==='dome41').error)<1e-12);
-  console.log('Worker computation and buffer transfer passed');
+  assert(Math.abs(r.overall-require('./results.json').shots.default.methods.pod20.error)<1e-12);
+  console.log('Worker and buffer transfer passed');
 });
-worker.postMessage({c:require('./presets')('default'),law:require('./model.json').weights});
+worker.postMessage({c:require('./presets')('default'),law:'pod20'});

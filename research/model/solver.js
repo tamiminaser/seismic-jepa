@@ -1,6 +1,8 @@
+
 // Stage 5. 3D arrays are indexed x + w*(y + w*z), including six zero faces.
 const vec=length=>new Float64Array(length);
 function material(kind,h,x,y,z){
+  if(kind==='channel')return Math.abs(y-.5-.17*Math.sin(7*x))<.16&&Math.abs(z-.62-.08*Math.cos(5*x))<.09;
   if(kind==='uniform')return false;
   if(kind==='flat')return z>=h;
   if(kind==='dip')return z>=h+.30*(x-.5)-.18*(y-.5);
@@ -164,30 +166,6 @@ function predictor(mat,ctx,weights){
     const t=p0;p0=p1;p1=p2;p2=t;return p1;
   };
 }
-function simulate(cfg,weights,end=320){
-  const mat=medium(cfg),frames=[],m=mat.mask.length;
-  const ctx=context(cfg,mat,(t,p)=>{
-    const ref=new Float32Array(p);frames.push({t,ref,hat:ref,rel:null});
-  });
-  const start=ctx.H;
-  let a=performance.now(),fd=reference(mat,ctx),b=performance.now(),pred=predictor(mat,ctx,weights);
-  let fdMs=b-a,predMs=performance.now()-b;
-  const ss=[0,0,0],ee=[0,0,0];
-  for(let t=start+8;t<=end;t+=8){
-    a=performance.now();const ref=fd();b=performance.now();const hat=pred();
-    fdMs+=b-a;predMs+=performance.now()-b;
-    let sn=0,en=0;
-    for(let k=0;k<3;k++){
-      let s=0,e=0;
-      for(let i=m*k;i<m*(k+1);i++){s+=ref[i]*ref[i];e+=(hat[i]-ref[i])**2}
-      ss[k]+=s;ee[k]+=e;sn+=s;en+=e;
-    }
-    frames.push({t,ref:new Float32Array(ref),hat:new Float32Array(hat),rel:Math.sqrt(en/sn)});
-  }
-  const archive=mat.mask.byteLength+frames.reduce((v,f)=>v+f.ref.byteLength+(f.rel===null?0:f.hat.byteLength),0);
-  const sum=a=>a[0]+a[1]+a[2];
-  return {frames,mask:mat.mask,start,overall:Math.sqrt(sum(ee)/sum(ss)),errors:ss.map((s,k)=>s?Math.sqrt(ee[k]/s):null),fdMs,predMs,archive};
-}
 // Collect displacement at material nodes, divergence, or staggered curl.
 // Curl Y is interpolated from the four surrounding XZ edges.
 function sample(u,i,n,dx,key){
@@ -213,4 +191,5 @@ function phase(cfg,theta){
   const gap=Math.hypot(p-r,2*(f+l)*s*z);
   return [Math.sqrt((p+r+gap)/2),Math.sqrt((p+r-gap)/2),Math.sqrt(h*s*s+l*z*z)];
 }
-if(typeof module!=='undefined')module.exports={simulate,materials,medium,operator,force,context,reference,predictor,sample,field,phase};
+const core={vec,coefficients,materials,medium,operator,force,context,reference,predictor,sample,field,phase};
+if(typeof module!=='undefined')module.exports=core;

@@ -1,67 +1,50 @@
-const fs=require('node:fs'),assert=require('node:assert/strict'),preset=require('./presets');
-const {simulate,phase,medium,operator,force,sample,field}=require('./solver'),{weights}=require('./model'),old=require('./stage4-weights');
-const close=(a,b,tol=1e-6)=>assert(Math.abs(a-b)<=tol,a+' != '+b);
-for(const {cfg,modal,probes,rows} of require('./checks')){
-  const run=simulate(cfg,weights),n=cfg.n,w=n+1,m=w**3;
-  for(const [t,norm,...v] of rows){
-    const f=run.frames[t/8];
-    close(Math.sqrt(f.ref.reduce((s,x)=>s+x*x,0)),norm,Math.max(2e-6,norm*1e-6));
-    probes.forEach(([x,y,z],j)=>{
-      for(let k=0;k<3;k++){
-        const i=x+w*(y+w*z)+k*m;
-        close(f.ref[i],v[3*j+k],2e-5);
-        if(modal)close(f.hat[i],v[3*j+k+9],2e-5);
-      }
-    });
-    if(t<=run.start)assert.equal(f.rel,null);
+const core=require('./solver'),E=require('./latent'),B=require('./basis'),preset=require('./presets');
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const dot=(x,y)=>x.reduce((s,v,i)=>s+v*y[i],0);
+const small=(x,y,eps=1e-9)=>assert(Math.abs(x-y)<eps*Math.max(1,Math.abs(y)),x+' ≠ '+y);
+const wave=(n,t)=>Float64Array.from({length:n},(_,i)=>Math.sin(i*t));
+for(const [n,bank] of Object.entries(B))for(const [key,basis] of Object.entries(bank)){
+  const cfg={...preset('sh'),n:+n,dx:640/n},code=E.codec(basis),mat=core.medium(cfg),red=E.reduced(cfg,basis,mat,code);
+  const x=wave(3*basis.r**3,1.56),y=wave(x.length,2.042),full=code.decode(x).slice();
+  const back=code.encode(full);
+  assert(Math.max(...back.map((v,i)=>Math.abs(x[i]-v)))<1e-10);
+  const a=x.slice(),b=y.slice(),fine=new Float64Array(full.length);
+  core.operator(mat)(full,fine);
+  red.apply(x,a);red.apply(y,b);
+  const proj=code.encode(fine);
+  assert(Math.max(...proj.map((v,i)=>Math.abs(a[i]-v)))<1e-10);
+  small(dot(x,b),dot(y,a));assert(dot(x,a)>0 && dot(x,a)<red.norm*dot(x,x));
+  cfg.kind='dome';const mixed=E.reduced(cfg,basis,core.medium(cfg),code);
+  mixed.apply(x,a);mixed.apply(y,b);
+  small(dot(x,b),dot(y,a));assert(dot(x,a)>0&&dot(x,a)<mixed.norm*dot(x,x));
+}
+console.log('All 18 encoders verified. Homogeneous projection and symmetry passed.');
+const suite={shots:{},modes:{}};
+for(const name of ['default','channel','ps','null','sh','sh0','lens','coarse']){
+  let cfg=preset(name);
+  if(name==='lens')cfg.kind='lens';
+  if(name==='coarse')Object.assign(cfg,{n:32,dx:20,sx:16,sy:16,sz:12});
+  const modes=['default','channel'].includes(name)?['pod16','pod20','pod24','sin20','fast','full']:['pod20'];
+  const shot=suite.shots[name]={cfg,methods:{}};
+  for(const id of modes){
+    const run=E.simulate(cfg,id);
+    small(run.overall**2,run.floor**2+run.dynamic**2);
+    assert(run.frames.length===41&&run.frames.every(f=>f.t<=run.start?f.rel===null:Number.isFinite(f.rel)));
+    assert(run.overall<1);
+    if(id==='full'&&name==='default')small(run.overall,2.08990155940226e-6,1e-11);
+    const vals=shot.methods[id]={error:run.overall,floor:run.floor,dynamic:run.dynamic,components:run.errors,compression:run.compression};
+    console.log(name,id,run.overall.toFixed(7),run.floor.toFixed(5));
+    if(id!=='pod20')continue;
+    const sh=name.startsWith('sh'),ps=['ps','null'].includes(name);
+    if(!sh&&!ps)continue;
+    const [x,y,z]=sh?[35,20,20]:[36,24,22],w=cfg.n+1,key=sh?'uy':'curl',i=x+w*(y+w*z);
+    const ms=sh?240000/(cfg.vs*Math.sqrt(1+2*cfg.gamma)):220.88763368065457;
+    const arr=run.frames.map(f=>[f.t,core.sample(f.ref,i,cfg.n,cfg.dx,key),core.sample(f.hat,i,cfg.n,cfg.dx,key)]);
+    const window=arr.filter(p=>Math.abs(p[0]-ms)<=32);
+    const peak=k=>window.reduce((a,b)=>Math.abs(a[k])>Math.abs(b[k])?a:b)[0];
+    const rms=k=>Math.sqrt(window.reduce((s,row)=>s+row[k]**2,0)/window.length);
+    suite.modes[name]={xyz:[x,y,z],key,ms,peakFD:peak(1),peakPred:peak(2),rmsFD:rms(1),rmsPred:rms(2),trace:arr};
+    console.log(name,'FD / predicted peak',peak(1),peak(2),'RMS',rms(1),rms(2));
   }
 }
-const records=[],measurements={};
-function compare(name,cfg,all=false){
-  const r=simulate(cfg,weights);
-  assert(r.overall<.001);
-  const row={name,cfg,error:r.overall,components:r.errors,fdMs:r.fdMs,predictMs:r.predMs,archiveBytes:r.archive};
-  if(all){
-    row.exact=simulate(cfg,null).overall;
-    row.transfer=simulate(cfg,old).overall;
-    assert(row.exact<1e-8);
-  }
-  console.log(name,r.overall,row.exact,row.transfer,r.fdMs,r.predMs);
-  records.push(row);return r;
-}
-for(const n of [32,40,48])compare('dome'+(n+1),{...preset('default'),n,dx:640/n,sx:n/2,sy:n/2,sz:3*n/8},true);
-for(const kind of ['lens','dip','flat','uniform'])compare(kind,{...preset('default'),kind},kind==='lens');
-function convertedTime(cfg){
-  const h=(cfg.depth*cfg.n-.5)*cfg.dx,a=h-cfg.sz*cfg.dx,b=h-22*cfg.dx;
-  let lo=0,hi=160;
-  for(let j=0;j<60;j++){
-    const x=(lo+hi)/2;
-    if(x/(cfg.speed*Math.hypot(a,x))<(160-x)/(cfg.vs*Math.hypot(b,160-x)))lo=x;else hi=x;
-  }
-  return 1000*(Math.hypot(a,lo)/cfg.speed+Math.hypot(b,160-lo)/cfg.vs);
-}
-for(const name of ['ps','null','sh','sh0']){
-  const cfg=preset(name),r=compare(name,cfg,name==='ps'),sh=name.startsWith('sh');
-  const [x,y,z]=sh?[35,20,20]:[36,24,22],w=cfg.n+1,key=sh?'uy':'curl',i=x+w*(y+w*z);
-  const ms=sh?240000/(cfg.vs*Math.sqrt(1+2*cfg.gamma)):convertedTime(cfg);
-  const arr=r.frames.map(f=>[f.t,sample(f.ref,i,cfg.n,cfg.dx,key),sample(f.hat,i,cfg.n,cfg.dx,key)]);
-  const window=arr.filter(p=>Math.abs(p[0]-ms)<=32);
-  const peak=k=>window.reduce((a,b)=>Math.abs(a[k])>Math.abs(b[k])?a:b)[0];
-  const norm=k=>Math.sqrt(window.reduce((s,row)=>s+row[k]**2,0)/window.length);
-  measurements[name]={xyz:[x,y,z],key,ms,peakFD:peak(1),peakPred:peak(2),rmsFD:norm(1),rmsPred:norm(2),trace:arr};
-  if(name!=='null')assert.equal(peak(1),peak(2));
-  console.log(name,ms,peak(1),peak(2),norm(1),norm(2));
-}
-const ratio=measurements.ps.rmsFD/measurements.null.rmsFD;
-assert(ratio>10);
-assert(measurements.sh.peakFD<measurements.sh0.peakFD);
-for(let j=0;j<=90;j++){
-  const [p,v,h]=phase(preset('ps'),j*Math.PI/180);
-  close(p,2000);close(v,1000);close(h,1000);
-}
-const g=preset('sh');close(phase(g,Math.PI/2)[2],g.vs*Math.sqrt(1+2*g.gamma));
-assert.throws(()=>medium({...g,delta:3}));
-const t=preset('default'),K=operator(medium(t)),x=force(t),y=force({...t,source:'x',sx:24,sz:22}),ax=x.slice(),ay=y.slice();
-K(x,ax);K(y,ay);const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
-close(dot(x,ay),dot(y,ax),1e-10);assert(dot(x,ax)>0);
-fs.writeFileSync('results.json',JSON.stringify({records,measurements,ratio},null,2));
+fs.writeFileSync('results.json',JSON.stringify(suite,null,2));

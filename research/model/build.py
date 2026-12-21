@@ -1,12 +1,12 @@
-"""Pack the interactive 3D elastic experiment into a self-contained HTML file."""
-from pathlib import Path
+"""Build one offline file. No external assets, runtime packages or server needed."""
 import json
+from pathlib import Path
 root=Path(__file__).resolve().parent
 def read(name):return (root/name).read_text()
-s=read('index.html')
-summary=json.loads(read('results.json'))
-for rec in summary['measurements'].values():rec.pop('trace')
-for tag,text in [('SOLVER',read('solver.js')+'\n'+read('presets.js')),('INTERFACE',read('render.js')+'\n'+read('interface.js')),
-    ('WEIGHTS',json.dumps(json.loads(read('model.json'))['weights'])),('PRIOR',read('stage4-weights.json')),('BENCH',json.dumps(summary))]:
-    s=s.replace('/*'+tag+'*/',text)
-(root/'Wavefield-Stage5.html').write_text(s)
+checks=json.loads(read('results.json'))
+for report in checks['modes'].values():report.pop('trace')
+checks['times']={k:{mid:{i:rec[i] for i in ('ms','speedup')} for mid,rec in row['solvers'].items()} for k,row in json.loads(read('benchmark.json'))['shots'].items()}
+package=read('index.html')+'\n<script id="solverCode">\n'+read('solver.js')+read('presets.js')+read('latent.js')
+package+='\nconst {simulate}=makeEngine(core,'+read('basis.json')+','+read('temporal.json')+');\n</script>\n'
+package+='<script>\nconst checks='+json.dumps(checks,separators=(',',':'))+';\n'+read('interface.js')+'\n</script>\n</body></html>\n'
+(root/'Wavefield-Stage6.html').write_text(package)

@@ -1,101 +1,84 @@
-# Wavefield Lab · Stage 5
+# Wavefield Lab · Stage 6
 
-Open **Wavefield-Stage5.html** locally in a modern desktop browser. It contains the elastic solver, fitted weights, views and control results. There are no network requests or runtime dependencies. The editable index.html is a template. Run build.py to bundle it.
+Open **Wavefield-Stage6.html** in a desktop browser. The numerical solver, spatial bases, fitted temporal weights and example results are embedded. No account, external service or installation is needed to run it. The file index.html is a build template.
 
-## Explore the experiment
+## Start with two experiments
 
-1. Start with **VTI dome**. Press replay, then drag a cube. The white star marks the source and the gold triangle marks the receiver. The 3D cutaway hides one quadrant of the rendered volume. Switch to **3D volume** for the whole cube or use a section to inspect a single plane.
-2. Select X, Y or Z displacement, magnitude, divergence or Curl Y. The first two maps share a frame-relative scale. Auto gain expands the forecast residual to its own peak. Switch to 1× gain to see its actual scale relative to the reference. The velocity view shows the material regions.
-3. Click any linked section to place the receiver. The other two planes intersect that point. Click the receiver trace to seek. The shaded part is shared input. Compare numerical amplitudes using the axes, values or CSV, since each new shot rescales the plots. Displacement has arbitrary units and spatial derivatives use metres.
-4. Try **P → S conversion**, then **No interface**. Compare Curl Y around 240 ms. The conversion preset uses isotropic materials so that the direct P pulse generates little rotation in the homogeneous control.
-5. Compare **SH · γ = 0.24** with **SH · γ = 0**. The receiver lies along X, perpendicular to the Y force. In the phase speed table, move the angle to 90° to inspect horizontal speeds.
-6. Try the ellipsoidal lens, which was excluded from training. Change either material or the source and compare the Stage 5 fit, transferred Stage 4 weights and exact rotation. Each uses the same full elastic spatial operator. The saved mode checks stay fixed. The live scores update after each simulation.
+1. Start on **VTI dome**. Compare Learned 16³, 20³ and 24³ under **Forecast method**. All three start from exactly the same two 41³ displacement fields. Drag a cube to rotate all three volumes. To judge residual size, select **1× gain** on the right. Auto gain scales the residual independently.
+2. Select **Curved channel**. The source is offset, the force points along X, and the reference has 49³ samples. The channel geometry was withheld from training. Switch between Learned 20³ and Fixed sine 20³. Compare both with **FD · 2 ms**.
+3. Click an orthogonal slice to place the receiver. Click the trace or the error chart to seek. The space bar starts and pauses playback, and the arrow keys step one displayed frame at a time. The star marks the source and the triangle marks the receiver. The cutaway only hides material in the rendering.
+4. For **P → S conversion** and **No interface**, compare the Curl Y signals near 240 ms. Inspect **Wave mode checks** before interpreting the result. Reloading a preset resets the receiver and selects Learned 20³. Compare with the full Stage 5 forecast to see the compression artifact.
+5. Export CSV includes all 41 time samples, flags for shared input versus forecast, paired three-component receiver signals and derivatives, full-volume errors, settings and the result of this single timing run. Error columns are fractions. Blank errors mark shared inputs. The reference and predicted volumes share the same frame-relative amplitude scale. The plots automatically rescale between shots.
 
-## What the tests measure
+## What was learned
 
-The reference is a simulation. The model knows the material map and both full displacement fields at handoff. It learns a time advance under a prescribed physical operator. These tests establish discrete solver agreement in a synthetic setting. Field observations, inversion from sparse receivers, open boundaries and speedups remain untested or outside this experiment.
+The experiment reuses the six trained temporal parameters from the supplied Stage 5 file in temporal.json. The new training code fits a regularized linear spatial autoencoder by proper orthogonal decomposition (POD). The encoder, decoder and propagation code operate on all three displacement fields. The spatial training objective is reconstruction with a smoothness penalty. It is separate from Stage 5's joint-embedding temporal training objective. The material map and physical spatial operator are supplied.
 
-The default 41³ dome uses 16 m spacing, a 14 Hz vertical force and handoff at 112 ms. Relative L₂ is √(Σ‖forecast − reference‖² / Σ‖reference‖²). The sums cover all three native components, all nodes and the 26 saved times from 120 through 320 ms. Calculations use float64 before float32 archival. CSV errors are fractions, and the UI shows percentages. Blank errors indicate input frames. The displayed fields, interpolated receiver traces and CSV amplitudes use archived samples.
+For each reference size, train.py uses a deterministic seed 606 + n with n = 32, 40 or 48 intervals. It generates 12 shots on uniform, flat, dipping and dome models. Shots use randomized source locations, frequencies, velocities and Thomsen parameters. snapshots.js returns 20 post-source frames per shot. The fit uses all 720 volumes, with a separate covariance for each grid. Within each frame, pool line profiles along X, Y and Z across the three displacement components and normalize the resulting Gram matrix to unit trace. Average these matrices to get G. The PCA fit uses the leading r eigenvectors of G − 0.001 L with L the positive 1D Dirichlet difference Laplacian. The penalty was chosen in development, including runs on the dome and lens. The channel was introduced after the choice.
 
-| Default dome time advance | Relative L₂ error |
-|---|---:|
-| Stage 5 elastic fit | 0.000209% |
-| Stage 4 acoustic fit on elastic operator | 0.001148% |
-| Exact discrete rotation | below 10⁻⁸% |
+Rotate the learned basis by orthogonal Procrustes alignment to a truncated sine interpolant for spatial locality. Pad the endpoints with zeros to get the (n + 1) by r orthonormal matrix D. Apply Dᵀ along all three axes to encode each component, and D along each axis to decode. The equal-rank sine control uses the same alignment, reduced physics and time stepping with a fixed sine span. The size ratio (n + 1)³ / r³ counts stored displacement values including fixed reference faces. It excludes temporaries, the medium and output archives. Actual memory savings depend on what is retained.
 
-One recorded run took 236 ms for the finite-difference forecast and 437 ms for the Stage 5 fit. These measurements include setup after handoff and exclude obtaining the shared input, scoring, archival, rendering and worker transfer. The polynomial evaluation makes multiple passes over the entire grid. There is no demonstrated speedup. Stage 5 uses full resolution throughout to retain the shorter shear wavelengths.
+## Propagation
 
-| Paired experiment | Geometric estimate | FD peak | Forecast peak |
-|---|---:|---:|---:|
-| Flat contrast, Curl Y | 220.9 ms | 240 ms | 240 ms |
-| Y force, γ = 0.24 | 164.4 ms | 176 ms | 176 ms |
-| Y force, γ = 0 | 200.0 ms | 216 ms | 216 ms |
+- The reference is Stage 5's constant-density 3D elastic VTI solver. It advances three staggered displacements at 1 ms using six stresses, harmonic averaging of shear stiffness at edges, vertical symmetry and fixed outer samples. The box is 640 m per side. Z increases downward. The walls can reflect and convert waves. Amplitudes are arbitrary.
+- A 22 m Gaussian body force or discrete gradient is driven by a Ricker pulse peaking at zero. With f in Hz the final shared time is H = 8 ceil(1500 / (8 f)) ms. Inputs are the fields at H−1 and H ms. No later reference fields feed the forecast. The 2 ms control uses two initial 1 ms steps to establish the pair at H and H+2, then multiplies the original stiffness action by four per step. A stability check rejects unsupported settings.
+- Let B be the unit backward difference and X = (B D)ᵀ(B D). The reduced derivative is T = Dᵀ B D. In latent coordinates normal and shear terms use T and its adjoint, with consistent signs. Restore gradient energy with R = X − Tᵀ T and J = X − T Tᵀ weighted by material A. For a single uniform material the reduced operator agrees with direct orthogonal projection of the fine operator. The tests check this for every grid, rank and encoder.
+- With heterogeneous material the solver averages the normal and edge shear stiffness fields onto latent locations with normalized triangular weights. This approximation and the material-A correction can distort interfaces. Compression can also introduce spurious rotational components.
+- For stiffness eigenvalue x, Stage 5 fits a rotation phase θ(x) = √x (w₀ + w₁ x + w₂ x²). The first compressed forecast uses the Stage 5 encoder and rotation evaluated by Chebyshev expansion on the reduced operator. Each subsequent 8 ms jump implements z_next = P(K) z_now − z_prev. A cubic P approximates 2 cos(8 θ) with matched constant, initial slope and value at x = 0.012. The code checks the endpoints and stationary points on a conservative spectral interval. If the trial cubics are unsuitable, a Chebyshev approximation of the original rotation is used. This is a physics-constrained forecast with a learned spatial representation and inherited time law.
+- Stage 5 full and exact rotation use the full reference grid. The latter uses the analytical discrete phase as a numerical control. All methods return three full-resolution displacement fields every 8 ms up to 320 ms. Step and score calculations use float64. UI playback arrays use float32.
 
-Peaks are the largest absolute samples in a ±32 ms window about each geometric estimate. Sampling is every 8 ms. A first-break pick would identify the onset of an arrival and can precede the pulse peak. Finite bandwidth, grid dispersion, fixed walls and near-field contributions can shift the measurements. The P → S preset has only 4.17 intervals per vertical S wavelength in A at peak frequency. Inspect the dispersion warning when changing the model.
+## How to interpret the results
 
-- The conversion comparison uses a 49³ grid, an 18 Hz explosion at (320, 320, 200) m and a receiver at (480, 320, 293.33) m. The flat interface is halfway between z indices 29 and 30 at about 393.33 m. P/S speeds are 2000/1000 m/s above and 3000/1600 m/s below. Minimize P-down plus S-up travel time along the interface. Within the same window the reference RMS of Curl Y is 0.005290 with the interface and 0.0001089 in uniform A, a ratio of 48.6. This is consistent with P-to-S conversion. Curl alone cannot uniquely attribute arrivals to a mode.
-- The SH comparison uses the uniform upper dome material, a 14 Hz Y force at cube center and a receiver 240 m along X. Only γ changes. The horizontal SH phase speed is Vs0 √(1 + 2γ). The 40 ms advance is measured between sampled peaks.
+All vector errors pool the three native components, all grid samples and all displayed times strictly after H. For the reference sequence u, latent predictions z and orthonormal synthesis map D₃, the squared error splits into two parts.
 
-## Numerical method
+    ‖u − D₃ z‖² = ‖u − D₃ D₃ᵀ u‖² + ‖D₃ᵀ u − z‖²
 
-The nominal 640 m cube has 33³, 41³ or 49³ nodes. X and Y are horizontal, Z increases downward. Density is constant, the symmetry axis is vertical, and outer displacement samples are fixed on all six sides. Reflections and conversions from the box are possible. The model excludes attenuation and a free surface. Amplitudes are uncalibrated.
+Divide by ‖u‖² and take square roots to get the three relative errors reported in the interface. The first term measures the representation limit. The second includes reduced stiffness and temporal evolution errors. Reference encodings used for this diagnostic are computed after each prediction and excluded from its timing.
 
-For the [VTI stiffness convention, see Li and Mallick, Appendix A, Eqs. A1–A5](https://doi.org/10.1093/gji/ggu445). Density-normalized moduli use the positive branch for C13 + C44.
+| Forecast | Dome speed | Dome error | Channel speed | Channel error |
+|---|---:|---:|---:|---:|
+| Learned 16³ | 1.96× | 19.02% | 2.58× | 11.37% |
+| Learned 20³ | 1.05× | 11.36% | 1.52× | 5.04% |
+| Learned 24³ | 0.58× | 9.31% | 0.89× | 2.58% |
+| Fixed sine 20³ | 1.01× | 11.78% | 1.59× | 4.74% |
+| Full grid 2 ms FD | 1.98× | 0.864% | 2.04× | 0.662% |
+| Stage 5 full | 0.49× | 0.000209% | 0.47× | 0.000191% |
 
-    C33 = Vp0²                         C44 = Vs0²
-    C11 = (1 + 2ε) C33                 C66 = (1 + 2γ) C44
-    C12 = C11 − 2 C66
-    C13 = √[(C33 − C44)(C33 − C44 + 2δ C33)] − C44
+The dome and channel are different experiments. They change geometry, source, frequency and resolution together. Avoid attributing differences between them solely to grid size. For the dome the 20³ forecast has 5.22% projection error and 10.09% dynamics error. The learned basis wins slightly over the sine basis on the dome and loses slightly on the channel. The 2 ms full-grid control is a better speed and accuracy choice than 20³ on both. These are solver comparisons on synthetic data. Field-data accuracy and generalization to larger surveys are unknown.
 
-The code scales stiffness by (0.001 / dx)², checks positive definiteness and requires 12 times the maximum scaled Kelvin stiffness eigenvalue to be below four. This conservative bound guards the 1 ms step. Normal strains use backward differences of positive half-cell displacements. Engineering shear uses forward cross differences with harmonic averaging of four adjacent shear moduli at an edge. Six stresses yield the symmetric positive operator K = Bᵀ C B with strain operator B. The reference advances u(t+1) = 2u(t) − u(t−1) − K u(t) + force(t).
+benchmark.js uses Node.js 24.24.0 on Linux x64, one warmup per method and shot, five timed trials with rotating order, and the ratio of median 1 ms reference time to median forecast time. Start timing at the shared handoff. Include method setup, encoding, reduced model construction, stepping and all full-field reconstructions. Exclude generation of the common fine material and inputs, loading the fitted models, storage of frames, error diagnostics and rendering. The 1 ms reference medians were 363.3 ms and 599.7 ms. The 20³ dome timing ranges overlap the reference range. Small speed differences should be treated cautiously. Browser timings can differ. The interactive comparison itself runs both methods.
 
-A unit-norm Gaussian force or its negative discrete gradient uses a 22 m width in the UI. A Ricker pulse peaks at t = 0. Its support runs from −H through H−1 ms with H = 8 ceil(1500 / (8 f)) and f in Hz. The solver initializes at rest. The predictor sees u(H−1), u(H) and K. All forecasts after H are autonomous. Receiver components are averaged onto material nodes. Divergence lives at the nodes, and Curl Y averages the four neighboring XZ edge values. Both diagnostics can include multiple modes in VTI.
+The 20³ forecast matches the sampled SH peaks at 176 and 216 ms when γ = 0.24 and 0, respectively. The P → S preset has 38.95% vector error. Within ±32 ms of the 220.89 ms geometric estimate, the interface and uniform reference curl RMS ratio is 48.56×. The compressed prediction gives about 1.17× because it adds rotation even in the control. A correct peak time alone is insufficient to identify the converted wave. Use the full model for this check. The 49³ grid resolves the 18 Hz vertical S wavelength in material A with only 4.17 grid intervals, so numerical dispersion is also relevant.
 
-## JEPA-style temporal predictor
+## Rebuild and reproduce
 
-This is a constrained six-parameter joint-embedding model. The spatial operator and rotation form supply most of the physics. A fixed displacement channel anchors the representation. For an eigenvalue q² of K and the corresponding modal displacement P, the encoder and predictor use
-
-    x = P(t)
-    y = ((P(t) − P(t−1))/q − h q x) (1 + b q² + d q⁴)
-    θ = q (w0 + w1 q² + w2 q⁴)
-    x̂ = cos(ℓθ) x + sin(ℓθ) y
-    ŷ = cos(ℓθ) y − sin(ℓθ) x
-
-train.py generates 24 synthetic shots with seed 505 on 9³ grids. Uniform, flat, dipping and dome media use four source types. Dense independent assembly and eigendecomposition produce modal pairs. For each shot and lag, 128 modes with q below 0.62 and state norm above 10⁻⁵ of the shot maximum are sampled. Each pair shares the context normalization. PyTorch fits squared embedding error at lags 1, 4, 8, 16, 48, 96 and 176 ms. The target encoder uses 85% current weights and 15% previous target weights per update with stopped gradients. Training uses 60 L-BFGS outer iterations, gradually extends the lag range and freezes the encoder for the first four iterations.
-
-At inference, a Chebyshev expansion of degree at most 20 on the bounded spectrum applies the fitted law without forming an eigenbasis. The first prediction uses both handoff fields. Later steps use the identity P(t+8) + P(t−8) = 2 cos(8θ) P(t). The exact control substitutes θ = 2 asin(q/2), h = 1/2 and gain (1 − q²/4)^(−1/2). This control tests the matrix-free implementation against the same discrete time integrator.
-
-## Reproduce
-
-From the extracted directory, rebuild and verify the bundled worker using the shipped model and results.
+Use the extracted directory. The build reads the saved coefficients and numerical reports. To rebuild the single file and check the bundled worker with only Python 3 and Node.js, run
 
 ```sh
 python3 build.py
 node test-worker.js
 ```
 
-To refit and regenerate all numerical fixtures and results in a working copy, run the following commands. The saved run used Python 3.12, NumPy 2.3.5, PyTorch 2.15.0 and Node.js 24.24.0. Different numerical libraries can change fitted weights and timings.
+To regenerate the spatial fit and numerical reports, use a working copy. The experiment used NumPy 2.3.5. The temporal parameters are frozen from Stage 5. To refit just the bases using the saved covariance matrices, substitute python3 train.py --cached for the training command.
 
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install numpy torch
-export VECLIB_MAXIMUM_THREADS=2 OPENBLAS_NUM_THREADS=2
-python train.py
-python validate.py
+python3 -m pip install numpy
+OPENBLAS_NUM_THREADS=1 python3 train.py
 node test.js
-python build.py
+node benchmark.js
+python3 build.py
 node test-worker.js
 ```
 
-Optional interface tests use simulated DOM controls and real canvas surfaces. They check the shipped rounded results, interactions and CSV data. The plot uses the reference renderer and measured trace arrays. A Node worker runs the app's embedded numerical payload and tests transferable buffers. These checks exclude live browser layout and the native file download dialog.
+The optional UI component tests and figure use real 2D canvas surfaces with simulated controls. These test the bundled scripts, CSV content, playback, navigation and selection. They exclude native browser layout, file dialogs and browser-specific worker permissions.
 
 ```sh
 npm install --no-save @napi-rs/canvas@0.1.100
 node test-interface.js --plot
 ```
 
-- solver.js and presets.js implement the reference, predictor, field sampling and experiments. render.js and interface.js implement the interactive views.
-- default.json, train.py, model.json and stage4-weights.json contain the training defaults, fit procedure, fitted weights, loss, shot configurations and previous coefficients.
-- validate.py generates checks.json from a separate Python stress-divergence calculation, five small dense modal comparisons and a 41³ reference.
-- test.js checks the fixtures, stiffness guard, operator symmetry, phase speeds, paired experiments and exact control. It writes results.json with unscaled errors, single-run timings and all receiver samples.
+- solver.js and presets.js contain the reference and the six preset configurations.
+- train.py and snapshots.js produce covariance.json and basis.json. default.json holds the starting training settings.
+- latent.js implements the spatial transforms, reduced stiffness, comparators, propagators and scoring.
+- index.html and interface.js contain the editable layout and controls. build.py produces the bundled application.
+- test.js writes results.json. benchmark.js writes benchmark.json, including individual trials. plot.js uses the plotted fields and benchmark numbers.
