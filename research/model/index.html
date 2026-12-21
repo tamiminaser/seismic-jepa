@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wavefield Lab · 2D acoustic propagation</title>
+<style>
+:root{--bg:#f4f6f8;--ink:#162435;--gray:#596b7f;--line:#dce3e9;--teal:#087969;--blue:#2464ce;--violet:#9046c6;--mono:"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}button,select,input[type=range]{cursor:pointer}button,select{border:1px solid #d2dae2;background:white;border-radius:8px;font-size:13px;font-weight:550;padding:0 12px;min-height:35px}button,nav,.row,.brand,.key,header,.mhead,.buttons,.control,.markers,.colorbar{display:flex;align-items:center;gap:8px}button:hover,select:hover{background:#f2f6f7;border-color:#b8c6cf}button:active{transform:translateY(1px)}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #67c0b8;outline-offset:3px}
+svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.wrap{width:min(1220px,94%);margin:auto}.split{justify-content:space-between}.top{background:white;border-bottom:1px solid var(--line)}nav{height:62px}.brand{font-size:18px;font-weight:700;letter-spacing:-.6px;gap:10px}.brand svg{width:33px;height:33px;background:var(--teal);color:white;padding:5px;border-radius:9px}.navtag{margin-left:9px;padding-left:17px;border-left:1px solid var(--line);font-size:13px;color:var(--gray);font-weight:500;letter-spacing:0}.ghost{border-color:transparent;background:transparent}.subtle{color:var(--gray)}header{margin:23px 0 18px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,2.25vw,30px);letter-spacing:-1px;font-weight:680}h2{letter-spacing:-.35px;font-weight:640;font-size:16px}h3{font-size:15px;margin-top:20px}p{line-height:1.55}.settings,.panel{border:1px solid var(--line);background:white;box-shadow:0 2px 4px #22334404;border-radius:14px}
+.settings{display:grid;grid-template-columns:1.1fr 1fr .85fr .94fr auto;align-items:center;gap:24px;padding:16px 20px;margin-bottom:16px}.setting{display:grid;gap:9px;font-size:13px;font-weight:550}.setting output{font-family:var(--mono);font-weight:550;font-size:13px;color:var(--teal)}.setting select{height:33px;min-height:30px;padding:0 8px;width:100%}.setting label{display:flex;justify-content:space-between;gap:10px}
+input[type=range]{width:100%;margin:0;height:18px;appearance:none;background:transparent;--pct:50%;--fill:var(--teal);min-width:40px}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:6px;background:linear-gradient(90deg,var(--fill) var(--pct),#e3e9ed var(--pct))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;height:15px;width:15px;border-radius:100%;background:var(--fill);border:2px solid white;box-shadow:0 0 0 1px var(--fill);margin-top:-5px}
+input[type=range]::-moz-range-track{height:5px;background:#e3e9ed}input[type=range]::-moz-range-progress{background:var(--fill);height:5px}input[type=range]::-moz-range-thumb{background:var(--fill);border:2px solid white;border-radius:100%;width:13px;height:13px}
+#reset{padding:0 8px}.settings .row{gap:4px}.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:0 18px}.mhead{height:52px;justify-content:space-between}.mhead select{border:none;background:#eff3f6;font-size:12px;min-height:26px;padding:0 5px}.mhead .subtle{font-size:12px}.field{position:relative;aspect-ratio:1/1;background:#091529;border-radius:9px;overflow:hidden;cursor:crosshair}.field canvas{width:100%;height:100%;display:block}.field .badge{position:absolute;top:10px;left:10px;color:#c9d7e5;font:11px var(--mono);letter-spacing:.1px;background:#0b172bbb;padding:5px 7px;border-radius:5px;pointer-events:none}
+.markers,.colorbar{font-size:12px;color:var(--gray);gap:7px}.keys{padding:13px 18px;flex-wrap:wrap;gap:12px}.markers{gap:17px}.key{gap:5px}.key svg{width:15px;height:15px}.src{color:#132234}.rec{color:#c98700}.gradient{width:116px;height:8px;background:linear-gradient(to right,#a9fafa,#26c5ec,#185cb1,#091529,#8c313f,#fb7340,#ffe5a1);border-radius:8px}
+.control{padding:13px 18px 15px;border-top:1px solid #e7ebee;gap:14px}.icon{justify-content:center;width:32px;height:32px;min-height:32px;padding:0;flex:none}#play{width:40px;height:40px;background:var(--teal);color:white;border:0;border-radius:50%}#play:hover{background:#056558}#play svg{width:19px;height:19px;fill:currentColor;stroke-width:1}.buttons{gap:5px}.time{font:13px var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}.time b{font-size:14px}.time span{color:var(--gray)}#rate{min-height:30px;font-size:12px;padding:0 6px}.track{flex:1;position:relative;display:flex;align-items:center}.track input{z-index:1;position:relative}.track:before{content:"";position:absolute;left:var(--start);height:16px;width:2px;bottom:1px;background:#879ab2;z-index:2;pointer-events:none}.stage{font-size:12px;border-radius:6px;padding:5px 9px;background:#e5f5f0;color:#0b7466;font-weight:600;white-space:nowrap}.stage[data-warm=true]{background:#eff3f6;color:var(--gray)}
+.bottom{margin:16px 0;display:grid;grid-template-columns:minmax(0,2.05fr) minmax(275px,1fr);gap:16px}.chart,.metrics{padding:18px 20px}.chart .row{flex-wrap:wrap}.hint{font-size:12px;color:var(--gray);line-height:1.5}.legend{font-size:12px;gap:14px}.line{width:20px;border-top:2.5px solid var(--blue)}.line.pred{border-top:2px dashed var(--violet)}#trace{display:block;width:100%;height:155px;cursor:crosshair;margin-top:8px;touch-action:pan-y}.chart p{margin-top:3px}.metrics h2{margin-bottom:5px}.metrics .row{padding:7px 0;font-size:13px}.metrics b{font:600 14px var(--mono)}.metrics .big{font-size:24px;letter-spacing:-1px;color:var(--teal)}.metrics .rule{height:1px;background:var(--line);margin:4px 0 6px}.metrics .hint{margin-top:3px}.inf{padding:0;min-height:22px;border:0;background:none;color:var(--gray)}footer{padding:0 0 24px;font-size:12px;color:var(--gray)}dialog{border:0;border-radius:16px;padding:24px;width:min(94%,595px);color:var(--ink);box-shadow:0 12px 75px #0a162b33}dialog::backdrop{background:#0c20385e}dialog p{margin:6px 0 10px;color:#405165}dialog h2{font-size:21px}dialog .formula{font:13px/1.5 var(--mono);background:var(--bg);padding:12px;border-radius:8px}dialog header{margin:0 0 10px}#busy{display:none;color:var(--teal);font-size:13px;font-weight:600}body.busy #busy{display:inline}body.busy .experiment{opacity:.48;pointer-events:none}.experiment{transition:opacity 100ms}#notice{line-height:1.4;color:#b44414;font-size:13px}
+@media(min-width:1500px){.wrap{width:min(1320px,90%)}}@media(max-width:1000px){.settings{gap:15px;padding:15px}.maps{gap:10px;padding:0 13px}.mhead .subtle,.optional{display:none}.control{gap:10px}.keys{padding:12px 13px}.mhead h2{font-size:15px}.metrics,.chart{padding:15px}.markers{gap:10px}.brand{font-size:17px}}
+@media(max-width:780px){.settings{grid-template-columns:1fr 1fr}.setting{gap:6px}.settings #reset{grid-column:1/-1;min-height:26px;padding:0;justify-content:center;background:#f5f7f9}.settings{gap:11px 20px}.bottom{grid-template-columns:1fr}.mhead h2{font-size:14px}.mhead{height:43px}.navtag,.stage{display:none}header{margin:17px 0 14px}.control{flex-wrap:wrap;padding:11px 14px}.track{order:-1;flex-basis:100%;width:100%}#rate{margin-left:auto}.keys{justify-content:center}.colorbar{width:100%;justify-content:center}.mhead select{max-width:72px}footer{flex-wrap:wrap}}
+@media(max-width:600px){.brand{font-size:16px}.brand svg{width:29px;height:29px}.buttons{gap:3px}nav{height:54px}nav button{padding:0 8px;font-size:12px}nav button svg{display:none}.settings{padding:12px;gap:10px}.setting,.setting output{font-size:12px}.setting label{flex-wrap:wrap;gap:4px}.setting select{font-size:12px}.maps{grid-template-columns:1fr 1fr;gap:0 9px;padding:0 10px}.maps article:last-child{width:calc(50% - 4px);grid-column:1/-1;justify-self:center}.mhead{height:38px}.mhead h2{font-size:13px}.mhead select{font-size:11px;padding:0 2px;min-height:22px}.field{border-radius:7px}.keys{gap:7px}.markers,.colorbar{font-size:11px}.markers{gap:9px}.gradient{width:82px}.time,.time b{font-size:12px}.time span{display:none}.control{gap:8px}#play{width:34px;height:34px}.icon{width:26px}.chart .legend{gap:9px}#rate{padding:0 3px}.chart,.metrics{padding:13px}.hint{font-size:11px}header .subtle{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="top"><nav class="wrap split">
+<div class="brand"><svg viewBox="0 0 24 24"><path d="M1 12h3l2-6 3 14 3-17 3 14 2-9 2 4h4"/></svg>Wavefield Lab<span class="navtag">Experiment 01</span></div>
+<div class="buttons"><button class="ghost" id="method"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Method</button>
+<button id="download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export CSV</button></div>
+</nav></div>
+<main class="wrap">
+<header class="split"><h1>2D acoustic propagation</h1><span id="busy" role="status">Computing wavefields…</span><span class="subtle">Homogeneous medium &nbsp;·&nbsp; 960 × 960 m &nbsp;·&nbsp; 1 ms step</span></header>
+<div class="settings">
+<div class="setting"><label for="speed">Wave speed <output id="speedVal"></output></label><input id="speed" type="range" min="1500" max="3000" step="50" value="2000"></div>
+<div class="setting"><label for="freq">Peak frequency <output id="freqVal"></output></label><input id="freq" type="range" min="14" max="34" step="1" value="24"></div>
+<div class="setting"><label for="source">Source position</label><select id="source"><option value="96,96">Center</option><option value="62,76">Upper left</option><option value="96,40">Shallow</option><option value="144,130">Lower right</option></select></div>
+<div class="setting"><label for="modes">Latent modes</label><select id="modes"><option value="48">48 × 48</option><option value="36">36 × 36</option><option value="24">24 × 24</option></select></div>
+<button class="ghost subtle" id="reset"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .8 6"/></svg>Reset</button>
+</div>
+<p id="notice" role="alert"></p>
+<div class="experiment">
+<section class="panel">
+<div class="maps">
+<article><div class="mhead"><h2>Finite difference</h2><span class="subtle">Reference</span></div><div class="field"><canvas id="fd" aria-label="Reference pressure. Click to move receiver."></canvas></div></article>
+<article><div class="mhead"><h2>JEPA prediction</h2><span class="subtle" id="compression"></span></div><div class="field"><canvas id="pred" aria-label="Predicted pressure. Click to move receiver."></canvas></div></article>
+<article><div class="mhead"><h2>Residual</h2><select id="gain" aria-label="Residual display gain" title="Residual display gain"><option value="1">1× gain</option><option value="5">5× gain</option><option value="20" selected>20× gain</option><option value="100">100× gain</option><option value="1000">1000× gain</option></select></div><div class="field"><canvas id="diff" aria-label="Prediction minus reference. Click to move receiver."></canvas></div></article>
+</div>
+<div class="row split keys">
+<div class="markers"><span class="key"><svg class="src" viewBox="0 0 20 20"><path d="M10 2v16M2 10h16M4 4l12 12M16 4 4 16"/></svg>Source</span><span class="key"><svg viewBox="0 0 20 20"><path fill="#f9bd3d" stroke="#956604" d="M2 4h16l-8 13z"/></svg>Receiver</span><span>Click a map to move it</span></div>
+<div class="colorbar"><span>−</span><div class="gradient"></div><span>+</span><span>Pressure<span class="optional"> · frame normalized</span></span></div>
+</div>
+<div class="control">
+<div class="buttons">
+<button class="ghost icon" id="replay" aria-label="Replay from zero" title="Replay from zero"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .8 6"/></svg></button>
+<button class="ghost icon" id="back" aria-label="Previous frame" title="Previous frame (←)"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7Z" fill="currentColor"/></svg></button>
+<button class="icon" id="play" aria-label="Play" title="Play or pause (space)"><svg viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/></svg></button>
+<button class="ghost icon" id="next" aria-label="Next frame" title="Next frame (→)"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z" fill="currentColor"/></svg></button></div>
+<span class="time"><b id="clock">160 ms</b><span> / 360 ms</span></span>
+<div class="track" title="Gray mark indicates the end of the input window"><input type="range" min="0" max="90" value="40" id="time" aria-label="Simulation time"></div>
+<span class="stage" id="stage"></span>
+<select id="rate" title="1× plays 50 ms of simulated time per second" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div>
+</section>
+<section class="bottom">
+<div class="panel chart">
+<div class="row split"><h2>Receiver trace</h2><div class="row legend"><span class="key"><i class="line"></i>Reference</span><span class="key"><i class="line pred"></i>JEPA</span></div></div>
+<p class="hint" id="receiver"></p>
+<canvas id="trace" aria-label="Pressure at the receiver over time in milliseconds. Click to seek."></canvas>
+<p class="hint" id="window"></p>
+</div>
+<div class="panel metrics">
+<div class="row split"><h2>Forecast error</h2><button class="inf" id="info" aria-label="How errors are calculated"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.2"/></svg></button></div>
+<div class="row split"><span>Full forecast · relative L₂</span><b class="big" id="total"></b></div>
+<div class="row split"><span>Compression</span><b id="cut"></b></div>
+<div class="row split"><span>Latent prediction</span><b id="dyn"></b></div>
+<div class="rule"></div>
+<div class="row split"><span id="current">Current frame</span><b id="frameError"></b></div>
+<p class="hint">Squared component errors add to the squared total. Display gain does not affect these values.</p>
+</div>
+</section>
+</div>
+<footer class="row split"><span>Ricker point source &nbsp;·&nbsp; 5 m grid &nbsp;·&nbsp; Reflecting boundaries</span><span id="sourceLabel"></span></footer>
+</main>
+<dialog id="about">
+<header class="split"><h2>How the forecast works</h2><button id="close" class="ghost icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+<p>A point source emits a Ricker wavelet into a uniform acoustic medium. Time zero is the peak of the source pulse. The initial simulation begins before that peak.</p>
+<h3>1 &nbsp; Finite-difference reference</h3>
+<p>A five-point stencil advances pressure every millisecond on a 193 × 193 grid. Zero pressure at the outer edges creates reflections with reversed polarity. Each map spans 960 m horizontally and in depth, with grid lines every 240 m. Depth increases downward.</p>
+<h3>2 &nbsp; Spectral JEPA-style prediction</h3>
+<p id="handoff"></p>
+<p>The encoder projects each field onto low-frequency sine modes and learns a scaling and shear for the pressure change. A learned rotation advances each latent pair. An inverse sine transform recovers pressure. Fewer modes discard more short wavelengths.</p>
+<p>Six fitted coefficients come from joint-embedding prediction on 36 synthetic shots using a moving-average target encoder. The physics determines the basis and rotation structure. This is a small, specialized surrogate for this solver. It does not establish a speedup or validity for layered or 3D media.</p>
+<p>Training speeds were 1,500, 1,750, 2,250, 2,500, 2,750 and 3,000 m/s at 14, 18, 22, 26, 30 and 34 Hz. Training horizons reached 176 ms. Later predictions extrapolate in time.</p>
+<h3>3 &nbsp; Read the comparison</h3>
+<p>Use the circular arrow to replay from zero. At 1×, each second of playback advances the simulation by 50 ms. The maps share the reference frame’s peak absolute amplitude. The residual is prediction minus reference, multiplied by the selected gain. Colors saturate at the scale limits. The trace shows unscaled samples every 4 ms, in arbitrary pressure units.</p>
+<p class="formula">Relative L₂ = ‖prediction − reference‖₂ / ‖reference‖₂</p>
+<p>Full forecast error uses every interior point and every displayed time strictly after the handoff. Compression measures the discarded modes. Latent prediction measures the difference within retained modes. Both use the full reference norm. The two components are orthogonal.</p>
+<p>Try 24 × 24 modes, then switch back to 48 × 48. Watch the loss of fine rings in the prediction and compare the receiver peaks. Use Space for playback and ← / → to step.</p>
+</dialog>
+<script>
+/*SOLVER*/
+const weights=/*WEIGHTS*/;
+</script>
+<script>
+/*INTERFACE*/
+</script>
+</body></html>
