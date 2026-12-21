@@ -1,28 +1,33 @@
-"""Independent spatial eigendecomposition and FD checks for the JS implementation."""
+"""Independent full-grid FD fixtures and small-grid dense modal forecasts."""
 from train import *
 weights=np.array(json.loads((ROOT/'model.json').read_text())['weights'])
-def check(n,kind,depth,speed,other,freq,sx,sz,receivers,modal):
-    speedmap=np.where(geometry(n,kind,depth),other,speed)
-    H=handoff(freq)
-    if modal:q,V,r=eigensystem(speedmap)
+base=json.loads((ROOT/'cases.json').read_text())
+def checks(cfg,n):
+    modal=n<192
+    H=handoff(cfg['freq'])
+    if modal:
+        q,P,Q=eigensystem(cfg,n)
+        assert q.min()>1e-8
+    probes=[(5,11),(14,15),(18,6)] if modal else [(156,96),(96,156),(144,132),(120,146)]
     rows=[]
-    for t,p in enumerate(reference(speedmap,freq,sx,sz,360)):
-        if modal and t==H-1:prev=V.T@(p.ravel()/r)
+    for t,p in enumerate(reference(cfg,n)):
+        if modal and t==H-1:prev=P@p.ravel()
         if modal and t==H:
-            u=V.T@(p.ravel()/r)
+            u=P@p.ravel()
             _,v=encode(u,(u-prev)/q,q,weights[:3])
-            a,b,d=weights[3:]
-            theta=q*(a+b*q**2+d*q**4)
+            w0,w1,w2=weights[3:]
+            theta=q*(w0+w1*q**2+w2*q**4)
         if t%4:continue
         hat=p
         if modal and t>H:
-            arg=(t-H)*theta
-            hat=(r*(V@(u*np.cos(arg)+v*np.sin(arg)))).reshape(p.shape)
-        rows.append([t,np.linalg.norm(p),*[p[z-1,x-1] for x,z in receivers],
-            *([hat[z-1,x-1] for x,z in receivers] if modal else [])])
-    return dict(config=dict(kind=kind,depth=depth,speed=speed,other=other,freq=freq,sx=sx,sz=sz),
-        n=n,receivers=receivers,modal=modal,rows=rows)
+            angle=(t-H)*theta
+            hat=(Q@(np.cos(angle)*u+np.sin(angle)*v)).reshape(p.shape)
+        rows.append([t,np.linalg.norm(p[1]),*[p[1,z-1,x-1] for x,z in probes],
+            *([hat[1,z-1,x-1] for x,z in probes] if modal else [])])
+    return dict(cfg=cfg,n=n,probes=probes,modal=modal,rows=rows)
 if __name__=='__main__':
-    cases=[check(32,k,19,1850,2850,22,14,9,[(16,14),(23,26),(19,20)],True) for k in ['flat','dip','fold','lens']]
-    cases+= [check(192,k,112,1800,2800,22,96,74,[(121,74),(146,148)],False) for k in ['flat','dip','fold','lens']]
+    cases=[]
+    for k in ['uniform','flat','dip','fold','lens']:
+        cases.append(checks(dict(base,kind=k,depth=14,sx=9,sz=8),20))
+        cases.append(checks(dict(base,kind=k),192))
     (ROOT/'checks.json').write_text(json.dumps(cases))

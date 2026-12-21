@@ -1,4 +1,4 @@
-"""Fit a JEPA-style spectral rotation to variable-speed acoustic snapshots."""
+"""Fit a JEPA-style spectral rotation to pseudo-acoustic VTI snapshots."""
 from pathlib import Path
 import math, json
 import numpy as np
@@ -7,59 +7,94 @@ ROOT=Path(__file__).parent
 def geometry(n,kind,depth):
     """Mask of material B. Interior arrays indexed [z-1, x-1]."""
     z,x=np.mgrid[1:n,1:n]
+    if kind=='uniform':return z<0
     if kind=='flat':return z>=depth
     if kind=='dip':return z>=depth+(x-n/2)*.32
     if kind=='fold':return z>=depth-.105*n*np.cos(2*np.pi*(x-n/2)/(.84*n))
     if kind=='lens':return ((x-.52*n)/(.25*n))**2+((z-depth)/(.108*n))**2<=1.
     raise ValueError(kind)
 def handoff(f): return 4*math.ceil(1500/f/4)
-def reference(speed,freq,sx,sz,end):
-    c2=(speed/5000)**2
-    assert c2.max()<.5
-    a,b,d=[np.zeros((len(speed)+2,)*2) for _ in range(3)]
-    H=handoff(freq)
+def medium(cfg,n):
+    B=geometry(n,cfg['kind'],cfg['depth'])
+    r2=(np.where(B,cfg['other'],cfg['speed'])/5000)**2
+    a=1+2*np.where(B,cfg['epsB'],cfg['eps'])
+    b=np.sqrt(1+2*np.where(B,cfg['delB'],cfg['delA']))
+    assert (a>=b**2-1e-12).all() and (r2*(1+a)).max()<1
+    return r2*a,r2*b,r2
+
+def reference(cfg,n,end=360):
+    a,b,c=medium(cfg,n)
+    sx,sz=cfg['sx'],cfg['sz']
+    o,p,d=[np.zeros((2,n+1,n+1)) for _ in range(3)]
+    z,x=np.mgrid[1:n,1:n]
+    if cfg['source']=='point':g=((x==sx)&(z==sz)).astype(float)
+    else:
+        g=np.exp(-((x-sx)**2+(z-sz)**2)/8)
+        g/=g.sum()
+    injection=np.array([g*(a+b)/(b+c),g])
+    H=handoff(cfg['freq'])
     for t in range(-H,end+1):
-        p=b[1:-1,1:-1]
-        if t>=0: yield p.copy()
-        d[1:-1,1:-1]=2*p-a[1:-1,1:-1]+c2*(b[:-2,1:-1]+b[2:,1:-1]+b[1:-1,:-2]+b[1:-1,2:]-4*p)
+        f=p[:,1:-1,1:-1]
+        if t>=0:yield f.copy()
+        xx=p[0,1:-1,:-2]+p[0,1:-1,2:]-2*f[0]
+        zz=p[1,:-2,1:-1]+p[1,2:,1:-1]-2*f[1]
+        dest=d[:,1:-1,1:-1]
+        dest[:]=2*f-o[:,1:-1,1:-1]
+        dest[0]+=a*xx+b*zz
+        dest[1]+=b*xx+c*zz
         if t<H:
-            arg=(np.pi*freq*t*.001)**2
-            d[sz,sx]+=(1-2*arg)*np.exp(-arg)
-        a,b,d=b,d,a
-def eigensystem(speed):
-    # H=-D² Laplacian is similar to -D Laplacian D, D=c*dt/dx.
-    m=len(speed)
-    L=2*np.eye(m)-np.eye(m,k=1)-np.eye(m,k=-1)
-    A=np.kron(L,np.eye(m))+np.kron(np.eye(m),L)
-    r=speed.ravel()/5000
-    e,V=np.linalg.eigh(r[:,None]*A*r[None,:])
-    return np.sqrt(e),V,r
-def samples(seed=93):
+            arg=(np.pi*cfg['freq']*.001*t)**2
+            dest+=injection*((1-2*arg)*np.exp(-arg))
+        o,p,d=p,d,o
+
+def eigensystem(cfg,n):
+    # H=M L with L=diag(Lx,Lz). Transform by L^(1/2) to a symmetric problem.
+    m=n-1
+    d=2*np.eye(m)-np.eye(m,k=1)-np.eye(m,k=-1)
+    w,V=np.linalg.eigh(d)
+    def block(y):
+        X=np.kron(np.eye(m),y)
+        Z=np.kron(y,np.eye(m))
+        O=np.zeros_like(X)
+        return np.block([[X,O],[O,Z]])
+    Lhalf=block((V*w**.5)@V.T)
+    Linv=block((V*w**-.5)@V.T)
+    a,b,c=[np.diag(y.ravel()) for y in medium(cfg,n)]
+    M=np.block([[a,b],[b,c]])
+    lam,U=np.linalg.eigh(Lhalf@M@Lhalf)
+    assert lam.min()>-1e-10
+    return np.sqrt(lam.clip(0)),U.T@Lhalf,Linv@U
+
+def samples(seed=43):
     rng=np.random.default_rng(seed)
-    n=32
-    logs=[];rows=[]
+    n=24
+    rows=[];logs=[]
     for j in range(24):
-        kind=['flat','dip','fold'][j%3]  # lens deliberately withheld
-        depth=int(rng.integers(16,23))
-        speed1,speed2=rng.choice([1500,1700,1900,2100,2300,2500,2700,2900,3000],size=2,replace=False)
-        f=int(rng.choice([14,18,20,24,26,30,32,34]))
-        speed=np.where(geometry(n,kind,depth),speed2,speed1)
-        sx,sz=int(rng.integers(8,24)),int(rng.integers(6,13))
-        q,V,r=eigensystem(speed)
-        base=handoff(f)+int(rng.integers(0,60))
+        kind=['uniform','flat','dip','fold'][j%4]
+        def pair():
+            eps=int(rng.integers(6,31))
+            return eps/100,int(rng.integers(-6,eps-1))/100
+        e,d=pair();e2,d2=pair()
+        cfg=dict(kind=kind,depth=int(rng.integers(13,18)),sx=int(rng.integers(6,19)),sz=int(rng.integers(5,12)),
+             speed=int(rng.choice([1500,1700,1900,2100,2300])),other=int(rng.choice([2200,2400,2600,2800,3000])),
+             freq=int(rng.choice([14,18,20,24,26,30,34])),eps=e,delA=d,epsB=e2,delB=d2,
+             source='point' if j%3==0 else 'smooth')
+        q,P,_=eigensystem(cfg,n)
+        base=handoff(cfg['freq'])+int(rng.integers(0,50))
         lags=[0,1,4,16,48,96,176]
         want={base+t-h for t in lags for h in (0,1)}
-        U={t:V.T@(p.ravel()/r) for t,p in enumerate(reference(speed,f,sx,sz,max(want))) if t in want}
-        def state(t):return np.stack((U[t],(U[t]-U[t-1])/q),axis=1)
+        U={t:P@p.ravel() for t,p in enumerate(reference(cfg,n,max(want))) if t in want}
+        def state(t):return np.stack((U[t],(U[t]-U[t-1])/q.clip(1e-12)),axis=1)
         a=state(base)
         norm=np.linalg.norm(a,axis=1)
-        keep=np.flatnonzero((norm>norm.max()*1e-5)&(q<.62))
-        logs.append(dict(kind=kind,depth=depth,speed=int(speed1),other=int(speed2),freq=f,sx=sx,sz=sz,context_ms=base,modes=len(keep)))
+        keep=np.flatnonzero((norm>norm.max()*1e-5)&(q<.62)&(q>1e-6))
+        logs.append(dict(**cfg,context_ms=base,modes=len(keep)))
         for lag in lags[1:]:
-            ids=rng.choice(keep,96,replace=len(keep)<96)
+            ids=rng.choice(keep,128,replace=len(keep)<128)
             rows.append(np.column_stack((q[ids],np.full(len(ids),lag),a[ids]/norm[ids,None],state(base+lag)[ids]/norm[ids,None])))
         if j%6==5:print('Shots generated:',j+1,flush=True)
     return torch.tensor(np.concatenate(rows),dtype=torch.float64).T,logs
+
 def encode(x,y,q,params):
     # The identity pressure channel prevents a constant latent representation.
     h,b,c = params

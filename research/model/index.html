@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wavefield Lab · Heterogeneous acoustics</title>
+<title>Wavefield Lab · VTI wave propagation</title>
 <style>
 :root{--bg:#f4f6f8;--ink:#162435;--gray:#596b7f;--line:#dce3e9;--teal:#087969;--blue:#2464ce;--violet:#9046c6;--mono:"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -30,40 +30,52 @@ input[type=range]::-moz-range-track{height:5px;background:#e3e9ed}input[type=ran
 .readouts{padding:0 18px 11px;color:var(--gray);font-size:12px;flex-wrap:wrap}#gainText{font-family:var(--mono);color:#086a5d}.keys{padding-bottom:8px}
 @media(max-width:1120px){.settings{grid-template-columns:1fr 1fr 1fr;gap:12px 25px}.settings #reset{grid-column:auto;justify-content:center}}
 @media(max-width:700px){.settings{grid-template-columns:1fr 1fr;gap:10px 15px}.toolbar{padding:10px;gap:9px}.toolbar>div{width:100%;justify-content:space-between;flex-wrap:wrap;gap:6px}.toolbar select{min-width:0;max-width:100%}.toolbar select{font-size:12px}.readouts{padding:0 10px 10px;font-size:11px}.keys{gap:5px}.markers{flex-wrap:wrap}.mhead select{max-width:74px}.tools{gap:5px}.probes button{font-size:11px}.probes{gap:5px}.colorbar{display:none}}
+[hidden]{display:none!important}
+.settings{grid-template-columns:repeat(4,minmax(0,1fr));gap:15px 28px}
+.presets{grid-column:span 2;justify-content:flex-end;gap:9px}.presets button{min-height:31px;padding:0 14px}
+.line.iso{border-top:2px solid #ce7d29}
+.directions{padding:19px 20px;margin:0 0 16px}.directions .row{flex-wrap:wrap}
+#dataTable{overflow:auto;margin:10px 0}table{border-collapse:collapse;font-size:13px;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:9px;border-bottom:1px solid #e9eef2}td:first-child,th:first-child{text-align:left}th{font-size:12px;color:#5f7080;background:#f6f8fa}
+@media(max-width:980px){.settings{grid-template-columns:1fr 1fr;gap:12px 22px}.presets{grid-column:1/-1;justify-content:center}.setting label{gap:2px;flex-wrap:wrap}.mhead select{max-width:110px}}
+@media(max-width:620px){.mhead select{max-width:85px;font-size:10px}.mhead h2{font-size:12px}.maps article:last-child{width:66%}.settings{gap:10px 14px}.toolbar>div{gap:5px}.toolbar select{padding:0 3px}.presets button{font-size:12px}.directions{padding:13px}}
 </style>
 </head>
 <body>
 <div class="top"><nav class="wrap split">
-<div class="brand"><svg viewBox="0 0 24 24"><path d="M1 12h3l2-6 3 14 3-17 3 14 2-9 2 4h4"/></svg>Wavefield Lab<span class="navtag">Experiment 02</span></div>
+<div class="brand"><svg viewBox="0 0 24 24"><path d="M1 12h3l2-6 3 14 3-17 3 14 2-9 2 4h4"/></svg>Wavefield Lab<span class="navtag">Experiment 03</span></div>
 <div class="buttons"><button class="ghost" id="method"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Method</button>
 <button id="download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export CSV</button></div>
 </nav></div>
 <main class="wrap">
-<header class="split"><h1>Heterogeneous acoustics</h1><span id="busy" role="status">Computing wavefields…</span><span class="subtle">2D pressure &nbsp;·&nbsp; 960 × 960 m &nbsp;·&nbsp; 1 ms step</span></header>
+<header class="split"><h1>VTI wave propagation</h1><span id="busy" role="status">Computing wavefields…</span><span class="subtle">2D pseudo-acoustic &nbsp;·&nbsp; 960 × 960 m &nbsp;·&nbsp; 1 ms step</span></header>
 <div class="settings">
-<div class="setting"><label for="kind">Velocity model</label><select id="kind"><option value="flat">Flat interface</option><option value="dip">Dipping interface</option><option value="fold">Curved interface</option><option value="lens">Buried lens</option></select></div>
-<div class="setting"><label for="speed">Speed A <output id="speedVal"></output></label><input id="speed" type="range" min="1500" max="3000" step="50" value="1800"></div>
-<div class="setting"><label for="other">Speed B <output id="otherVal"></output></label><input id="other" type="range" min="1500" max="3000" step="50" value="2800"></div>
-<div class="setting"><label for="depth"><span id="depthTitle">Depth</span> <output id="depthVal"></output></label><input id="depth" type="range" min="100" max="136" step="2" value="112"></div>
+<div class="setting"><label for="kind">Velocity model</label><select id="kind"><option value="uniform">Uniform VTI</option><option value="flat">Flat interface</option><option value="dip">Dipping interface</option><option value="fold">Curved interface</option><option value="lens">Buried lens</option></select></div>
+<div class="setting"><label for="speed">Vertical speed A <output id="speedVal"></output></label><input id="speed" type="range" min="1500" max="3000" step="50" value="2000"></div>
+<div class="setting"><label for="eps">ε · Epsilon A <output id="epsVal"></output></label><input id="eps" type="range" min="0" max="32" step="1" value="28"></div>
+<div class="setting"><label for="delA">δ · Delta A <output id="delAVal"></output></label><input id="delA" type="range" min="-10" max="28" step="1" value="6"></div>
+<div class="setting extra" hidden><label for="depth"><span id="depthTitle">Depth</span> <output id="depthVal"></output></label><input id="depth" type="range" min="100" max="136" step="2" value="116"></div>
+<div class="setting extra" hidden><label for="other">Vertical speed B <output id="otherVal"></output></label><input id="other" type="range" min="1500" max="3000" step="50" value="2600"></div>
+<div class="setting extra" hidden><label for="epsB">ε · Epsilon B <output id="epsBVal"></output></label><input id="epsB" type="range" min="0" max="32" step="1" value="8"></div>
+<div class="setting extra" hidden><label for="delB">δ · Delta B <output id="delBVal"></output></label><input id="delB" type="range" min="-10" max="8" step="1" value="2"></div>
 <div class="setting"><label for="freq">Peak frequency <output id="freqVal"></output></label><input id="freq" type="range" min="14" max="34" step="1" value="22"></div>
-<button class="ghost subtle" id="reset"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .8 6"/></svg>Reset</button>
+<div class="setting"><label for="source">Source footprint</label><select id="source"><option value="smooth">Gaussian · σ 10 m</option><option value="qp" id="fast">Gaussian · qP only</option><option value="point">Single point</option></select></div>
+<div class="row presets"><button id="isotropic">Isotropic</button><button id="elliptic">δ = ε</button><button id="reset" class="ghost">Reset</button></div>
 </div>
 <p id="notice" role="alert"></p>
 <div class="experiment">
 <section class="panel">
 <div class="toolbar row split">
-<div class="row"><select id="view" aria-label="Field display"><option value="full">Total pressure</option><option value="scatter">Scattered pressure</option></select>
-<select id="grid" aria-label="Prediction grid" title="Prediction grid spacing"><option value="full">5 m · full grid</option><option value="coarse">10 m · basic</option><option value="matched">10 m · corrected</option></select>
-<select id="model" aria-label="Forecast law"><option value="new">Stage 2 fit</option><option value="old">Stage 1 fit</option><option value="exact">Exact rotation</option></select></div>
-<div class="row tools"><label><input type="checkbox" id="rays"> Ray path</label><label>Place <select id="place" aria-label="Map click target"><option value="receiver">Receiver</option><option value="source">Source</option></select></label></div>
+<div class="row"><select id="grid" aria-label="Prediction grid" title="Prediction grid spacing"><option value="full">5 m · full grid</option><option value="coarse">10 m · basic</option><option value="matched">10 m · corrected</option></select>
+<select id="model" aria-label="Forecast law"><option value="new">Stage 3 fit</option><option value="old">Stage 2 fit</option><option value="exact">Exact rotation</option></select></div>
+<div class="row tools"><label><input type="checkbox" id="rays"> qP wavefront</label><label>Place <select id="place" aria-label="Map click target"><option value="receiver">Receiver</option><option value="source">Source</option></select></label></div>
 </div>
 <div class="maps">
-<article><div class="mhead"><h2>Finite difference</h2><span class="subtle">Reference</span></div><div class="field"><canvas id="fd" aria-label="Reference pressure. Click to position the selected marker."></canvas></div></article>
+<article><div class="mhead"><h2>VTI reference</h2><span class="subtle">Finite difference</span></div><div class="field"><canvas id="fd" aria-label="Reference pressure. Click to position the selected marker."></canvas></div></article>
 <article><div class="mhead"><h2 id="predictTitle">JEPA prediction</h2><span class="subtle" id="compression"></span></div><div class="field"><canvas id="pred" aria-label="Predicted pressure. Click to position the selected marker."></canvas></div></article>
-<article><div class="mhead"><h2>Residual</h2><select id="gain" aria-label="Residual display gain" title="Residual display gain"><option value="1">1× gain</option><option value="5">5× gain</option><option value="20">20× gain</option><option value="100">100× gain</option><option value="1000">1000× gain</option><option value="10000">10k× gain</option><option value="auto" selected>Auto gain</option></select></div><div class="field"><canvas id="diff" aria-label="Prediction minus reference. Click to position the selected marker."></canvas></div></article>
+<article><div class="mhead"><h2 id="third">Isotropic</h2><select id="view" aria-label="Comparison map"><option value="iso">Isotropic</option><option value="delta">VTI − isotropic</option><option value="res">Residual · auto</option><option value="raw">Residual · 1×</option></select></div><div class="field"><canvas id="diff" aria-label="Isotropic control, anisotropy effect or prediction error. Click to position the selected marker."></canvas></div></article>
 </div>
 <div class="row split keys">
-<div class="markers"><span class="key"><svg class="src" viewBox="0 0 20 20"><path d="M10 2v16M2 10h16M4 4l12 12M16 4 4 16"/></svg>Source</span><span class="key"><svg viewBox="0 0 20 20"><path fill="#f9bd3d" stroke="#956604" d="M2 4h16l-8 13z"/></svg>Receiver</span><span class="key"><i class="swatch"></i><span id="material"></span></span></div>
+<div class="markers"><span class="key"><svg class="src" viewBox="0 0 20 20"><path d="M10 2v16M2 10h16M4 4l12 12M16 4 4 16"/></svg>Source</span><span class="key"><svg viewBox="0 0 20 20"><path fill="#f9bd3d" stroke="#956604" d="M2 4h16l-8 13z"/></svg>Receiver</span><span class="key"><span id="material"></span></span></div>
 <div class="colorbar"><span>−</span><div class="gradient"></div><span>+</span><span>Pressure<span class="optional"> · shared scale</span></span></div>
 </div>
 <div class="row split readouts"><span id="explanation"></span><span id="gainText"></span></div><div class="control">
@@ -72,50 +84,52 @@ input[type=range]::-moz-range-track{height:5px;background:#e3e9ed}input[type=ran
 <button class="ghost icon" id="back" aria-label="Previous frame" title="Previous frame (←)"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7Z" fill="currentColor"/></svg></button>
 <button class="icon" id="play" aria-label="Play" title="Play or pause (space)"><svg viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/></svg></button>
 <button class="ghost icon" id="next" aria-label="Next frame" title="Next frame (→)"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z" fill="currentColor"/></svg></button></div>
-<span class="time"><b id="clock">184 ms</b><span> / 360 ms</span></span>
-<div class="track" title="Gray mark indicates the end of the input window"><input type="range" min="0" max="90" value="46" id="time" aria-label="Simulation time"></div>
+<span class="time"><b id="clock">152 ms</b><span> / 360 ms</span></span>
+<div class="track" title="Gray mark indicates the end of the input window"><input type="range" min="0" max="90" value="38" id="time" aria-label="Simulation time"></div>
 <span class="stage" id="stage"></span>
 <select id="rate" title="1× plays 50 ms of simulated time per second" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
 </div>
 </section>
 <section class="bottom">
 <div class="panel chart">
-<div class="row split"><h2>Receiver trace</h2><div class="row legend"><span class="key"><i class="line"></i>Reference</span><span class="key"><i class="line pred"></i><span id="legendPred">JEPA</span></span></div></div>
-<div class="row probes"><button id="upper">Upper receiver</button><button id="lower">Lower receiver</button><span id="path"></span></div><p class="hint" id="receiver"></p>
+<div class="row split"><h2>Receiver trace</h2><div class="row legend"><span class="key"><i class="line"></i>Finite difference</span><span class="key"><i class="line pred"></i><span id="legendPred">JEPA</span></span><span class="key"><i class="line iso"></i>Isotropic</span></div></div>
+<div class="row probes"><button id="east">Horizontal</button><button id="diagonal">Oblique</button><button id="down">Vertical</button><span id="path"></span></div><p class="hint" id="receiver"></p>
 <canvas id="trace" aria-label="Pressure at the receiver over time in milliseconds. Click to seek."></canvas>
 <p class="hint" id="window"></p>
 </div>
 <div class="panel metrics">
 <div class="row split"><h2>Forecast error</h2><button class="inf" id="info" aria-label="How errors are calculated"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.2"/></svg></button></div>
 <div class="row split"><span>Full forecast · relative L₂</span><b class="big" id="total"></b></div>
-<div class="row split"><span>Material A</span><b id="cut"></b></div>
-<div class="row split"><span>Material B</span><b id="dyn"></b></div>
-<div class="row split"><span>Uniform A baseline</span><b id="uniform"></b></div><div class="rule"></div>
+<div class="row split"><span>Horizontal field error</span><b id="cut"></b></div>
+<div class="row split"><span>Isotropic mismatch</span><b id="dyn"></b></div>
+<div class="row split"><span>Receiver offset</span><b id="uniform"></b></div><div class="rule"></div>
 <div class="row split"><span id="current">Current frame</span><b id="frameError"></b></div>
-<p class="hint">Errors use total pressure after the source stops. Each region uses its own reference norm.</p>
+<p class="hint">The main score uses the vertical pressure field after the source stops. The isotropic control keeps the same vertical speeds.</p>
 </div>
 </section>
 </div>
-<footer class="row split"><span>Ricker point source &nbsp;·&nbsp; 5 m grid &nbsp;·&nbsp; Reflecting boundaries</span><span id="sourceLabel"></span></footer>
+<div class="panel directions" id="directionPanel">
+<div class="row split"><h2>Same distance, different directions</h2><span class="hint">300 m offset · angles from vertical</span></div>
+<div id="dataTable"></div>
+<p class="hint">Geometric arrival uses the qP group velocity. Peaks are the largest absolute samples within ±28 ms of that arrival. Each sample spans 4 ms. Reflections can overlap a peak near a wall.</p>
+</div>
+<footer class="row split"><span>Ricker pulse &nbsp;·&nbsp; 5 m grid &nbsp;·&nbsp; Reflecting boundaries</span><span id="sourceLabel"></span></footer>
 </main>
 <dialog id="about">
 <header class="split"><h2>How the forecast works</h2><button id="close" class="ghost icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
-<p>A Ricker point source launches a pulse into a 2D model with constant density. Material B is shaded. Adjust either speed to change the impedance contrast. Set both speeds equal to remove it.</p>
-<h3>1 &nbsp; Wave propagation</h3>
-<p>The reference uses pₜₜ = c(x,z)² ∇²p + s on a 193 × 193 grid with 5 m spacing and 1 ms time steps. A five-point stencil advances pressure. Pressure is zero along all four sides, so reflections from the outer edges reverse polarity. Each grid square on the maps spans 240 m. Depth increases downward. Depth controls the first B row for flat layers, centerline depth for dipping layers, mean depth for curved layers or lens center for the lens.</p>
+<p>This 2D pseudo-acoustic experiment models vertical transverse isotropy (VTI). It uses a known vertical symmetry axis and constant density. The maps show vertical normal pressure. The reference advances two coupled pressure fields on a 193 × 193 grid. Zero pressure at all four edges causes reflections.</p>
+<h3>See what ε and δ change</h3>
+<p>Start in Uniform VTI. The horizontal qP speed is V₀√(1 + 2ε). The vertical speed is V₀. Adjust δ with ε fixed to change oblique travel. This formulation requires δ ≤ ε. Lowering ε also lowers δ when necessary. Choose δ = ε for elliptical propagation or Isotropic to set both parameters to zero in both regions.</p>
+<p>Check qP wavefront for the unreflected continuum front predicted from the group velocity. It is available only for uniform models. The dotted gold curve corresponds to the source peak. A band-limited pressure maximum can arrive later. Equal-offset probes move toward the more distant wall on each axis.</p>
+<h3>Heterogeneous models</h3>
+<p>B is shaded. Its vertical speed, ε and δ can differ from A. The dashed interface follows the ideal geometry and is sampled on the grid. The depth parameter controls the flat interface row, the dip center, the curved horizon mean, or the lens center. Grid lines are 240 m apart. Choose Place, then click any map to move a marker.</p>
+<p>Both media can generate a slow numerical branch in this pseudo-acoustic approximation. It is not a physical elastic shear wave. The default Gaussian source suppresses some short wavelengths. Try Single point to expose more of them. In uniform media, Gaussian · qP only projects the source onto the fast discrete branch to remove the slow artifact. Projection makes the source spatially nonlocal. The isotropic comparison still uses the original Gaussian.</p>
+<h3>Forecast and controls</h3>
 <p id="handoff"></p>
-<h3>2 &nbsp; What is learned</h3>
-<p>The known velocity map and discrete Laplacian define the spatial operator. Six fitted coefficients encode the change in pressure and rotate each spectral pair forward in time. A Chebyshev polynomial applies the update to the full grid without building a dense eigenbasis. The 5 m forecast retains the entire spatial grid.</p>
-<p>Stage 2 fit uses joint-embedding prediction on 24 small heterogeneous shots. The lens geometry was withheld. Stage 1 fit transfers the original six coefficients into the same full-grid operator. Exact rotation uses the analytic time law for this discretization. The uniform baseline runs a separate finite-difference shot at speed A everywhere.</p>
-<p>Most of the physics is specified. These tests measure agreement with this solver. They establish neither acceleration nor validity for real data or 3D media.</p>
-<h3>3 &nbsp; Compare grid spacing</h3>
-<p>The reference always uses 5 m spacing. Both 10 m forecasts sample the two input fields on alternate grid points, reducing the spatial state from 193² to 97² points. The basic version uses the same five-point formula at 10 m. The corrected version uses a wider stencil to reduce phase error and averages squared slowness near interfaces. Both interpolate predictions back to the reference grid. Exact rotation is exact for the chosen spatial operator, so a coarse grid still introduces error.</p>
-<p>The correction comes from numerical analysis. It is independent of the learned parameters. Smaller state size does not guarantee a shorter runtime.</p>
-<h3>4 &nbsp; Inspect an arrival</h3>
-<p>For the default flat interface, select Upper receiver and inspect 224 ms in Scattered pressure. Then try Lower receiver at 208 ms in Total pressure. Turn on Ray path to see the specular reflection or Snell transmission path. Ray times are geometric estimates. The peak of a band-limited pulse can arrive several milliseconds later. Rays are available for flat layers with the source in A and different speeds.</p>
-<p>Choose Place → Source or Receiver, then click any map. Scattered pressure subtracts the same uniform A reference from both fields. Below the interface this includes a change in transmitted arrival time. The residual always equals prediction minus reference. Auto gain scales each residual frame separately. The indicated gain affects display only.</p>
-<p class="formula">Relative L₂ = ‖prediction − reference‖₂ / ‖reference‖₂</p>
-<p>Scores use every displayed frame after the handoff, sampled every 4 ms. The shaded interval on the trace is the shared input. The trace uses arbitrary pressure units. Export includes total and scattered traces and the frame errors. Press Space to play or pause and the arrow keys to step.</p>
+<p>Training used joint-embedding prediction on 24 small VTI simulations. Six coefficients control the encoding and spectral rotation. The known spatial operator supplies the directional physics. Stage 2 fit transfers its coefficients to the same VTI operator. Exact rotation uses the discrete analytical time law. These controls test solver agreement, not a speedup.</p>
+<p>Both 10 m grids use about a quarter of the spatial nodes. The corrected grid uses a wider spatial stencil and averages material properties. All predictions are scored against the 5 m reference. The third map can show the isotropic control, the difference caused by anisotropy, or the forecast residual. Auto gain normalizes the residual by its own maximum.</p>
+<p class="formula">Relative L₂ = ‖forecast − reference‖₂ / ‖reference‖₂</p>
+<p>Scores use times strictly after the handoff. The trace shows unscaled pressure in arbitrary units. Choose an offset button, click the trace to seek, or export CSV. Use Space to pause and the arrow keys to step.</p>
 </dialog>
 <script>
 /*SOLVER*/
