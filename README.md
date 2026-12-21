@@ -1,6 +1,12 @@
-# Wavefield Guided • 3-D elastic modeling
+# Seismic JEPA
 
-Open **research/model/Wavefield-Guided.html** in a desktop browser. It is self-contained and works offline. The first run computes a reference and a learned forecast. The 640 m cube contains the physical geology. Additional cells extend it on both X and both Y sides and below the base. All output and error calculations exclude those layers.
+This research project tests whether a learned correction can improve a reduced model of 3D elastic wave propagation. The current model uses a traction-free surface and absorbing layers along the four sides and base. The offline viewer compares the forecast with a finite-difference reference for each shot.
+
+[Read the paper](Seismic-JEPA.pdf) · [Browse the simulator](research/model/) · [Reproduce the experiments](research/model/README.md) · [View the scores](research/model/guided-scores.csv)
+
+## Run the simulator
+
+Clone this repository or download and extract the source archive from GitHub. Open **research/model/Wavefield-Guided.html** in a desktop browser. It is self-contained and works offline. The first run computes a reference and a learned forecast. The 640 m cube contains the physical geology. Additional cells extend it on both X and both Y sides and below the base. All output and error calculations exclude those layers.
 
 - **Inspect boundary tests** shows the five artificial faces and two corner receivers, the free-surface pulse tests and an example of sensitivity to domain size.
 - **Wider FD check** reruns the selected source in two finite-difference domains with the same free surface, grid interval and physical rock model. The larger domain moves the start of damping 32 intervals farther away. Allow extra time and over 1 GB of working memory.
@@ -14,7 +20,7 @@ For the default salt shot, the learned forecast differed from standard FD by 2.7
 
 ## Reproduce the experiments
 
-Keep the folder structure intact. See **research/model/README.md** for the training order, tests, controls and software requirements. The numerical sources, model parameters and saved results are included. The offline page can be rebuilt with Python 3.
+Keep the folder structure intact. See [the model guide](research/model/README.md) for the training order, tests, controls and software requirements. The numerical sources, model parameters and saved results are included. The offline page can be rebuilt with Python 3.
 
 ```sh
 cd research/model
@@ -39,3 +45,16 @@ tectonic -X compile Seismic-JEPA.tex
 The script checks the case rows of Tables 2, 4 and 6, the surface image tests, the selected penalty and the enlarged-domain errors. The timing trials behind Table 7 are stored in **research/model/guided-timings.json**. Timings depend on hardware and software. Repeating the benchmark does not rewrite the manuscript.
 
 The geological illustration and rock sections are supplied. To regenerate these inputs before plotting, install @napi-rs/canvas in the package root and run `node research/geometry.js`. Work in a copy to preserve the archived results.
+
+## Earlier experiments
+
+The Git history was reconstructed from the saved source packages. Each tag points to a complete snapshot. The numbered stages and earlier basin experiments live under `research/model/` in their respective snapshots.
+
+| Version | Source snapshots |
+| --- | --- |
+| Wavefield Lab | [Stage 1](https://github.com/tamiminaser/seismic-jepa/tree/stage-1/research/model) · [Stage 2](https://github.com/tamiminaser/seismic-jepa/tree/stage-2/research/model) · [Stage 3](https://github.com/tamiminaser/seismic-jepa/tree/stage-3/research/model) |
+| 3D models | [Stage 4](https://github.com/tamiminaser/seismic-jepa/tree/stage-4/research/model) · [Stage 5](https://github.com/tamiminaser/seismic-jepa/tree/stage-5/research/model) · [Stage 6](https://github.com/tamiminaser/seismic-jepa/tree/stage-6/research/model) |
+| Complex geology | [Basin](https://github.com/tamiminaser/seismic-jepa/tree/basin/research/model) · [Refined](https://github.com/tamiminaser/seismic-jepa/tree/refined/research/model) · [Guided](https://github.com/tamiminaser/seismic-jepa/tree/guided/research/model) |
+| Studies | [Original study](https://github.com/tamiminaser/seismic-jepa/tree/original-study) · [Free surface and absorbing boundaries](https://github.com/tamiminaser/seismic-jepa/tree/free-surface) |
+
+Use `main` for the current physics and results. Earlier studies used different boundary conditions. Their scores are unsuitable for a direct comparison with the revised model.
