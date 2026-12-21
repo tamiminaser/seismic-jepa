@@ -1,0 +1,266 @@
+{
+  "rock": [
+    {
+      "rock": "Weathered rock",
+      "min_phase": 1280.0,
+      "max_phase": 2517.141235608364
+    },
+    {
+      "rock": "Marine shale",
+      "min_phase": 1410.0,
+      "max_phase": 3207.023542164915
+    },
+    {
+      "rock": "Channel sandstone",
+      "min_phase": 1379.9999999999998,
+      "max_phase": 2691.606954962035
+    },
+    {
+      "rock": "Siltstone",
+      "min_phase": 1670.0,
+      "max_phase": 3367.461952272067
+    },
+    {
+      "rock": "Seal shale",
+      "min_phase": 1680.0,
+      "max_phase": 3860.905593251407
+    },
+    {
+      "rock": "Reservoir sandstone",
+      "min_phase": 1570.0,
+      "max_phase": 3100.8205365677
+    },
+    {
+      "rock": "Limestone",
+      "min_phase": 2410.0,
+      "max_phase": 4541.437217445597
+    },
+    {
+      "rock": "Lower shale",
+      "min_phase": 1940.0,
+      "max_phase": 4193.530731972761
+    },
+    {
+      "rock": "Crystalline basement",
+      "min_phase": 2920.0,
+      "max_phase": 5200.99990386464
+    },
+    {
+      "rock": "Rock salt",
+      "min_phase": 2529.999999999999,
+      "max_phase": 4500.000000000001
+    }
+  ],
+  "dispersion": [
+    {
+      "case": "legacy12",
+      "vs": 900,
+      "h": 13.333333333333334,
+      "dt": 0.001,
+      "f": 12,
+      "order": 2,
+      "ppw_peak": 5.625,
+      "ppw_edge": 2.023381294964029,
+      "peak": {
+        "phase_error_pct": -5.725301433414787,
+        "group_error_pct": -16.982017114030732
+      },
+      "edge": null
+    },
+    {
+      "case": "legacy16",
+      "vs": 900,
+      "h": 13.333333333333334,
+      "dt": 0.001,
+      "f": 16,
+      "order": 2,
+      "ppw_peak": 4.21875,
+      "ppw_edge": 1.5175359712230216,
+      "peak": {
+        "phase_error_pct": -11.303619770155638,
+        "group_error_pct": -33.1377251750076
+      },
+      "edge": null
+    },
+    {
+      "case": "matched12",
+      "vs": 900,
+      "h": 3.125,
+      "dt": 0.00025,
+      "f": 12,
+      "order": 4,
+      "ppw_peak": 24.0,
+      "ppw_edge": 8.633093525179858,
+      "peak": {
+        "phase_error_pct": -0.0007126670763191179,
+        "group_error_pct": -0.006506562891694934
+      },
+      "edge": {
+        "phase_error_pct": -0.11660184623034642,
+        "group_error_pct": -0.5979544838955464
+      }
+    },
+    {
+      "case": "matched16",
+      "vs": 900,
+      "h": 3.125,
+      "dt": 0.00025,
+      "f": 16,
+      "order": 4,
+      "ppw_peak": 18.0,
+      "ppw_edge": 6.474820143884892,
+      "peak": {
+        "phase_error_pct": -0.004278518943201526,
+        "group_error_pct": -0.026557716387176633
+      },
+      "edge": {
+        "phase_error_pct": -0.3786296813019008,
+        "group_error_pct": -1.8897020860295433
+      }
+    },
+    {
+      "case": "sector16",
+      "vs": 1280,
+      "h": 32,
+      "dt": 0.0025,
+      "f": 1.6,
+      "order": 4,
+      "ppw_peak": 25.0,
+      "ppw_edge": 8.992805755395684,
+      "peak": {
+        "phase_error_pct": 0.0007687144520929223,
+        "group_error_pct": -0.0014064218808451656
+      },
+      "edge": {
+        "phase_error_pct": -0.08856910956133168,
+        "group_error_pct": -0.4773996447609452
+      }
+    },
+    {
+      "case": "sector18",
+      "vs": 1280,
+      "h": 32,
+      "dt": 0.0025,
+      "f": 1.8,
+      "order": 4,
+      "ppw_peak": 22.22222222222222,
+      "ppw_edge": 7.9936051159072745,
+      "peak": {
+        "phase_error_pct": 0.0003494449358099061,
+        "group_error_pct": -0.004886937860559826
+      },
+      "edge": {
+        "phase_error_pct": -0.14778050327570735,
+        "group_error_pct": -0.7780315784233549
+      }
+    },
+    {
+      "case": "fine16",
+      "vs": 1280,
+      "h": 16,
+      "dt": 0.00125,
+      "f": 1.6,
+      "order": 4,
+      "ppw_peak": 50.0,
+      "ppw_edge": 17.98561151079137,
+      "peak": {
+        "phase_error_pct": 0.0005411973247770874,
+        "group_error_pct": 0.0013902685280120508
+      },
+      "edge": {
+        "phase_error_pct": -0.0018467553130063763,
+        "group_error_pct": -0.019305751607667787
+      }
+    },
+    {
+      "case": "half16",
+      "vs": 1280,
+      "h": 32,
+      "dt": 0.00125,
+      "f": 1.6,
+      "order": 4,
+      "ppw_peak": 25.0,
+      "ppw_edge": 8.992805755395684,
+      "peak": {
+        "phase_error_pct": -0.0012053619608431987,
+        "group_error_pct": -0.007328853335819563
+      },
+      "edge": {
+        "phase_error_pct": -0.10387625036798465,
+        "group_error_pct": -0.523271288854088
+      }
+    },
+    {
+      "case": "patch12",
+      "vs": 1280,
+      "h": 4,
+      "dt": 0.0003125,
+      "f": 12,
+      "order": 4,
+      "ppw_peak": 26.666666666666668,
+      "ppw_edge": 9.59232613908873,
+      "peak": {
+        "phase_error_pct": 0.0008732815908851776,
+        "group_error_pct": -0.000250573078597327
+      },
+      "edge": {
+        "phase_error_pct": -0.06647350803440366,
+        "group_error_pct": -0.36395119045514734
+      }
+    },
+    {
+      "case": "patch16",
+      "vs": 1280,
+      "h": 4,
+      "dt": 0.0003125,
+      "f": 16,
+      "order": 4,
+      "ppw_peak": 20.0,
+      "ppw_edge": 7.194244604316547,
+      "peak": {
+        "phase_error_pct": -0.00042712060810412567,
+        "group_error_pct": -0.010308140525971954
+      },
+      "edge": {
+        "phase_error_pct": -0.23129827407947223,
+        "group_error_pct": -1.1969052216398879
+      }
+    },
+    {
+      "case": "control12",
+      "vs": 1280,
+      "h": 8,
+      "dt": 0.000625,
+      "f": 12,
+      "order": 4,
+      "ppw_peak": 13.333333333333334,
+      "ppw_edge": 4.796163069544365,
+      "peak": {
+        "phase_error_pct": -0.013573286981749533,
+        "group_error_pct": -0.08578640923513348
+      },
+      "edge": {
+        "phase_error_pct": -1.2366837861302882,
+        "group_error_pct": -6.063097030669273
+      }
+    },
+    {
+      "case": "control16",
+      "vs": 1280,
+      "h": 8,
+      "dt": 0.000625,
+      "f": 16,
+      "order": 4,
+      "ppw_peak": 10.0,
+      "ppw_edge": 3.5971223021582737,
+      "peak": {
+        "phase_error_pct": -0.05507740772354719,
+        "group_error_pct": -0.3050310378964416
+      },
+      "edge": {
+        "phase_error_pct": -4.121750825012349,
+        "group_error_pct": -19.256905015257008
+      }
+    }
+  ]
+}

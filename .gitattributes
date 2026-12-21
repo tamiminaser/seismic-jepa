@@ -1,0 +1,5 @@
+*.pdf binary
+*.npz binary
+*.npy binary
+*.bin binary
+/Wavefield-Guided.html -diff linguist-generated=true
