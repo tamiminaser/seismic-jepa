@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wavefield Lab · 3D acoustic propagation</title>
+<title>Wavefield Lab · 3D elastic wave propagation</title>
 <style>
 :root{--bg:#f4f6f8;--ink:#162435;--gray:#596b7f;--line:#dce3e9;--teal:#087969;--blue:#2464ce;--violet:#9046c6;--mono:"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -37,43 +37,50 @@ input[type=range]::-moz-range-track{height:5px;background:#e3e9ed}input[type=ran
 #table{overflow:auto;margin:10px 0}table{border-collapse:collapse;font-size:13px;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:10px;border-bottom:1px solid #e9eef2}td:first-child,th:first-child{text-align:left}th{font-size:12px;color:#5f7080;background:#f6f8fa}#notice{margin:7px 0}
 @media(max-width:1000px){.settings{grid-template-columns:1fr 1fr;gap:10px 20px}.setting label{gap:4px;flex-wrap:wrap}.mhead select{max-width:97px}.toolbar>div{flex-wrap:wrap}}
 @media(max-width:660px){.toolbar>div{width:100%;justify-content:space-between;gap:6px}.toolbar select,.toolbar button{padding:0 6px}#zoom{width:56px}.setting{min-width:0}.slices{gap:7px}.slices .row{font-size:11px;flex-direction:column;align-items:flex-start;gap:4px}.slices span{font-size:10px}.cross,.bench{padding:12px}.mhead h2{font-size:12px}.maps article:last-child{width:66%}.selectors button{font-size:11px;padding:0 6px}.slices canvas{border-radius:5px}.markers{justify-content:center}}
+[hidden]{display:none!important}
+.config{margin-bottom:14px;padding:14px 19px}.settings{grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 0;margin:0;border:none;box-shadow:none;gap:22px}
+.scenarios{gap:7px;flex-wrap:wrap}.scenarios span{font-size:12px;font-weight:600;color:var(--gray);margin-right:6px}.scenarios button{background:#eef4f6;border:1px solid transparent;font-size:12px;min-height:30px}.scenarios button:hover{background:#e4eeef}.scenarios [aria-pressed=true]{background:#087969;color:white}
+.materialrow{padding:11px 0 9px;border-top:1px solid #e8edf0;display:grid;align-items:center;grid-template-columns:24px repeat(5,minmax(0,1fr));gap:24px}.chip{padding:5px;background:#17304b;color:white;border-radius:5px;text-align:center;font-size:12px}#regionB .chip{background:#128e8a}.materialrow .setting{gap:3px}.configfoot{font-size:12px;color:#506378;line-height:1.5}.configfoot button{min-height:26px;font-size:12px;color:#087969;flex-shrink:0}
+#component{color:#086859;background:#ecf7f5;border-color:#bde0d7;font-weight:620}#trio{height:142px;width:100%;display:block}.angle{max-width:480px;padding:14px 2px 2px;gap:14px}.angle b{min-width:36px;color:#087969}#checks{overflow:auto;margin:10px 0}.bench h2{margin-bottom:5px}.busy #busy{display:inline}#notice{font-weight:550}
+@media(max-width:940px){.settings{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.materialrow{gap:12px}.materialrow label{font-size:12px}.toolbar,.toolbar>div{flex-wrap:wrap}.configfoot{flex-wrap:wrap}}
+@media(max-width:680px){.config{padding:12px}.settings{grid-template-columns:1fr 1fr}.materialrow{grid-template-columns:22px repeat(2,minmax(0,1fr));gap:8px 13px}.chip{grid-row:span 3}.scenarios button{font-size:11px;padding:0 8px}.scenarios span{display:none}.toolbar>div{justify-content:flex-start}.toolbar select{max-width:130px}.settings select{min-width:0}}
 </style>
 </head>
 <body>
 <div class="top"><nav class="wrap split">
-<div class="brand"><svg viewBox="0 0 24 24"><path d="M1 12h3l2-6 3 14 3-17 3 14 2-9 2 4h4"/></svg>Wavefield Lab<span class="navtag">Experiment 04</span></div>
+<div class="brand"><svg viewBox="0 0 24 24"><path d="M1 12h3l2-6 3 14 3-17 3 14 2-9 2 4h4"/></svg>Wavefield Lab<span class="navtag">Experiment 05</span></div>
 <div class="buttons"><button class="ghost" id="method"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Method</button>
 <button id="download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export CSV</button></div>
 </nav></div>
 <main class="wrap">
-<header class="split"><h1>3D acoustic propagation</h1><span id="busy" role="status">Computing wavefields…</span><span class="subtle">640 m cube &nbsp;·&nbsp; Isotropic &nbsp;·&nbsp; 1 ms reference step</span></header>
+<header class="split"><h1>3D elastic wave propagation</h1><span id="busy" role="status">Computing wavefields…</span><span class="subtle">640 m cube &nbsp;·&nbsp; Elastic VTI &nbsp;·&nbsp; 1 ms reference step</span></header>
+<div class="panel config">
+<div class="row scenarios"><span>Experiments</span><button id="default">VTI dome</button><button id="ps">P → S conversion</button><button id="null">No interface</button><button id="sh">SH · γ = 0.24</button><button id="sh0">SH · γ = 0</button></div>
 <div class="settings">
-<div class="setting"><label for="kind">Velocity model</label><select id="kind"><option value="dome">3D dome</option><option value="lens">Ellipsoidal lens</option><option value="dip">Dipping plane</option><option value="flat">Flat interface</option><option value="uniform">Uniform speed</option></select></div>
-<div class="setting"><label for="speed">Speed A <output id="speedVal"></output></label><input id="speed" type="range" min="1500" max="3000" step="50" value="1800"></div>
-<div class="setting"><label for="other">Speed B <output id="otherVal"></output></label><input id="other" type="range" min="1500" max="3000" step="50" value="2600"></div>
-<div class="setting"><label for="freq">Peak frequency <output id="freqVal"></output></label><input id="freq" type="range" min="12" max="24" step="1" value="18"></div>
-<div class="setting"><label for="size">Reference grid</label><select id="size"><option value="48">49³ · 13.33 m</option><option value="64" selected>65³ · 10 m</option><option value="80">81³ · 8 m</option></select></div>
-<div class="setting"><label for="grid">Forecast grid</label><select id="grid"><option value="full">Full resolution</option><option value="coarse">Half · basic</option><option value="matched">Half · corrected</option></select></div>
-<div class="setting"><label for="model">Time evolution</label><select id="model"><option value="new">Stage 4 fit</option><option value="old">Stage 2 fit</option><option value="exact">Exact rotation</option></select></div>
-<div class="setting"><label for="source">Ricker source</label><select id="source"><option value="smooth">Gaussian · σ 15 m</option><option value="point">Single point</option></select></div>
-</div>
+<div class="setting"><label for="kind">Medium</label><select id="kind"><option value="dome">3D dome</option><option value="lens">Ellipsoidal lens</option><option value="dip">Dipping plane</option><option value="flat">Flat interface</option><option value="uniform">Uniform</option></select></div>
+<div class="setting"><label for="source">Ricker source</label><select id="source"><option value="vertical">Vertical force</option><option value="explosion">Explosion</option><option value="x">X force</option><option value="y">Y force</option></select></div>
+<div class="setting"><label for="freq">Frequency<output id="freqVal"></output></label><input id="freq" type="range" min="10" max="20" step="1" value="14"></div>
+<div class="setting"><label for="size">Grid</label><select id="size"><option value="32">33³ · 20 m</option><option value="40" selected>41³ · 16 m</option><option value="48">49³ · 13.33 m</option></select></div>
+<div class="setting"><label for="model">Time evolution</label><select id="model"><option value="new">Stage 5 fit</option><option value="old">Stage 4 fit</option><option value="exact">Exact rotation</option></select></div></div>
+<div class="materialrow" id="regionA"><b class="chip">A</b><div class="setting"><label for="speed">Vₚ₀<output id="speedVal"></output></label><input id="speed" type="range" min="1800" max="3200" step="50" value="2200"></div><div class="setting"><label for="vs">Vₛ₀<output id="vsVal"></output></label><input id="vs" type="range" min="800" max="1800" step="50" value="1200"></div><div class="setting"><label for="eps">ε · Epsilon<output id="epsVal"></output></label><input id="eps" type="range" min="0" max="32" step="1" value="18"></div><div class="setting"><label for="delta">δ · Delta<output id="deltaVal"></output></label><input id="delta" type="range" min="-8" max="26" step="1" value="6"></div><div class="setting"><label for="gamma">γ · Gamma<output id="gammaVal"></output></label><input id="gamma" type="range" min="-5" max="32" step="1" value="18"></div></div><div class="materialrow" id="regionB"><b class="chip">B</b><div class="setting"><label for="other">Vₚ₀<output id="otherVal"></output></label><input id="other" type="range" min="1800" max="3200" step="50" value="2800"></div><div class="setting"><label for="vsB">Vₛ₀<output id="vsBVal"></output></label><input id="vsB" type="range" min="800" max="1800" step="50" value="1500"></div><div class="setting"><label for="epsB">ε · Epsilon<output id="epsBVal"></output></label><input id="epsB" type="range" min="0" max="32" step="1" value="8"></div><div class="setting"><label for="deltaB">δ · Delta<output id="deltaBVal"></output></label><input id="deltaB" type="range" min="-8" max="26" step="1" value="3"></div><div class="setting"><label for="gammaB">γ · Gamma<output id="gammaBVal"></output></label><input id="gammaB" type="range" min="-5" max="32" step="1" value="10"></div></div>
+<div class="row split configfoot"><span id="guide">Choose an experiment to load a shot and receiver.</span><button class="ghost" id="iso">Set ε, δ, γ to zero</button></div></div>
 <p id="notice" role="alert"></p>
-<div class="experiment">
+<div class="experiment" id="display">
 <section class="panel">
 <div class="toolbar row split">
-<div class="row"><select id="view" aria-label="View"><option value="cut">3D cutaway</option><option value="volume">3D volume</option><option value="xz">X–Z section</option><option value="yz">Y–Z section</option><option value="xy">X–Y depth slice</option></select>
+<div class="row"><select id="component" aria-label="Displayed field"><option value="uz">Z displacement</option><option value="ux">X displacement</option><option value="uy">Y displacement</option><option value="mag">Magnitude</option><option value="div">Divergence</option><option value="curl">Curl Y</option></select><select id="view" aria-label="View"><option value="cut">3D cutaway</option><option value="volume">3D volume</option><option value="xz">X–Z section</option><option value="yz">Y–Z section</option><option value="xy">X–Y depth slice</option></select>
 <button class="ghost" id="camera">Reset view</button>
 <label>Zoom<input id="zoom" type="range" min="65" max="170" value="100" aria-label="Zoom"></label></div>
-<div class="row tools"><select id="shot" aria-label="Source position"><option value="default">Upper center source</option><option value="center">Center source</option><option value="side">Offset source</option><option value="shallow">Shallow source</option></select><button id="reset">Reset all</button></div>
+<div class="row tools"><select id="shot" aria-label="Source position"><option value="default">Upper center source</option><option value="center">Center source</option><option value="side">Offset source</option><option value="shallow">Shallow source</option><option value="ps">Conversion source</option></select><button id="reset">Reset all</button></div>
 </div>
 <div class="maps">
-<article><div class="mhead"><h2>Finite difference</h2><span class="subtle">Reference</span></div><div class="field"><canvas id="fd" aria-label="Reference pressure. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
-<article><div class="mhead"><h2 id="predictTitle">JEPA prediction</h2><span class="subtle" id="compression"></span></div><div class="field"><canvas id="pred" aria-label="Predicted pressure. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
+<article><div class="mhead"><h2>Finite difference</h2><span class="subtle">Reference</span></div><div class="field"><canvas id="fd" aria-label="Reference displacement. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
+<article><div class="mhead"><h2 id="predictTitle">JEPA prediction</h2><span class="subtle" id="compression"></span></div><div class="field"><canvas id="pred" aria-label="Predicted displacement. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
 <article><div class="mhead"><h2 id="third">Residual</h2><select id="mode" aria-label="Third map"><option value="auto">Auto gain</option><option value="fixed">1× gain</option><option value="velocity">Velocity model</option></select></div><div class="field"><canvas id="diff" aria-label="Prediction minus reference or velocity. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
 </div>
 <div class="row split keys">
 <div class="markers"><span class="key"><svg class="src" viewBox="0 0 20 20"><path d="M10 2v16M2 10h16M4 4l12 12M16 4 4 16"/></svg>Source</span><span class="key"><svg viewBox="0 0 20 20"><path fill="#f9bd3d" stroke="#956604" d="M2 4h16l-8 13z"/></svg>Receiver</span><span class="key"><i class="swatch"></i><span id="material"></span></span></div>
-<div class="colorbar"><span>−</span><div class="gradient"></div><span>+</span><span>Pressure<span class="optional"> · shared scale</span></span></div>
+<div class="colorbar"><span>−</span><div class="gradient"></div><span>+</span><span><span id="quantity">Displacement</span><span class="optional"> · shared scale</span></span></div>
 </div>
 <div class="row split readouts"><span id="explanation"></span><span id="gainText"></span></div><div class="control">
 <div class="buttons">
@@ -81,8 +88,8 @@ input[type=range]::-moz-range-track{height:5px;background:#e3e9ed}input[type=ran
 <button class="ghost icon" id="back" aria-label="Previous frame" title="Previous frame (←)"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7Z" fill="currentColor"/></svg></button>
 <button class="icon" id="play" aria-label="Play" title="Play or pause (space)"><svg viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/></svg></button>
 <button class="ghost icon" id="next" aria-label="Next frame" title="Next frame (→)"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z" fill="currentColor"/></svg></button></div>
-<span class="time"><b id="clock">144 ms</b><span> / 240 ms</span></span>
-<div class="track" title="Gray mark indicates the end of the input window"><input type="range" min="0" max="30" value="18" id="time" aria-label="Simulation time"></div>
+<span class="time"><b id="clock">136 ms</b><span> / 320 ms</span></span>
+<div class="track" title="Gray mark indicates the end of the input window"><input type="range" min="0" max="40" value="17" id="time" aria-label="Simulation time"></div>
 <span class="stage" id="stage"></span>
 <select id="rate" title="1× plays 80 ms of simulated time per second" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
 </div>
@@ -96,44 +103,47 @@ input[type=range]::-moz-range-track{height:5px;background:#e3e9ed}input[type=ran
 <div class="panel chart">
 <div class="row split"><h2>Receiver trace</h2><div class="row legend"><span class="key"><i class="line"></i>Reference</span><span class="key"><i class="line pred"></i><span id="legendPred">JEPA</span></span></div></div>
 <div class="row probes"><button id="side">Across</button><button id="below">Below</button><button id="oblique">Oblique</button><span id="path"></span></div><p class="hint" id="receiver"></p>
-<canvas id="trace" aria-label="Pressure at the receiver over time. Click to seek."></canvas>
-<p class="hint" id="window"></p>
+<canvas id="trace" aria-label="Selected field at the receiver over time. Click to seek."></canvas>
+<p class="hint" id="window"></p><div class="row split" style="margin-top:15px"><h2>Three-component receiver</h2><span class="hint">Reference · shared amplitude scale</span></div><canvas id="trio" aria-label="Three displacement traces"></canvas>
 </div>
 <div class="panel metrics">
 <div class="row split"><h2>Current run</h2><button class="inf" id="info" aria-label="About the measurements">ⓘ</button></div>
-<div class="row split"><span>Forecast relative L₂</span><b class="big" id="total"></b></div>
+<div class="row split"><span>Vector relative L₂</span><b class="big" id="total"></b></div>
 <div class="row split"><span id="current">Frame</span><b id="frameError"></b></div>
+<div id="componentErrors"></div><div class="rule"></div>
 <div class="row split"><span>Reference time</span><b id="fdMs"></b></div>
 <div class="row split"><span>Forecast time</span><b id="predMs"></b></div>
 <div class="row split"><span>Playback data</span><b id="mem"></b></div>
-<p class="hint">Single run after the handoff. Times include setup and reconstruction. Rendering and scoring are excluded.</p>
+<p class="hint">Single run after the handoff. Times include setup and exclude rendering. Errors use the displacement vector, regardless of display selection.</p>
 </div>
 </section>
 <div class="panel bench">
-<div class="row split"><h2>Scaling experiment</h2><span class="hint">Fixed 640 m cube · default dome · 18 Hz</span></div>
-<p class="hint">Saved results from five timed runs per case, after two warm-ups. Changing the controls updates Current run above.</p>
-<div class="row selectors"><button id="timing">Runtime</button><button id="memory">Peak memory</button><button id="error">Relative error</button></div>
-<div id="table"></div><p class="hint" id="benchText"></p></div>
-<footer class="row split"><span>Pressure-release walls &nbsp;·&nbsp; X and Y horizontal &nbsp;·&nbsp; Z down</span><span id="sourceLabel"></span></footer>
+<div class="row split"><h2>Directional phase speeds</h2><span class="hint">Plane-wave normal measured from vertical</span></div>
+<div class="row angle"><label for="angle">Angle</label><input id="angle" type="range" min="0" max="90" value="45"><b id="angleVal">45°</b></div>
+<div id="table"></div>
+<p class="hint">qP and qSV are coupled in the vertical plane. SH is polarized perpendicular to it. Divergence and curl can each contain multiple modes in a VTI medium.</p></div>
+<div class="panel bench"><h2>Mode checks</h2><p class="hint">Saved reference and forecast signals from the paired experiments above. These results stay fixed as you edit the live model.</p>
+<div id="checks"></div><p class="hint" id="checkText"></p></div>
+<footer class="row split"><span>Fixed outer displacements &nbsp;·&nbsp; X and Y horizontal &nbsp;·&nbsp; Z down</span><span id="sourceLabel"></span></footer>
 </div></main>
 <dialog id="about">
 <header class="split"><h2>How the forecast works</h2><button id="close" class="ghost icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
-<p>This stage isolates three-dimensional scaling in an isotropic, constant-density acoustic medium. The reference evolves a full 3D volume using a seven-point stencil. All six walls have zero pressure and reflect waves. The spatial domain stays fixed when the grid changes.</p>
-<h3>Read the cube</h3>
-<p>Drag any 3D panel to rotate all three. The cutaway removes the quadrant in front of the source on the initial view. Rotation preserves that cut. Choose 3D volume to see the full wave. The three section views show unprojected values through the receiver. Select Velocity model on the right for the geometry. A is dark blue and B is turquoise.</p>
-<p>The map colors share the reference peak in each frame. Opacity also varies with amplitude, so use sections and traces for quantitative comparisons. Auto gain normalizes prediction minus reference by its own peak. The 1× option shows its magnitude on the pressure scale.</p>
-<h3>Predict after the source stops</h3>
+<p>The model evolves three displacement components with six stress components on a staggered grid. The medium is elastic, vertically transversely isotropic (VTI) and constant in density. All six walls are fixed, so waves reflect and can convert at the edges.</p>
+<h3>Compare wave modes</h3>
+<p>Vₚ₀ and Vₛ₀ are vertical P and S speeds in m/s. ε sets horizontal qP speed, δ affects oblique qP and qSV, and γ controls horizontal SH speed. The phase speed table uses the Christoffel matrix and an angle from the symmetry axis. These are local speeds in each material.</p>
+<p>The preset buttons reload all parameters, including the receiver. For P → S conversion an explosion launches a gradient pulse in an isotropic upper layer. Inspect Curl Y near 240 ms and compare with No interface. In a uniform isotropic medium an unreflected P wave has zero curl. Boundaries and the grid can still affect this test.</p>
+<p>For SH, the Y force is perpendicular to the receiver line along X. Compare γ = 0.24 with γ = 0 at a 240 m offset. A pulse peak is sampled every 8 ms. Dispersion, finite bandwidth and near-field effects can shift it from geometric time.</p>
+<h3>Explore the cube</h3>
+<p>Drag a cube to rotate all three. The cutaway hides one quadrant for visibility. Click a section to relocate the receiver. Volumes use a shared, frame-relative amplitude scale. Residual is forecast minus reference. Auto gain scales it independently. Velocity model shows the material labels. All displacements have arbitrary amplitude units.</p>
+<h3>Forecast and scoring</h3>
 <p id="handoff"></p>
-<p>The six fitted coefficients control a spectral representation of pressure and its change. A joint-embedding objective trained them on 24 small 3D shots, withholding the lens. The spatial wave operator and velocity model are known. Stage 2 fit transfers the old coefficients to this operator. Exact rotation uses the analytic discrete phase. These comparisons measure agreement with finite differences.</p>
-<p>Half resolution samples alternate nodes along all three axes and uses cubic interpolation to reconstruct each output. The corrected option uses a wider stencil and spatially averaged squared slowness. These are numerical corrections independent of the learned weights. A single point source can produce large coarse-grid errors.</p>
-<h3>Measurements</h3>
-<p>Relative L₂ is the norm of forecast minus reference divided by the reference norm over every voxel at all 8 ms output times strictly after the handoff. The shaded time interval is shared input. CSV exports the trace, settings and per-frame errors. A changing volume can contain strong signals away from a quiet receiver.</p>
-<p>Current run times measure only the two propagation paths after the handoff, with setup and reconstruction. Playback data counts stored Float32 display volumes and the material mask. The scaling table uses isolated Node processes, including runtime overhead in peak resident memory. Neither metric measures GPU memory.</p>
-<p>Press Space to play or pause. Arrow keys step through the 31 frames. Use the circular arrow to replay from time zero.</p>
+<p>Six coefficients learned on 24 small elastic shots control the spectral encoding and rotation. The supplied stiffness tensor and spatial operator impose the directional physics. Stage 4 fit transfers the acoustic coefficients to the elastic operator. Exact rotation uses the analytical discrete phase. The scores measure full-grid numerical agreement on synthetic shots. Speed and performance on field data are separate questions.</p>
+<p>Relative L₂ uses all three native staggered displacement fields over the volume at every displayed time after the handoff. The trace and CSV use interpolated values at the receiver. Derived fields are calculated for display. Colors and gain do not affect the error score. The shaded interval is input.</p>
+<p>Use Space for playback, arrow keys for stepping and the circular arrow to replay. CSV includes both three-component traces, the selected field, errors and material parameters.</p>
 </dialog>
-<script>
+<script id="solverCode">
 /*SOLVER*/
-const weights=/*WEIGHTS*/,priorWeights=/*PRIOR*/,benchmarks=/*BENCH*/;
+const weights=/*WEIGHTS*/,priorWeights=/*PRIOR*/,checks=/*BENCH*/;
 </script>
 <script>
 /*INTERFACE*/

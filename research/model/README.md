@@ -1,98 +1,101 @@
-# Wavefield Lab · Stage 4 — 3D acoustic scaling
+# Wavefield Lab · Stage 5
 
-Open **Wavefield-Stage4.html** in a browser. The simulator contains the fitted parameters, numerical solver, CPU renderer and saved benchmark results. No network access or installation is needed. The editable index.html template requires build.py.
+Open **Wavefield-Stage5.html** locally in a modern desktop browser. It contains the elastic solver, fitted weights, views and control results. There are no network requests or runtime dependencies. The editable index.html is a template. Run build.py to bundle it.
 
-## Start here
+## Explore the experiment
 
-- Replay the default 18 Hz shot. The 640 m cube contains a faster material under a dome. Drag any volume to rotate all three. The cutaway omits the quadrant x ≥ source x and y ≤ source y from the display. It does not remove any voxels from the simulation. Switch to 3D volume to see the entire wave.
-- Change the third panel to **Velocity model** to see the material contrast. The residual is forecast minus reference. Auto gain scales it by its own peak. Use 1× gain for absolute comparisons. Volume opacity varies with amplitude, and lines of sight can combine several depths. Inspect slices or exported pressures for quantitative work.
-- Click an X–Z, Y–Z or X–Y section to place the receiver. The three planes intersect there. The star is the source and the triangle is the receiver. Volume markers are projections. A section only shows the source when that plane passes through it. The coordinate origin is at the top corner (0, 0, 0), with z increasing down.
-- Select the full, basic half-resolution and corrected half-resolution forecast grids. Compare propagation time and error. The reference stays at the selected fine spacing. A half grid retains every other point on every axis, so a 65³ grid becomes 33³. The forecast state then uses about 7.64× fewer spatial nodes. Display buffers, material maps and scratch arrays still consume memory.
-- The scaling table shows the included fixed benchmark. The Current run card shows one measurement on the current machine. Export CSV writes 31 receiver trace samples, model settings and per-frame field errors. Fractions in the CSV are unscaled. Blank errors are shared input frames.
+1. Start with **VTI dome**. Press replay, then drag a cube. The white star marks the source and the gold triangle marks the receiver. The 3D cutaway hides one quadrant of the rendered volume. Switch to **3D volume** for the whole cube or use a section to inspect a single plane.
+2. Select X, Y or Z displacement, magnitude, divergence or Curl Y. The first two maps share a frame-relative scale. Auto gain expands the forecast residual to its own peak. Switch to 1× gain to see its actual scale relative to the reference. The velocity view shows the material regions.
+3. Click any linked section to place the receiver. The other two planes intersect that point. Click the receiver trace to seek. The shaded part is shared input. Compare numerical amplitudes using the axes, values or CSV, since each new shot rescales the plots. Displacement has arbitrary units and spatial derivatives use metres.
+4. Try **P → S conversion**, then **No interface**. Compare Curl Y around 240 ms. The conversion preset uses isotropic materials so that the direct P pulse generates little rotation in the homogeneous control.
+5. Compare **SH · γ = 0.24** with **SH · γ = 0**. The receiver lies along X, perpendicular to the Y force. In the phase speed table, move the angle to 90° to inspect horizontal speeds.
+6. Try the ellipsoidal lens, which was excluded from training. Change either material or the source and compare the Stage 5 fit, transferred Stage 4 weights and exact rotation. Each uses the same full elastic spatial operator. The saved mode checks stay fixed. The live scores update after each simulation.
 
-## Results on the default dome
+## What the tests measure
 
-The measurements below are for the common post-source interval from 88 to 240 ms. Each method emits 19 full volumes. Runtime is median wall-clock time over five timed runs after two warm-ups, in separate Node 24.24.0 processes on macOS arm64. Peak RSS includes the process, JS runtime and shared context, excluding interactive playback archives. RSS is the maximum over each process's lifetime. Individual timings, setup times and buffer deltas are in benchmark.json. The runs measure this implementation on one CPU environment.
+The reference is a simulation. The model knows the material map and both full displacement fields at handoff. It learns a time advance under a prescribed physical operator. These tests establish discrete solver agreement in a synthetic setting. Field observations, inversion from sparse receivers, open boundaries and speedups remain untested or outside this experiment.
 
-| Reference size | Path | Time (ms) | Peak RSS (MiB) | Relative L₂ |
-|---|---|---:|---:|---:|
-| 49³ | Finite difference | 27.4 | 63.6 | Reference |
-| 49³ | Full forecast | 103.9 | 67.6 | 0.00133% |
-| 49³ | Half basic | 19.9 | 65.4 | 56.36% |
-| 49³ | Half corrected | 37.4 | 66.7 | 14.27% |
-| 65³ | Finite difference | 65.9 | 70.8 | Reference |
-| 65³ | Full forecast | 289.5 | 80.6 | 0.00133% |
-| 65³ | Half basic | 41.0 | 74.2 | 37.52% |
-| 65³ | Half corrected | 81.7 | 76.0 | 4.74% |
-| 81³ | Finite difference | 132.9 | 85.1 | Reference |
-| 81³ | Full forecast | 625.4 | 98.5 | 0.00133% |
-| 81³ | Half basic | 82.9 | 88.2 | 24.54% |
-| 81³ | Half corrected | 144.9 | 93.4 | 2.18% |
+The default 41³ dome uses 16 m spacing, a 14 Hz vertical force and handoff at 112 ms. Relative L₂ is √(Σ‖forecast − reference‖² / Σ‖reference‖²). The sums cover all three native components, all nodes and the 26 saved times from 120 through 320 ms. Calculations use float64 before float32 archival. CSV errors are fractions, and the UI shows percentages. Blank errors indicate input frames. The displayed fields, interpolated receiver traces and CSV amplitudes use archived samples.
 
-The basic coarse path was faster but inaccurate. The corrected path approached the reference runtime on the largest grid, with higher peak RSS. Neither corrected nor full-grid prediction established a speedup. More work on the learned component is needed to demonstrate added value. The exact discrete phase on the corrected 65³ case gives 4.7380% error versus 4.7378% with the Stage 4 fit. The spatial approximation dominates. On the same grid with the held-out ellipsoidal lens, corrected error was 4.67%. It reached 63.15% in a high-contrast point-source lens case at 24 Hz.
+| Default dome time advance | Relative L₂ error |
+|---|---:|
+| Stage 5 elastic fit | 0.000209% |
+| Stage 4 acoustic fit on elastic operator | 0.001148% |
+| Exact discrete rotation | below 10⁻⁸% |
 
-The benchmark includes copying the two starting states, predictor setup, any coarse restriction, post-source updates and full-grid reconstruction. It excludes the common input simulation, model generation, training, scoring, rendering and storage of historical volumes. A checksum consumes samples during the timed run. The browser additionally retains full 3D Float32 display data, sharing input frames between the two paths. The default archive and material mask use 52.64 MiB. The interactive metric does not measure total browser memory.
+One recorded run took 236 ms for the finite-difference forecast and 437 ms for the Stage 5 fit. These measurements include setup after handoff and exclude obtaining the shared input, scoring, archival, rendering and worker transfer. The polynomial evaluation makes multiple passes over the entire grid. There is no demonstrated speedup. Stage 5 uses full resolution throughout to retain the shorter shear wavelengths.
 
-The domain and shot coordinates are fixed in meters across sizes. Grid spacing changes from 13.33 to 10 to 8 m. Each error uses that row's own finite-difference reference and is not a continuum error estimate. Timing differences do not establish performance on larger surveys or GPUs. No 3D anisotropy, shear waves, density variation, attenuation or absorbing boundaries are used.
+| Paired experiment | Geometric estimate | FD peak | Forecast peak |
+|---|---:|---:|---:|
+| Flat contrast, Curl Y | 220.9 ms | 240 ms | 240 ms |
+| Y force, γ = 0.24 | 164.4 ms | 176 ms | 176 ms |
+| Y force, γ = 0 | 200.0 ms | 216 ms | 216 ms |
+
+Peaks are the largest absolute samples in a ±32 ms window about each geometric estimate. Sampling is every 8 ms. A first-break pick would identify the onset of an arrival and can precede the pulse peak. Finite bandwidth, grid dispersion, fixed walls and near-field contributions can shift the measurements. The P → S preset has only 4.17 intervals per vertical S wavelength in A at peak frequency. Inspect the dispersion warning when changing the model.
+
+- The conversion comparison uses a 49³ grid, an 18 Hz explosion at (320, 320, 200) m and a receiver at (480, 320, 293.33) m. The flat interface is halfway between z indices 29 and 30 at about 393.33 m. P/S speeds are 2000/1000 m/s above and 3000/1600 m/s below. Minimize P-down plus S-up travel time along the interface. Within the same window the reference RMS of Curl Y is 0.005290 with the interface and 0.0001089 in uniform A, a ratio of 48.6. This is consistent with P-to-S conversion. Curl alone cannot uniquely attribute arrivals to a mode.
+- The SH comparison uses the uniform upper dome material, a 14 Hz Y force at cube center and a receiver 240 m along X. Only γ changes. The horizontal SH phase speed is Vs0 √(1 + 2γ). The 40 ms advance is measured between sampled peaks.
 
 ## Numerical method
 
-This stage uses a true 3D constant-density, isotropic acoustic equation. The aim is to isolate spatial scaling after Stage 3's 2D VTI study. A seven-point stencil updates pressure on a cubic mesh indexed in memory by x + w (y + w z), with w = n+1 nodes per axis. The 1 ms time step satisfies 3 max(c Δt/Δx)² < 1. All six outer faces have zero pressure and reflect with reversed polarity. The reference update is
+The nominal 640 m cube has 33³, 41³ or 49³ nodes. X and Y are horizontal, Z increases downward. Density is constant, the symmetry axis is vertical, and outer displacement samples are fixed on all six sides. Reflections and conversions from the box are possible. The model excludes attenuation and a free surface. Amplitudes are uncalibrated.
 
-    p(t+1) = 2 p(t) − p(t−1) − D² L p(t) + source(t)
+For the [VTI stiffness convention, see Li and Mallick, Appendix A, Eqs. A1–A5](https://doi.org/10.1093/gji/ggu445). Density-normalized moduli use the positive branch for C13 + C44.
 
-where D = diag(c Δt/Δx) and L is the dimensionless positive negative-Laplacian stencil, six times the central sample minus the six neighboring samples. The model options are uniform, flat, dipping in both horizontal directions, domed or an ellipsoidal lens. Material B is below the interface or inside the lens. The depth parameter is 0.67 times domain width. See material() for the geometry functions.
+    C33 = Vp0²                         C44 = Vs0²
+    C11 = (1 + 2ε) C33                 C66 = (1 + 2γ) C44
+    C12 = C11 − 2 C66
+    C13 = √[(C33 − C44)(C33 − C44 + 2δ C33)] − C44
 
-A Ricker pulse peaks at t = 0, with either one source node or a normalized Gaussian of standard deviation 15 m, truncated at six standard deviations along each axis. It is injected as a discrete pressure increment. For H = 8 ceil(1500/f) ms, the model starts at rest at −H and stops the source after t = H−1. Display times are 0, 8, …, 240 ms. The prediction uses p(H−1), p(H) and the known speed model, with no later observations. Relative L₂ is the norm over all spatial points and displayed times strictly after H of the forecast error divided by the corresponding norm of the reference. Scores use Float64 values prior to archiving.
+The code scales stiffness by (0.001 / dx)², checks positive definiteness and requires 12 times the maximum scaled Kelvin stiffness eigenvalue to be below four. This conservative bound guards the 1 ms step. Normal strains use backward differences of positive half-cell displacements. Engineering shear uses forward cross differences with harmonic averaging of four adjacent shear moduli at an edge. Six stresses yield the symmetric positive operator K = Bᵀ C B with strain operator B. The reference advances u(t+1) = 2u(t) − u(t−1) − K u(t) + force(t).
 
-### What was trained
+A unit-norm Gaussian force or its negative discrete gradient uses a 22 m width in the UI. A Ricker pulse peaks at t = 0. Its support runs from −H through H−1 ms with H = 8 ceil(1500 / (8 f)) and f in Hz. The solver initializes at rest. The predictor sees u(H−1), u(H) and K. All forecasts after H are autonomous. Receiver components are averaged onto material nodes. Divergence lives at the nodes, and Curl Y averages the four neighboring XZ edge values. Both diagnostics can include multiple modes in VTI.
 
-This is a small physics-structured joint-embedding predictive model. The 3D spatial operator comes from the known geology. The learned parameters govern the modal state and time evolution. With D L D = U diag(q²) Uᵀ, the pressure representation is P = Uᵀ D⁻¹ p. The modal embedding and rotation at a forecast lag l are
+## JEPA-style temporal predictor
+
+This is a constrained six-parameter joint-embedding model. The spatial operator and rotation form supply most of the physics. A fixed displacement channel anchors the representation. For an eigenvalue q² of K and the corresponding modal displacement P, the encoder and predictor use
 
     x = P(t)
     y = ((P(t) − P(t−1))/q − h q x) (1 + b q² + d q⁴)
-    θ = q (w₀ + w₁ q² + w₂ q⁴)
-    predicted x = cos(lθ) x + sin(lθ) y
-    predicted y = cos(lθ) y − sin(lθ) x
+    θ = q (w0 + w1 q² + w2 q⁴)
+    x̂ = cos(ℓθ) x + sin(ℓθ) y
+    ŷ = cos(ℓθ) y − sin(ℓθ) x
 
-The six fitted parameters in model.json are [h,b,d,w₀,w₁,w₂]. They minimize the mean squared distance between a predicted embedding and the future embedding from an exponential moving-average target encoder. Pressure is an identity channel. The target uses 85% of the current encoder and 15% of its previous state. L-BFGS uses 60 outer iterations with shorter lags first and encoder updates starting at iteration five.
+train.py generates 24 synthetic shots with seed 505 on 9³ grids. Uniform, flat, dipping and dome media use four source types. Dense independent assembly and eigendecomposition produce modal pairs. For each shot and lag, 128 modes with q below 0.62 and state norm above 10⁻⁵ of the shot maximum are sampled. Each pair shares the context normalization. PyTorch fits squared embedding error at lags 1, 4, 8, 16, 48, 96 and 176 ms. The target encoder uses 85% current weights and 15% previous target weights per update with stopped gradients. Training uses 60 L-BFGS outer iterations, gradually extends the lag range and freezes the encoder for the first four iterations.
 
-The training set contains 24 synthetic 13³-node shots, six for each of four geometries. Lens models are withheld. Samples use lags 1, 4, 8, 16, 48, 96 and 176 ms. Each lag uses 96 randomly selected modes with q < 0.62 above a context amplitude floor. Pairs are normalized by context magnitude. Shots occupy smaller physical domains and have different source settings from the evaluation runs. Higher modes can be outside the fit range.
-
-The browser uses degree-18 Chebyshev expansions of matrix functions, computed at 64 quadrature nodes and dropping negligible leading terms below 5 × 10⁻¹⁴. The first 8 ms step applies the full encoding and prediction. The remaining updates use the rotation recurrence P(t+8) + P(t−8) = 2 cos(8θ) P(t). The exact control uses 2 asin(q/2), shear 1/2 and gain (1−q²/4)^−1/2. The Stage 2 control transfers the older weights to the same 3D operator. The very small full-grid errors reflect this physics prior and do not imply a learned solution to general seismic modeling.
-
-The half-resolution paths restrict the two states by sampling every second node. Basic mode uses the same stencil at double spacing. Corrected mode averages squared slowness with separable weights [1,2,1]/4, then uses a wider axial stencil. It approximates the fine-grid symbol 8(1−√(1−v/4)) by v + v²/16 + v³/128 + 5v⁴/4096 for the positive one-dimensional difference v. The fused coefficients for center and offsets 1 through 4 on each axis are [10718,−5880,588,−72,5]/4096. The solver uses odd continuation at the walls and separable cubic interpolation back to the fine grid. Both spatial corrections are numerical, independent of training.
+At inference, a Chebyshev expansion of degree at most 20 on the bounded spectrum applies the fitted law without forming an eigenbasis. The first prediction uses both handoff fields. Later steps use the identity P(t+8) + P(t−8) = 2 cos(8θ) P(t). The exact control substitutes θ = 2 asin(q/2), h = 1/2 and gain (1 − q²/4)^(−1/2). This control tests the matrix-free implementation against the same discrete time integrator.
 
 ## Reproduce
 
-The complete HTML works offline. To rebuild with shipped data and recheck the JS solver against the Python fixtures, run the following in the extracted directory.
+From the extracted directory, rebuild and verify the bundled worker using the shipped model and results.
 
 ```sh
 python3 build.py
-node test.js
+node test-worker.js
 ```
 
-To regenerate the training fit, fixtures and benchmark in a working copy, run the following. The saved fit used Python 3.12, NumPy 2.3.5 and PyTorch 2.15.0. Hardware, numerical libraries and background load can change results and timings. Keep the original benchmark if you need the saved measurements.
+To refit and regenerate all numerical fixtures and results in a working copy, run the following commands. The saved run used Python 3.12, NumPy 2.3.5, PyTorch 2.15.0 and Node.js 24.24.0. Different numerical libraries can change fitted weights and timings.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install numpy torch
+export VECLIB_MAXIMUM_THREADS=2 OPENBLAS_NUM_THREADS=2
 python train.py
 python validate.py
 node test.js
-node benchmark.js
 python build.py
+node test-worker.js
 ```
 
-The optional UI tests use simulated controls and an actual canvas library. They check the shipped rounded results. Layout in a live browser and the native download dialog are outside the component tests.
+Optional interface tests use simulated DOM controls and real canvas surfaces. They check the shipped rounded results, interactions and CSV data. The plot uses the reference renderer and measured trace arrays. A Node worker runs the app's embedded numerical payload and tests transferable buffers. These checks exclude live browser layout and the native file download dialog.
 
 ```sh
 npm install --no-save @napi-rs/canvas@0.1.100
 node test-interface.js --plot
 ```
 
-- train.py, model.json and stage2-weights.json contain the synthetic training procedure and saved fits.
-- validate.py and checks.json contain reference fixtures. Small grids use explicit dense eigendecomposition to verify the matrix-free prediction. Two 65³ shots check JavaScript against Python reference norms and traces.
-- test.js writes results.json and checks the uniform-medium axis symmetry, CFL guard and exact rotation. benchmark.js writes benchmark.json.
-- solver.js implements computation. render.js contains volume integration and section drawing. interface.js handles controls, trace and CSV. build.py embeds everything into the HTML from index.html.
+- solver.js and presets.js implement the reference, predictor, field sampling and experiments. render.js and interface.js implement the interactive views.
+- default.json, train.py, model.json and stage4-weights.json contain the training defaults, fit procedure, fitted weights, loss, shot configurations and previous coefficients.
+- validate.py generates checks.json from a separate Python stress-divergence calculation, five small dense modal comparisons and a 41³ reference.
+- test.js checks the fixtures, stiffness guard, operator symmetry, phase speeds, paired experiments and exact control. It writes results.json with unscaled errors, single-run timings and all receiver samples.

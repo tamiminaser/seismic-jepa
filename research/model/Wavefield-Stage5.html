@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wavefield Lab · 3D elastic wave propagation</title>
+<style>
+:root{--bg:#f4f6f8;--ink:#162435;--gray:#596b7f;--line:#dce3e9;--teal:#087969;--blue:#2464ce;--violet:#9046c6;--mono:"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}button,select,input[type=range]{cursor:pointer}button,select{border:1px solid #d2dae2;background:white;border-radius:8px;font-size:13px;font-weight:550;padding:0 12px;min-height:35px}button,nav,.row,.brand,.key,header,.mhead,.buttons,.control,.markers,.colorbar{display:flex;align-items:center;gap:8px}button:hover,select:hover{background:#f2f6f7;border-color:#b8c6cf}button:active{transform:translateY(1px)}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #67c0b8;outline-offset:3px}
+svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.wrap{width:min(1220px,94%);margin:auto}.split{justify-content:space-between}.top{background:white;border-bottom:1px solid var(--line)}nav{height:62px}.brand{font-size:18px;font-weight:700;letter-spacing:-.6px;gap:10px}.brand svg{width:33px;height:33px;background:var(--teal);color:white;padding:5px;border-radius:9px}.navtag{margin-left:9px;padding-left:17px;border-left:1px solid var(--line);font-size:13px;color:var(--gray);font-weight:500;letter-spacing:0}.ghost{border-color:transparent;background:transparent}.subtle{color:var(--gray)}header{margin:23px 0 18px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,2.25vw,30px);letter-spacing:-1px;font-weight:680}h2{letter-spacing:-.35px;font-weight:640;font-size:16px}h3{font-size:15px;margin-top:20px}p{line-height:1.55}.settings,.panel{border:1px solid var(--line);background:white;box-shadow:0 2px 4px #22334404;border-radius:14px}
+.settings{display:grid;grid-template-columns:1.1fr 1fr 1fr .9fr 1.1fr auto;align-items:center;gap:24px;padding:16px 20px;margin-bottom:16px}.setting{display:grid;gap:9px;font-size:13px;font-weight:550}.setting output{font-family:var(--mono);font-weight:550;font-size:13px;color:var(--teal)}.setting select{height:33px;min-height:30px;padding:0 8px;width:100%}.setting label{display:flex;justify-content:space-between;gap:10px}
+input[type=range]{width:100%;margin:0;height:18px;appearance:none;background:transparent;--pct:50%;--fill:var(--teal);min-width:40px}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:6px;background:linear-gradient(90deg,var(--fill) var(--pct),#e3e9ed var(--pct))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;height:15px;width:15px;border-radius:100%;background:var(--fill);border:2px solid white;box-shadow:0 0 0 1px var(--fill);margin-top:-5px}
+input[type=range]::-moz-range-track{height:5px;background:#e3e9ed}input[type=range]::-moz-range-progress{background:var(--fill);height:5px}input[type=range]::-moz-range-thumb{background:var(--fill);border:2px solid white;border-radius:100%;width:13px;height:13px}
+#reset{padding:0 8px}.settings .row{gap:4px}.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:0 18px}.mhead{height:52px;justify-content:space-between}.mhead select{border:none;background:#eff3f6;font-size:12px;min-height:26px;padding:0 5px}.mhead .subtle{font-size:12px}.field{position:relative;aspect-ratio:1/1;background:#091529;border-radius:9px;overflow:hidden;cursor:crosshair}.field canvas{width:100%;height:100%;display:block}.field .badge{position:absolute;top:10px;left:10px;color:#c9d7e5;font:11px var(--mono);letter-spacing:.1px;background:#0b172bbb;padding:5px 7px;border-radius:5px;pointer-events:none}
+.markers,.colorbar{font-size:12px;color:var(--gray);gap:7px}.keys{padding:13px 18px;flex-wrap:wrap;gap:12px}.markers{gap:17px}.key{gap:5px}.key svg{width:15px;height:15px}.src{color:#132234}.rec{color:#c98700}.gradient{width:116px;height:8px;background:linear-gradient(to right,#a9fafa,#26c5ec,#185cb1,#091529,#8c313f,#fb7340,#ffe5a1);border-radius:8px}
+.control{padding:13px 18px 15px;border-top:1px solid #e7ebee;gap:14px}.icon{justify-content:center;width:32px;height:32px;min-height:32px;padding:0;flex:none}#play{width:40px;height:40px;background:var(--teal);color:white;border:0;border-radius:50%}#play:hover{background:#056558}#play svg{width:19px;height:19px;fill:currentColor;stroke-width:1}.buttons{gap:5px}.time{font:13px var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}.time b{font-size:14px}.time span{color:var(--gray)}#rate{min-height:30px;font-size:12px;padding:0 6px}.track{flex:1;position:relative;display:flex;align-items:center}.track input{z-index:1;position:relative}.track:before{content:"";position:absolute;left:var(--start);height:16px;width:2px;bottom:1px;background:#879ab2;z-index:2;pointer-events:none}.stage{font-size:12px;border-radius:6px;padding:5px 9px;background:#e5f5f0;color:#0b7466;font-weight:600;white-space:nowrap}.stage[data-warm=true]{background:#eff3f6;color:var(--gray)}
+.bottom{margin:16px 0;display:grid;grid-template-columns:minmax(0,2.05fr) minmax(275px,1fr);gap:16px}.chart,.metrics{padding:18px 20px}.chart .row{flex-wrap:wrap}.hint{font-size:12px;color:var(--gray);line-height:1.5}.legend{font-size:12px;gap:14px}.line{width:20px;border-top:2.5px solid var(--blue)}.line.pred{border-top:2px dashed var(--violet)}#trace{display:block;width:100%;height:155px;cursor:crosshair;margin-top:8px;touch-action:pan-y}.chart p{margin-top:3px}.metrics h2{margin-bottom:5px}.metrics .row{padding:7px 0;font-size:13px}.metrics b{font:600 14px var(--mono)}.metrics .big{font-size:24px;letter-spacing:-1px;color:var(--teal)}.metrics .rule{height:1px;background:var(--line);margin:4px 0 6px}.metrics .hint{margin-top:3px}.inf{padding:0;min-height:22px;border:0;background:none;color:var(--gray)}footer{padding:0 0 24px;font-size:12px;color:var(--gray)}dialog{border:0;border-radius:16px;padding:24px;width:min(94%,595px);color:var(--ink);box-shadow:0 12px 75px #0a162b33}dialog::backdrop{background:#0c20385e}dialog p{margin:6px 0 10px;color:#405165}dialog h2{font-size:21px}dialog .formula{font:13px/1.5 var(--mono);background:var(--bg);padding:12px;border-radius:8px}dialog header{margin:0 0 10px}#busy{display:none;color:var(--teal);font-size:13px;font-weight:600}body.busy #busy{display:inline}body.busy .experiment{opacity:.48;pointer-events:none}.experiment{transition:opacity 100ms}#notice{line-height:1.4;color:#b44414;font-size:13px}
+@media(min-width:1500px){.wrap{width:min(1320px,90%)}}@media(max-width:1000px){.settings{gap:15px;padding:15px}.maps{gap:10px;padding:0 13px}.mhead .subtle,.optional{display:none}.control{gap:10px}.keys{padding:12px 13px}.mhead h2{font-size:15px}.metrics,.chart{padding:15px}.markers{gap:10px}.brand{font-size:17px}}
+@media(max-width:780px){.settings{grid-template-columns:1fr 1fr}.setting{gap:6px}.settings #reset{grid-column:1/-1;min-height:26px;padding:0;justify-content:center;background:#f5f7f9}.settings{gap:11px 20px}.bottom{grid-template-columns:1fr}.mhead h2{font-size:14px}.mhead{height:43px}.navtag,.stage{display:none}header{margin:17px 0 14px}.control{flex-wrap:wrap;padding:11px 14px}.track{order:-1;flex-basis:100%;width:100%}#rate{margin-left:auto}.keys{justify-content:center}.colorbar{width:100%;justify-content:center}.mhead select{max-width:72px}footer{flex-wrap:wrap}}
+@media(max-width:600px){.brand{font-size:16px}.brand svg{width:29px;height:29px}.buttons{gap:3px}nav{height:54px}nav button{padding:0 8px;font-size:12px}nav button svg{display:none}.settings{padding:12px;gap:10px}.setting,.setting output{font-size:12px}.setting label{flex-wrap:wrap;gap:4px}.setting select{font-size:12px}.maps{grid-template-columns:1fr 1fr;gap:0 9px;padding:0 10px}.maps article:last-child{width:calc(50% - 4px);grid-column:1/-1;justify-self:center}.mhead{height:38px}.mhead h2{font-size:13px}.mhead select{font-size:11px;padding:0 2px;min-height:22px}.field{border-radius:7px}.keys{gap:7px}.markers,.colorbar{font-size:11px}.markers{gap:9px}.gradient{width:82px}.time,.time b{font-size:12px}.time span{display:none}.control{gap:8px}#play{width:34px;height:34px}.icon{width:26px}.chart .legend{gap:9px}#rate{padding:0 3px}.chart,.metrics{padding:13px}.hint{font-size:11px}header .subtle{font-size:12px}}
+
+.toolbar{border-bottom:1px solid #e6ebf0;padding:11px 18px;flex-wrap:wrap}.toolbar select,.probes button{min-height:30px;padding:0 8px;font-size:12px}
+.tools{gap:18px}.tools label{display:flex;align-items:center;gap:6px;color:var(--gray);font-size:13px}.tools input{accent-color:var(--teal)}
+.probes{margin:10px 0;color:var(--teal);font-size:12px}.probes button{color:var(--teal);background:#edf7f5;border-color:#c8e6de}.probes button:hover{background:#dff2ed}
+.swatch{display:inline-block;width:14px;height:12px;background:#153349;border-radius:3px;border-top:2px solid #64b4b3}
+.readouts{padding:0 18px 11px;color:var(--gray);font-size:12px;flex-wrap:wrap}#gainText{font-family:var(--mono);color:#086a5d}.keys{padding-bottom:8px}
+@media(max-width:1120px){.settings{grid-template-columns:1fr 1fr 1fr;gap:12px 25px}.settings #reset{grid-column:auto;justify-content:center}}
+@media(max-width:700px){.settings{grid-template-columns:1fr 1fr;gap:10px 15px}.toolbar{padding:10px;gap:9px}.toolbar>div{width:100%;justify-content:space-between;flex-wrap:wrap;gap:6px}.toolbar select{min-width:0;max-width:100%}.toolbar select{font-size:12px}.readouts{padding:0 10px 10px;font-size:11px}.keys{gap:5px}.markers{flex-wrap:wrap}.mhead select{max-width:74px}.tools{gap:5px}.probes button{font-size:11px}.probes{gap:5px}.colorbar{display:none}}
+[hidden]{display:none!important}
+.settings{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 25px}.field canvas{touch-action:none}.toolbar label{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--gray)}#zoom{width:96px}.cross,.bench{margin:16px 0;padding:17px 19px}.slices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:12px}
+.slices .row{font-size:13px;padding:4px 0 9px}.slices span{color:var(--gray);font:12px var(--mono)}.slices canvas{width:100%;display:block;aspect-ratio:1;border-radius:9px;cursor:crosshair;margin-bottom:9px}
+.bench .row{flex-wrap:wrap}.selectors{margin-top:13px}.selectors button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}
+#table{overflow:auto;margin:10px 0}table{border-collapse:collapse;font-size:13px;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:10px;border-bottom:1px solid #e9eef2}td:first-child,th:first-child{text-align:left}th{font-size:12px;color:#5f7080;background:#f6f8fa}#notice{margin:7px 0}
+@media(max-width:1000px){.settings{grid-template-columns:1fr 1fr;gap:10px 20px}.setting label{gap:4px;flex-wrap:wrap}.mhead select{max-width:97px}.toolbar>div{flex-wrap:wrap}}
+@media(max-width:660px){.toolbar>div{width:100%;justify-content:space-between;gap:6px}.toolbar select,.toolbar button{padding:0 6px}#zoom{width:56px}.setting{min-width:0}.slices{gap:7px}.slices .row{font-size:11px;flex-direction:column;align-items:flex-start;gap:4px}.slices span{font-size:10px}.cross,.bench{padding:12px}.mhead h2{font-size:12px}.maps article:last-child{width:66%}.selectors button{font-size:11px;padding:0 6px}.slices canvas{border-radius:5px}.markers{justify-content:center}}
+[hidden]{display:none!important}
+.config{margin-bottom:14px;padding:14px 19px}.settings{grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 0;margin:0;border:none;box-shadow:none;gap:22px}
+.scenarios{gap:7px;flex-wrap:wrap}.scenarios span{font-size:12px;font-weight:600;color:var(--gray);margin-right:6px}.scenarios button{background:#eef4f6;border:1px solid transparent;font-size:12px;min-height:30px}.scenarios button:hover{background:#e4eeef}.scenarios [aria-pressed=true]{background:#087969;color:white}
+.materialrow{padding:11px 0 9px;border-top:1px solid #e8edf0;display:grid;align-items:center;grid-template-columns:24px repeat(5,minmax(0,1fr));gap:24px}.chip{padding:5px;background:#17304b;color:white;border-radius:5px;text-align:center;font-size:12px}#regionB .chip{background:#128e8a}.materialrow .setting{gap:3px}.configfoot{font-size:12px;color:#506378;line-height:1.5}.configfoot button{min-height:26px;font-size:12px;color:#087969;flex-shrink:0}
+#component{color:#086859;background:#ecf7f5;border-color:#bde0d7;font-weight:620}#trio{height:142px;width:100%;display:block}.angle{max-width:480px;padding:14px 2px 2px;gap:14px}.angle b{min-width:36px;color:#087969}#checks{overflow:auto;margin:10px 0}.bench h2{margin-bottom:5px}.busy #busy{display:inline}#notice{font-weight:550}
+@media(max-width:940px){.settings{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.materialrow{gap:12px}.materialrow label{font-size:12px}.toolbar,.toolbar>div{flex-wrap:wrap}.configfoot{flex-wrap:wrap}}
+@media(max-width:680px){.config{padding:12px}.settings{grid-template-columns:1fr 1fr}.materialrow{grid-template-columns:22px repeat(2,minmax(0,1fr));gap:8px 13px}.chip{grid-row:span 3}.scenarios button{font-size:11px;padding:0 8px}.scenarios span{display:none}.toolbar>div{justify-content:flex-start}.toolbar select{max-width:130px}.settings select{min-width:0}}
+</style>
+</head>
+<body>
+<div class="top"><nav class="wrap split">
+<div class="brand"><svg viewBox="0 0 24 24"><path d="M1 12h3l2-6 3 14 3-17 3 14 2-9 2 4h4"/></svg>Wavefield Lab<span class="navtag">Experiment 05</span></div>
+<div class="buttons"><button class="ghost" id="method"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Method</button>
+<button id="download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export CSV</button></div>
+</nav></div>
+<main class="wrap">
+<header class="split"><h1>3D elastic wave propagation</h1><span id="busy" role="status">Computing wavefields…</span><span class="subtle">640 m cube &nbsp;·&nbsp; Elastic VTI &nbsp;·&nbsp; 1 ms reference step</span></header>
+<div class="panel config">
+<div class="row scenarios"><span>Experiments</span><button id="default">VTI dome</button><button id="ps">P → S conversion</button><button id="null">No interface</button><button id="sh">SH · γ = 0.24</button><button id="sh0">SH · γ = 0</button></div>
+<div class="settings">
+<div class="setting"><label for="kind">Medium</label><select id="kind"><option value="dome">3D dome</option><option value="lens">Ellipsoidal lens</option><option value="dip">Dipping plane</option><option value="flat">Flat interface</option><option value="uniform">Uniform</option></select></div>
+<div class="setting"><label for="source">Ricker source</label><select id="source"><option value="vertical">Vertical force</option><option value="explosion">Explosion</option><option value="x">X force</option><option value="y">Y force</option></select></div>
+<div class="setting"><label for="freq">Frequency<output id="freqVal"></output></label><input id="freq" type="range" min="10" max="20" step="1" value="14"></div>
+<div class="setting"><label for="size">Grid</label><select id="size"><option value="32">33³ · 20 m</option><option value="40" selected>41³ · 16 m</option><option value="48">49³ · 13.33 m</option></select></div>
+<div class="setting"><label for="model">Time evolution</label><select id="model"><option value="new">Stage 5 fit</option><option value="old">Stage 4 fit</option><option value="exact">Exact rotation</option></select></div></div>
+<div class="materialrow" id="regionA"><b class="chip">A</b><div class="setting"><label for="speed">Vₚ₀<output id="speedVal"></output></label><input id="speed" type="range" min="1800" max="3200" step="50" value="2200"></div><div class="setting"><label for="vs">Vₛ₀<output id="vsVal"></output></label><input id="vs" type="range" min="800" max="1800" step="50" value="1200"></div><div class="setting"><label for="eps">ε · Epsilon<output id="epsVal"></output></label><input id="eps" type="range" min="0" max="32" step="1" value="18"></div><div class="setting"><label for="delta">δ · Delta<output id="deltaVal"></output></label><input id="delta" type="range" min="-8" max="26" step="1" value="6"></div><div class="setting"><label for="gamma">γ · Gamma<output id="gammaVal"></output></label><input id="gamma" type="range" min="-5" max="32" step="1" value="18"></div></div><div class="materialrow" id="regionB"><b class="chip">B</b><div class="setting"><label for="other">Vₚ₀<output id="otherVal"></output></label><input id="other" type="range" min="1800" max="3200" step="50" value="2800"></div><div class="setting"><label for="vsB">Vₛ₀<output id="vsBVal"></output></label><input id="vsB" type="range" min="800" max="1800" step="50" value="1500"></div><div class="setting"><label for="epsB">ε · Epsilon<output id="epsBVal"></output></label><input id="epsB" type="range" min="0" max="32" step="1" value="8"></div><div class="setting"><label for="deltaB">δ · Delta<output id="deltaBVal"></output></label><input id="deltaB" type="range" min="-8" max="26" step="1" value="3"></div><div class="setting"><label for="gammaB">γ · Gamma<output id="gammaBVal"></output></label><input id="gammaB" type="range" min="-5" max="32" step="1" value="10"></div></div>
+<div class="row split configfoot"><span id="guide">Choose an experiment to load a shot and receiver.</span><button class="ghost" id="iso">Set ε, δ, γ to zero</button></div></div>
+<p id="notice" role="alert"></p>
+<div class="experiment" id="display">
+<section class="panel">
+<div class="toolbar row split">
+<div class="row"><select id="component" aria-label="Displayed field"><option value="uz">Z displacement</option><option value="ux">X displacement</option><option value="uy">Y displacement</option><option value="mag">Magnitude</option><option value="div">Divergence</option><option value="curl">Curl Y</option></select><select id="view" aria-label="View"><option value="cut">3D cutaway</option><option value="volume">3D volume</option><option value="xz">X–Z section</option><option value="yz">Y–Z section</option><option value="xy">X–Y depth slice</option></select>
+<button class="ghost" id="camera">Reset view</button>
+<label>Zoom<input id="zoom" type="range" min="65" max="170" value="100" aria-label="Zoom"></label></div>
+<div class="row tools"><select id="shot" aria-label="Source position"><option value="default">Upper center source</option><option value="center">Center source</option><option value="side">Offset source</option><option value="shallow">Shallow source</option><option value="ps">Conversion source</option></select><button id="reset">Reset all</button></div>
+</div>
+<div class="maps">
+<article><div class="mhead"><h2>Finite difference</h2><span class="subtle">Reference</span></div><div class="field"><canvas id="fd" aria-label="Reference displacement. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
+<article><div class="mhead"><h2 id="predictTitle">JEPA prediction</h2><span class="subtle" id="compression"></span></div><div class="field"><canvas id="pred" aria-label="Predicted displacement. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
+<article><div class="mhead"><h2 id="third">Residual</h2><select id="mode" aria-label="Third map"><option value="auto">Auto gain</option><option value="fixed">1× gain</option><option value="velocity">Velocity model</option></select></div><div class="field"><canvas id="diff" aria-label="Prediction minus reference or velocity. Drag the volume to rotate or click a section to move the receiver."></canvas></div></article>
+</div>
+<div class="row split keys">
+<div class="markers"><span class="key"><svg class="src" viewBox="0 0 20 20"><path d="M10 2v16M2 10h16M4 4l12 12M16 4 4 16"/></svg>Source</span><span class="key"><svg viewBox="0 0 20 20"><path fill="#f9bd3d" stroke="#956604" d="M2 4h16l-8 13z"/></svg>Receiver</span><span class="key"><i class="swatch"></i><span id="material"></span></span></div>
+<div class="colorbar"><span>−</span><div class="gradient"></div><span>+</span><span><span id="quantity">Displacement</span><span class="optional"> · shared scale</span></span></div>
+</div>
+<div class="row split readouts"><span id="explanation"></span><span id="gainText"></span></div><div class="control">
+<div class="buttons">
+<button class="ghost icon" id="replay" aria-label="Replay from zero" title="Replay from zero"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .8 6"/></svg></button>
+<button class="ghost icon" id="back" aria-label="Previous frame" title="Previous frame (←)"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7Z" fill="currentColor"/></svg></button>
+<button class="icon" id="play" aria-label="Play" title="Play or pause (space)"><svg viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/></svg></button>
+<button class="ghost icon" id="next" aria-label="Next frame" title="Next frame (→)"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z" fill="currentColor"/></svg></button></div>
+<span class="time"><b id="clock">136 ms</b><span> / 320 ms</span></span>
+<div class="track" title="Gray mark indicates the end of the input window"><input type="range" min="0" max="40" value="17" id="time" aria-label="Simulation time"></div>
+<span class="stage" id="stage"></span>
+<select id="rate" title="1× plays 80 ms of simulated time per second" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div>
+</section>
+<section class="panel cross">
+<div class="row split"><h2>Linked sections</h2><select id="sliceMode" aria-label="Section data"><option value="ref">Reference</option><option value="hat">Prediction</option><option value="diff">Residual · auto</option><option value="velocity">Velocity model</option></select></div>
+<p class="hint">Click any section to move the receiver. The other sections follow the crosshair.</p>
+<div class="slices"><div><div class="row split"><strong>X–Z section</strong><span id="xzVal"></span></div><canvas id="xz" aria-label="X–Z section"></canvas><input id="y" type="range" min="1" max="63" value="32" aria-label="Y index"></div><div><div class="row split"><strong>Y–Z section</strong><span id="yzVal"></span></div><canvas id="yz" aria-label="Y–Z section"></canvas><input id="x" type="range" min="1" max="63" value="32" aria-label="X index"></div><div><div class="row split"><strong>X–Y depth slice</strong><span id="xyVal"></span></div><canvas id="xy" aria-label="X–Y depth slice"></canvas><input id="z" type="range" min="1" max="63" value="32" aria-label="Z index"></div></div>
+</section>
+<section class="bottom">
+<div class="panel chart">
+<div class="row split"><h2>Receiver trace</h2><div class="row legend"><span class="key"><i class="line"></i>Reference</span><span class="key"><i class="line pred"></i><span id="legendPred">JEPA</span></span></div></div>
+<div class="row probes"><button id="side">Across</button><button id="below">Below</button><button id="oblique">Oblique</button><span id="path"></span></div><p class="hint" id="receiver"></p>
+<canvas id="trace" aria-label="Selected field at the receiver over time. Click to seek."></canvas>
+<p class="hint" id="window"></p><div class="row split" style="margin-top:15px"><h2>Three-component receiver</h2><span class="hint">Reference · shared amplitude scale</span></div><canvas id="trio" aria-label="Three displacement traces"></canvas>
+</div>
+<div class="panel metrics">
+<div class="row split"><h2>Current run</h2><button class="inf" id="info" aria-label="About the measurements">ⓘ</button></div>
+<div class="row split"><span>Vector relative L₂</span><b class="big" id="total"></b></div>
+<div class="row split"><span id="current">Frame</span><b id="frameError"></b></div>
+<div id="componentErrors"></div><div class="rule"></div>
+<div class="row split"><span>Reference time</span><b id="fdMs"></b></div>
+<div class="row split"><span>Forecast time</span><b id="predMs"></b></div>
+<div class="row split"><span>Playback data</span><b id="mem"></b></div>
+<p class="hint">Single run after the handoff. Times include setup and exclude rendering. Errors use the displacement vector, regardless of display selection.</p>
+</div>
+</section>
+<div class="panel bench">
+<div class="row split"><h2>Directional phase speeds</h2><span class="hint">Plane-wave normal measured from vertical</span></div>
+<div class="row angle"><label for="angle">Angle</label><input id="angle" type="range" min="0" max="90" value="45"><b id="angleVal">45°</b></div>
+<div id="table"></div>
+<p class="hint">qP and qSV are coupled in the vertical plane. SH is polarized perpendicular to it. Divergence and curl can each contain multiple modes in a VTI medium.</p></div>
+<div class="panel bench"><h2>Mode checks</h2><p class="hint">Saved reference and forecast signals from the paired experiments above. These results stay fixed as you edit the live model.</p>
+<div id="checks"></div><p class="hint" id="checkText"></p></div>
+<footer class="row split"><span>Fixed outer displacements &nbsp;·&nbsp; X and Y horizontal &nbsp;·&nbsp; Z down</span><span id="sourceLabel"></span></footer>
+</div></main>
+<dialog id="about">
+<header class="split"><h2>How the forecast works</h2><button id="close" class="ghost icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+<p>The model evolves three displacement components with six stress components on a staggered grid. The medium is elastic, vertically transversely isotropic (VTI) and constant in density. All six walls are fixed, so waves reflect and can convert at the edges.</p>
+<h3>Compare wave modes</h3>
+<p>Vₚ₀ and Vₛ₀ are vertical P and S speeds in m/s. ε sets horizontal qP speed, δ affects oblique qP and qSV, and γ controls horizontal SH speed. The phase speed table uses the Christoffel matrix and an angle from the symmetry axis. These are local speeds in each material.</p>
+<p>The preset buttons reload all parameters, including the receiver. For P → S conversion an explosion launches a gradient pulse in an isotropic upper layer. Inspect Curl Y near 240 ms and compare with No interface. In a uniform isotropic medium an unreflected P wave has zero curl. Boundaries and the grid can still affect this test.</p>
+<p>For SH, the Y force is perpendicular to the receiver line along X. Compare γ = 0.24 with γ = 0 at a 240 m offset. A pulse peak is sampled every 8 ms. Dispersion, finite bandwidth and near-field effects can shift it from geometric time.</p>
+<h3>Explore the cube</h3>
+<p>Drag a cube to rotate all three. The cutaway hides one quadrant for visibility. Click a section to relocate the receiver. Volumes use a shared, frame-relative amplitude scale. Residual is forecast minus reference. Auto gain scales it independently. Velocity model shows the material labels. All displacements have arbitrary amplitude units.</p>
+<h3>Forecast and scoring</h3>
+<p id="handoff"></p>
+<p>Six coefficients learned on 24 small elastic shots control the spectral encoding and rotation. The supplied stiffness tensor and spatial operator impose the directional physics. Stage 4 fit transfers the acoustic coefficients to the elastic operator. Exact rotation uses the analytical discrete phase. The scores measure full-grid numerical agreement on synthetic shots. Speed and performance on field data are separate questions.</p>
+<p>Relative L₂ uses all three native staggered displacement fields over the volume at every displayed time after the handoff. The trace and CSV use interpolated values at the receiver. Derived fields are calculated for display. Colors and gain do not affect the error score. The shaded interval is input.</p>
+<p>Use Space for playback, arrow keys for stepping and the circular arrow to replay. CSV includes both three-component traces, the selected field, errors and material parameters.</p>
+</dialog>
+<script id="solverCode">
+// Stage 5. 3D arrays are indexed x + w*(y + w*z), including six zero faces.
+const vec=length=>new Float64Array(length);
+function material(kind,h,x,y,z){
+  if(kind==='uniform')return false;
+  if(kind==='flat')return z>=h;
+  if(kind==='dip')return z>=h+.30*(x-.5)-.18*(y-.5);
+  if(kind==='dome')return z>=h-.14*Math.exp(-((x-.55)**2+(y-.47)**2)/.055);
+  if(kind==='lens')return ((x-.55)/.245)**2+((y-.45)/.18)**2+((z-h)/.125)**2<=1;
+  throw Error('Unknown geometry');
+}
+// Density-normalized VTI moduli. Positive square-root branch for C13+C44.
+function tensor(vp,vs,eps,delta,gamma,dx){
+  const c=(vp*.001/dx)**2,l=(vs*.001/dx)**2,a=c*(1+2*eps),h=l*(1+2*gamma);
+  const f=Math.sqrt((c-l)*(c-l+2*delta*c))-l,k=a-2*h;
+  if(!(vp>vs&&vs>0&&h>0&&a>h&&(a-h)*c>f*f))
+    throw Error('Unstable VTI stiffness. Reduce δ, γ or S speed, or increase ε.');
+  // Kelvin form, with shear eigenvalues 2*C44, 2*C66.
+  const norm=Math.max(2*h,2*l,(a+k+c+Math.hypot(a+k-c,Math.sqrt(8)*f))/2);
+  return {a,c,l,h,f,k,norm};
+}
+function materials(cfg){
+  const A=tensor(cfg.speed,cfg.vs,cfg.eps,cfg.delta,cfg.gamma,cfg.dx);
+  const B=cfg.kind==='uniform'?A:tensor(cfg.other,cfg.vsB,cfg.epsB,cfg.deltaB,cfg.gammaB,cfg.dx);
+  const bound=12*Math.max(A.norm,B.norm);
+  if(!(bound<4))throw Error('Time step too large for the selected speeds. Lower the speeds or use a smaller grid.');
+  return {A,B,bound};
+}
+function medium(cfg){
+  const {n,kind,depth}=cfg,w=n+1,d=w*w,m=d*w,{A,B,bound}=materials(cfg);
+  const mask=new Uint8Array(m),a=vec(m),c=vec(m),f=vec(m),k=vec(m),xy=vec(m),xz=vec(m),yz=vec(m);
+  const edge=(count,u,v)=>4/((4-count)/u+count/v);
+  for(let z=0;z<w;z++)for(let y=0;y<w;y++)for(let x=0;x<w;x++){
+    const i=x+w*(y+w*z);
+    mask[i]=+material(kind,depth,Math.min(n-1,Math.max(1,x))/n,Math.min(n-1,Math.max(1,y))/n,Math.min(n-1,Math.max(1,z))/n);
+    const t=mask[i]?B:A;a[i]=t.a;c[i]=t.c;f[i]=t.f;k[i]=t.k;
+  }
+  for(let z=0;z<w;z++)for(let y=0;y<w;y++)for(let x=0;x<w;x++){
+    const i=x+w*y+d*z,X=x<n?1:0,Y=y<n?w:0,Z=z<n?d:0;
+    const count=(j,l)=>mask[i]+mask[i+j]+mask[i+l]+mask[i+j+l];
+    xy[i]=edge(count(X,Y),A.h,B.h);
+    xz[i]=edge(count(X,Z),A.l,B.l);
+    yz[i]=edge(count(Y,Z),A.l,B.l);
+  }
+  return {n,mask,a,c,f,k,xy,xz,yz,bound};
+}
+// Three displacements at positive half steps, normal stresses at nodes,
+// shear stresses at edges. K = strain^T C strain is positive symmetric.
+// Fixed outer displacement samples make all cross-row ghost reads zero.
+function operator(mat){
+  const {n,a,c,f,k,xy,xz,yz}=mat,w=n+1,d=w*w,m=d*w,m2=2*m;
+  const P=vec(m),Q=vec(m),R=vec(m),L=vec(m),M=vec(m),N=vec(m);
+  return (u,out)=>{
+    for(let i=0;i<m;i++){
+      const j=i+m,t=i+m2;
+      const X=u[i]-(i?u[i-1]:0),Y=u[j]-(i>=w?u[j-w]:0),Z=u[t]-(i>=d?u[t-d]:0);
+      P[i]=a[i]*X+k[i]*Y+f[i]*Z;
+      Q[i]=a[i]*Y+k[i]*X+f[i]*Z;
+      R[i]=c[i]*Z+f[i]*(X+Y);
+      L[i]=xy[i]*(u[i+w]-u[i]+u[j+1]-u[j]);
+      M[i]=xz[i]*(u[i+d]-u[i]+(i+1<m?u[t+1]:0)-u[t]);
+      N[i]=yz[i]*(u[j+d]-u[j]+(i+w<m?u[t+w]:0)-u[t]);
+    }
+    for(let z=1;z<n;z++)for(let y=1;y<n;y++){
+      const j=z*d+y*w;
+      for(let i=j+1;i<j+n;i++){
+        out[i]=P[i]-P[i+1]+L[i-w]-L[i]+M[i-d]-M[i];
+        out[i+m]=Q[i]-Q[i+w]+L[i-1]-L[i]+N[i-d]-N[i];
+        out[i+m2]=R[i]-R[i+d]+M[i-1]-M[i]+N[i-w]-N[i];
+      }
+    }
+  };
+}
+function force(cfg){
+  const {sx,sy,sz,sigma,dx,n,source}=cfg,w=n+1,d=w*w,m=d*w;
+  const r=vec(3*m),factor=-.5*(dx/sigma)**2;
+  const g=(x,y,z)=>Math.exp(factor*(x*x+y*y+z*z));
+  for(let z=1;z<n;z++)for(let y=1;y<n;y++)for(let x=1;x<n;x++){
+    const i=x+y*w+z*d,X=x-sx,Y=y-sy,Z=z-sz;
+    if(source==='explosion'){
+      const s=g(X,Y,Z);
+      r[i]=s-g(X+1,Y,Z);r[i+m]=s-g(X,Y+1,Z);r[i+2*m]=s-g(X,Y,Z+1);
+    }else if(source==='x')r[i]=g(X+.5,Y,Z);
+    else if(source==='y')r[i+m]=g(X,Y+.5,Z);
+    else r[i+2*m]=g(X,Y,Z+.5);
+  }
+  const norm=Math.sqrt(r.reduce((s,x)=>s+x*x,0));
+  for(let i=0;i<r.length;i++)r[i]/=norm;
+  return r;
+}
+function context(cfg,mat,emit){
+  const K=operator(mat),src=force(cfg),len=src.length,H=8*Math.ceil(1500/cfg.freq/8);
+  let a=vec(len),b=vec(len),c=vec(len);
+  for(let t=-H;t<H;t++){
+    if(emit&&t>=0&&t%8===0)emit(t,b);
+    K(b,c);
+    const arg=(Math.PI*cfg.freq*t*.001)**2,pulse=(1-2*arg)*Math.exp(-arg);
+    for(let i=0;i<len;i++)c[i]=2*b[i]-a[i]-c[i]+src[i]*pulse;
+    const v=a;a=b;b=c;c=v;
+  }
+  if(emit)emit(H,b);
+  return {prev:a,now:b,H};
+}
+function reference(mat,ctx){
+  const K=operator(mat);
+  let a=ctx.prev.slice(),b=ctx.now.slice(),c=vec(b.length);
+  return ()=>{
+    for(let t=0;t<8;t++){
+      K(b,c);
+      for(let i=0;i<c.length;i++)c[i]=2*b[i]-a[i]-c[i];
+      const v=a;a=b;b=c;c=v;
+    }
+    return b;
+  };
+}
+function coefficients(weights,bound,degree=18) {
+  const count=64, out=[0,1,2].map(()=>new Float64Array(degree+1));
+  for(let j=0;j<count;j++){
+    const t=Math.PI*(j+.5)/count, q=Math.sqrt(bound)*Math.sin(t/2), a=q*q;
+    let cs,A,B;
+    if(weights===null){ // exact discrete rotation for numerical controls only
+      cs=Math.cos(16*Math.asin(q/2));
+      B=Math.sin(16*Math.asin(q/2))/(q*Math.sqrt(1-a/4));
+      A=cs-.5*a*B;
+    }else{
+      const [h,b,d,w0,w1,w2]=weights;
+      const phi=8*q*(w0+w1*a+w2*a*a);
+      cs=Math.cos(phi);
+      B=Math.sin(phi)*(1+b*a+d*a*a)/q;
+      A=cs-h*a*B;
+    }
+    for(let l=0;l<=degree;l++){
+      const factor=(l?2:1)*Math.cos(l*t)/count;
+      out[0][l]+=factor*A;out[1][l]+=factor*B;out[2][l]+=factor*2*cs;
+    }
+  }
+  return out;
+}
+// Matrix-free action of the fitted modal law on the entire elastic state.
+function predictor(mat,ctx,weights){
+  const {bound}=mat,{prev,now}=ctx,len=now.length,K=operator(mat);
+  const [A,B,C]=coefficients(weights,bound,20),r=2/bound;
+  let a=vec(len),b=vec(len),c=vec(len);
+  function apply(coeff,input,out){
+    let deg=coeff.length-1;
+    while(deg>0&&Math.abs(coeff[deg])<5e-14)deg--;
+    a.fill(0);b.fill(0);
+    for(let j=deg;j>=0;j--){
+      K(b,c);
+      const s=j?2:1,q=coeff[j];
+      for(let i=0;i<len;i++)c[i]=s*(b[i]-r*c[i])-a[i]+q*input[i];
+      const t=a;a=b;b=c;c=t;
+    }
+    out.set(b);
+  }
+  let p0=now.slice(),p1=vec(len),p2=vec(len),first=true;
+  apply(A,p0,p1);
+  for(let i=0;i<len;i++)p2[i]=now[i]-prev[i];
+  apply(B,p2,p2);
+  for(let i=0;i<len;i++)p1[i]+=p2[i];
+  return ()=>{
+    if(first){first=false;return p1}
+    apply(C,p1,p2);
+    for(let i=0;i<len;i++)p2[i]-=p0[i];
+    const t=p0;p0=p1;p1=p2;p2=t;return p1;
+  };
+}
+function simulate(cfg,weights,end=320){
+  const mat=medium(cfg),frames=[],m=mat.mask.length;
+  const ctx=context(cfg,mat,(t,p)=>{
+    const ref=new Float32Array(p);frames.push({t,ref,hat:ref,rel:null});
+  });
+  const start=ctx.H;
+  let a=performance.now(),fd=reference(mat,ctx),b=performance.now(),pred=predictor(mat,ctx,weights);
+  let fdMs=b-a,predMs=performance.now()-b;
+  const ss=[0,0,0],ee=[0,0,0];
+  for(let t=start+8;t<=end;t+=8){
+    a=performance.now();const ref=fd();b=performance.now();const hat=pred();
+    fdMs+=b-a;predMs+=performance.now()-b;
+    let sn=0,en=0;
+    for(let k=0;k<3;k++){
+      let s=0,e=0;
+      for(let i=m*k;i<m*(k+1);i++){s+=ref[i]*ref[i];e+=(hat[i]-ref[i])**2}
+      ss[k]+=s;ee[k]+=e;sn+=s;en+=e;
+    }
+    frames.push({t,ref:new Float32Array(ref),hat:new Float32Array(hat),rel:Math.sqrt(en/sn)});
+  }
+  const archive=mat.mask.byteLength+frames.reduce((v,f)=>v+f.ref.byteLength+(f.rel===null?0:f.hat.byteLength),0);
+  const sum=a=>a[0]+a[1]+a[2];
+  return {frames,mask:mat.mask,start,overall:Math.sqrt(sum(ee)/sum(ss)),errors:ss.map((s,k)=>s?Math.sqrt(ee[k]/s):null),fdMs,predMs,archive};
+}
+// Collect displacement at material nodes, divergence, or staggered curl.
+// Curl Y is interpolated from the four surrounding XZ edges.
+function sample(u,i,n,dx,key){
+  const w=n+1,d=w*w,m=w*d,j=i+m,k=j+m;
+  if(key==='ux')return .5*(u[i]+u[i-1]);
+  if(key==='uy')return .5*(u[j]+u[j-w]);
+  if(key==='uz')return .5*(u[k]+u[k-d]);
+  if(key==='div')return (u[i]-u[i-1]+u[j]-u[j-w]+u[k]-u[k-d])/dx;
+  if(key==='curl')return (u[i+d]+u[i+d-1]-u[i-d]-u[i-d-1]-u[k+1]-u[k+1-d]+u[k-1]+u[k-1-d])/(4*dx);
+  return Math.hypot(u[i]+u[i-1],u[j]+u[j-w],u[k]+u[k-d])*.5;
+}
+function field(u,cfg,key){
+  const n=cfg.n,w=n+1,d=w*w,p=new Float32Array(w*d);
+  for(let z=1;z<n;z++)for(let y=1;y<n;y++){
+    const j=z*d+y*w;
+    for(let i=j+1;i<j+n;i++)p[i]=sample(u,i,n,cfg.dx,key);
+  }
+  return p;
+}
+function phase(cfg,theta){
+  const {a,c,f,l,h}=tensor(cfg.speed,cfg.vs,cfg.eps,cfg.delta,cfg.gamma,.001);
+  const s=Math.sin(theta),z=Math.cos(theta),p=a*s*s+l*z*z,r=l*s*s+c*z*z;
+  const gap=Math.hypot(p-r,2*(f+l)*s*z);
+  return [Math.sqrt((p+r+gap)/2),Math.sqrt((p+r-gap)/2),Math.sqrt(h*s*s+l*z*z)];
+}
+if(typeof module!=='undefined')module.exports={simulate,materials,medium,operator,force,context,reference,predictor,sample,field,phase};
+
+function preset(kind){
+  const cfg={n:40,dx:16,kind:'dome',speed:2200,vs:1200,eps:.18,delta:.06,gamma:.18,
+    other:2800,vsB:1500,epsB:.08,deltaB:.03,gammaB:.1,depth:.675,sx:20,sy:20,sz:15,freq:14,sigma:22,source:'vertical'};
+  if(kind==='ps'||kind==='null')Object.assign(cfg,{kind:kind==='ps'?'flat':'uniform',speed:2000,vs:1000,eps:0,delta:0,gamma:0,
+    other:3000,vsB:1600,epsB:0,deltaB:0,gammaB:0,depth:.625,source:'explosion',freq:18,n:48,dx:640/48,sx:24,sy:24,sz:15});
+  if(kind==='sh'||kind==='sh0')Object.assign(cfg,{kind:'uniform',source:'y',sz:20,gamma:kind==='sh'?.24:0,freq:14});
+  return cfg;
+}
+if(typeof module!=='undefined')module.exports=preset;
+
+const weights=[0.499989309090145, 0.12561091902219784, 0.008859016695549615, 1.000000153128035, 0.04165623699865444, 0.004857808238135484],priorWeights=[0.5000003053383844, 0.12620411007126492, 0.015876027186073085, 1.000001499746041, 0.04162210183852253, 0.005029367740203003],checks={"records": [{"name": "dome33", "cfg": {"n": 32, "dx": 20, "kind": "dome", "speed": 2200, "vs": 1200, "eps": 0.18, "delta": 0.06, "gamma": 0.18, "other": 2800, "vsB": 1500, "epsB": 0.08, "deltaB": 0.03, "gammaB": 0.1, "depth": 0.675, "sx": 16, "sy": 16, "sz": 12, "freq": 14, "sigma": 22, "source": "vertical"}, "error": 2.0777935199297327e-06, "components": [2.443725980013851e-06, 2.444753578368219e-06, 1.9858726782122005e-06], "fdMs": 149.8845840000006, "predictMs": 209.44195499999978, "archiveBytes": 28929285, "exact": 1.4283042264879494e-14, "transfer": 1.1476306275563327e-05}, {"name": "dome41", "cfg": {"n": 40, "dx": 16, "kind": "dome", "speed": 2200, "vs": 1200, "eps": 0.18, "delta": 0.06, "gamma": 0.18, "other": 2800, "vsB": 1500, "epsB": 0.08, "deltaB": 0.03, "gammaB": 0.1, "depth": 0.675, "sx": 20, "sy": 20, "sz": 15, "freq": 14, "sigma": 22, "source": "vertical"}, "error": 2.08990155940226e-06, "components": [2.4496019060065956e-06, 2.451434263151635e-06, 2.000593286847318e-06], "fdMs": 236.1543770000003, "predictMs": 437.3193329999999, "archiveBytes": 55481405, "exact": 5.361355635128615e-15, "transfer": 1.1477597048265496e-05}, {"name": "dome49", "cfg": {"n": 48, "dx": 13.333333333333334, "kind": "dome", "speed": 2200, "vs": 1200, "eps": 0.18, "delta": 0.06, "gamma": 0.18, "other": 2800, "vsB": 1500, "epsB": 0.08, "deltaB": 0.03, "gammaB": 0.1, "depth": 0.675, "sx": 24, "sy": 24, "sz": 18, "freq": 14, "sigma": 22, "source": "vertical"}, "error": 2.0975818997270356e-06, "components": [2.453558174137434e-06, 2.455304806325294e-06, 2.009284979110621e-06], "fdMs": 418.40508399999817, "predictMs": 982.077626000002, "archiveBytes": 94707445, "exact": 7.452583634900848e-15, "transfer": 1.1489856263597915e-05}, {"name": "lens", "cfg": {"n": 40, "dx": 16, "kind": "lens", "speed": 2200, "vs": 1200, "eps": 0.18, "delta": 0.06, "gamma": 0.18, "other": 2800, "vsB": 1500, "epsB": 0.08, "deltaB": 0.03, "gammaB": 0.1, "depth": 0.675, "sx": 20, "sy": 20, "sz": 15, "freq": 14, "sigma": 22, "source": "vertical"}, "error": 2.0872769129570397e-06, "components": [2.408287507722239e-06, 2.4055750326293653e-06, 2.006039899673519e-06], "fdMs": 240.16929300000083, "predictMs": 479.2959569999948, "archiveBytes": 55481405, "exact": 5.343140700694385e-15, "transfer": 1.1466782303747508e-05}, {"name": "dip", "cfg": {"n": 40, "dx": 16, "kind": "dip", "speed": 2200, "vs": 1200, "eps": 0.18, "delta": 0.06, "gamma": 0.18, "other": 2800, "vsB": 1500, "epsB": 0.08, "deltaB": 0.03, "gammaB": 0.1, "depth": 0.675, "sx": 20, "sy": 20, "sz": 15, "freq": 14, "sigma": 22, "source": "vertical"}, "error": 2.0903257968710087e-06, "components": [2.3729746613168173e-06, 2.3784926864593956e-06, 2.0147753766852164e-06], "fdMs": 304.56833200000256, "predictMs": 451.2116679999981, "archiveBytes": 55481405}, {"name": "flat", "cfg": {"n": 40, "dx": 16, "kind": "flat", "speed": 2200, "vs": 1200, "eps": 0.18, "delta": 0.06, "gamma": 0.18, "other": 2800, "vsB": 1500, "epsB": 0.08, "deltaB": 0.03, "gammaB": 0.1, "depth": 0.675, "sx": 20, "sy": 20, "sz": 15, "freq": 14, "sigma": 22, "source": "vertical"}, "error": 2.0901801206618773e-06, "components": [2.38839879698184e-06, 2.3883987969113064e-06, 2.0128163641812063e-06], "fdMs": 279.84416299999793, "predictMs": 441.1955020000023, "archiveBytes": 55481405}, {"name": "uniform", "cfg": {"n": 40, "dx": 16, "kind": "uniform", "speed": 2200, "vs": 1200, "eps": 0.18, "delta": 0.06, "gamma": 0.18, "other": 2800, "vsB": 1500, "epsB": 0.08, "deltaB": 0.03, "gammaB": 0.1, "depth": 0.675, "sx": 20, "sy": 20, "sz": 15, "freq": 14, "sigma": 22, "source": "vertical"}, "error": 2.0909541462810962e-06, "components": [2.3478304773620406e-06, 2.3478304773767943e-06, 2.0230301380365683e-06], "fdMs": 245.67858299999352, "predictMs": 406.9949590000033, "archiveBytes": 55481405}, {"name": "ps", "cfg": {"n": 48, "dx": 13.333333333333334, "kind": "flat", "speed": 2000, "vs": 1000, "eps": 0, "delta": 0, "gamma": 0, "other": 3000, "vsB": 1600, "epsB": 0, "deltaB": 0, "gammaB": 0, "depth": 0.625, "sx": 24, "sy": 24, "sz": 15, "freq": 18, "sigma": 22, "source": "explosion"}, "error": 3.6122478326779162e-06, "components": [3.525745363107516e-06, 3.52574536311379e-06, 3.843754179559545e-06], "fdMs": 443.1652920000124, "predictMs": 956.9777099999883, "archiveBytes": 98942809, "exact": 8.378362716393189e-15, "transfer": 1.7789821420615834e-05}, {"name": "null", "cfg": {"n": 48, "dx": 13.333333333333334, "kind": "uniform", "speed": 2000, "vs": 1000, "eps": 0, "delta": 0, "gamma": 0, "other": 3000, "vsB": 1600, "epsB": 0, "deltaB": 0, "gammaB": 0, "depth": 0.625, "sx": 24, "sy": 24, "sz": 15, "freq": 18, "sigma": 22, "source": "explosion"}, "error": 3.610961494402841e-06, "components": [3.5841257997482e-06, 3.584125799754917e-06, 3.669022435262306e-06], "fdMs": 535.1384180000059, "predictMs": 933.0883349999967, "archiveBytes": 98942809}, {"name": "sh", "cfg": {"n": 40, "dx": 16, "kind": "uniform", "speed": 2200, "vs": 1200, "eps": 0.18, "delta": 0.06, "gamma": 0.24, "other": 2800, "vsB": 1500, "epsB": 0.08, "deltaB": 0.03, "gammaB": 0.1, "depth": 0.675, "sx": 20, "sy": 20, "sz": 20, "freq": 14, "sigma": 22, "source": "y"}, "error": 2.2224566619648503e-06, "components": [2.289181157699296e-06, 2.209524926906933e-06, 2.2024572234634833e-06], "fdMs": 332.9410839999982, "predictMs": 379.6370420000021, "archiveBytes": 55481405}, {"name": "sh0", "cfg": {"n": 40, "dx": 16, "kind": "uniform", "speed": 2200, "vs": 1200, "eps": 0.18, "delta": 0.06, "gamma": 0, "other": 2800, "vsB": 1500, "epsB": 0.08, "deltaB": 0.03, "gammaB": 0.1, "depth": 0.675, "sx": 20, "sy": 20, "sz": 20, "freq": 14, "sigma": 22, "source": "y"}, "error": 2.100754472414061e-06, "components": [2.110284197950407e-06, 2.073079707161768e-06, 2.244149158231495e-06], "fdMs": 248.94429399999717, "predictMs": 432.78462399999626, "archiveBytes": 55481405}], "measurements": {"ps": {"xyz": [36, 24, 22], "key": "curl", "ms": 220.88763368065457, "peakFD": 240, "peakPred": 240, "rmsFD": 0.005289550223967292, "rmsPred": 0.0052895595127967305}, "null": {"xyz": [36, 24, 22], "key": "curl", "ms": 220.88763368065457, "peakFD": 248, "peakPred": 248, "rmsFD": 0.00010892268506501555, "rmsPred": 0.00010892271956071174}, "sh": {"xyz": [35, 20, 20], "key": "uy", "ms": 164.3989873053573, "peakFD": 176, "peakPred": 176, "rmsFD": 1.623526054211655, "rmsPred": 1.6235279430804526}, "sh0": {"xyz": [35, 20, 20], "key": "uy", "ms": 200, "peakFD": 216, "peakPred": 216, "rmsFD": 1.6219764468518938, "rmsPred": 1.6219778099890603}}, "ratio": 48.56242958764723};
+</script>
+<script>
+// Orthographic, front-to-back volume integration on CPU. X,Y horizontal, Z down.
+const bg=[9,21,41], palette=[[174,250,255],[43,205,246],[26,98,192],bg,[165,54,65],[255,118,58],[255,231,163]];
+const lut=new Uint8ClampedArray(2049*4);
+for(let i=0;i<=2048;i++){
+  const v=i/1024-1,a=3+3*Math.sign(v)*Math.pow(Math.abs(v),.82),j=Math.min(5,Math.floor(a));
+  for(let c=0;c<3;c++)lut[4*i+c]=palette[j][c]*(1-a+j)+palette[j+1][c]*(a-j);
+  lut[4*i+3]=255;
+}
+const temp=document.createElement('canvas');
+function canvas2d(el){
+  const rect=el.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.round(rect.width*dpr),h=Math.round(rect.height*dpr);
+  if(el.width!==w||el.height!==h){el.width=w;el.height=h}
+  const ctx=el.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  return [ctx,rect.width,rect.height];
+}
+function blit(el,img,grid=false){
+  const [g,w,h]=canvas2d(el);
+  if(temp.width!==img.width)temp.width=temp.height=img.width;
+  temp.getContext('2d').putImageData(img,0,0);
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  const start=grid?.5:0;
+  g.drawImage(temp,start,start,img.width-2*start,img.height-2*start,0,0,w,h);
+  return [g,w,h];
+}
+function mark(g,x,y,source,r){
+  g.beginPath();
+  if(source){
+    for(let i=0;i<8;i++){g.moveTo(x,y);g.lineTo(x+r*Math.cos(i*Math.PI/4),y+r*Math.sin(i*Math.PI/4))}
+    g.strokeStyle='#091529';g.lineWidth=3.6;g.stroke();g.strokeStyle='white';g.lineWidth=1.7;g.stroke();
+  }else{
+    g.moveTo(x-r,y-r*.66);g.lineTo(x+r,y-r*.66);g.lineTo(x,y+r);g.closePath();
+    g.fillStyle='#ffc850';g.strokeStyle='#10182b';g.lineWidth=1.4;g.fill();g.stroke();
+  }
+}
+function section(el,plane,f,mode){
+  const {n,sx,sy,sz}=config,w=n+1,d=w*w;
+  const im=temp.getContext('2d').createImageData(w,w),p=im.data;
+  const [off,a,b,x,y,z0,src1,src2,src3]=plane==='xz'?[ry*w,1,d,rx,rz,ry,sx,sz,sy]:
+     plane==='yz'?[rx,w,d,ry,rz,rx,sy,sz,sx]:[rz*d,1,w,rx,ry,rz,sx,sy,sz];
+  const mag=1024/((mode==='diff'?f.emax:f.max)||1);
+  for(let v=0;v<w;v++)for(let u=0;u<w;u++){
+    const i=off+a*u+b*v,k=4*(v*w+u),B=result.mask[i];
+    if(mode==='velocity'){
+      p[k]=B?36:18;p[k+1]=B?167:53;p[k+2]=B?165:86;
+    }else{
+      const val=mode==='diff'||mode==='fixed'?f.hat[i]-f.ref[i]:f[mode][i];
+      const c=4*Math.min(2048,Math.max(0,Math.round(1024+mag*val)));
+      const tint=B*Math.max(0,1-Math.abs(mag*val)/600);
+      p[k]=lut[c]+10*tint;p[k+1]=lut[c+1]+28*tint;p[k+2]=lut[c+2]+29*tint;
+      if((u&&B!==result.mask[i-a])||(v&&B!==result.mask[i-b])){
+        p[k]+=(129-p[k])*.48;p[k+1]+=(211-p[k+1])*.48;p[k+2]+=(205-p[k+2])*.48;
+      }
+    }
+    p[k+3]=255;
+  }
+  const [g,W,H]=blit(el,im,true),X=W*x/n,Y=H*y/n;
+  g.setLineDash([4,4]);g.strokeStyle='#dceaf38a';g.lineWidth=1;g.beginPath();
+  g.moveTo(X,0);g.lineTo(X,H);g.moveTo(0,Y);g.lineTo(W,Y);g.stroke();g.setLineDash([]);
+  if(z0===src3)mark(g,W*src1/n,H*src2/n,true,7);
+  mark(g,X,Y,false,6);
+}
+function trilinear(p,i,w,d,x,y,z){
+  const a=p[i]+(p[i+1]-p[i])*x;
+  const b=p[i+w]+(p[i+w+1]-p[i+w])*x;
+  i+=d;
+  const c=p[i]+(p[i+1]-p[i])*x;
+  const e=p[i+w]+(p[i+w+1]-p[i+w])*x;
+  return (a+(b-a)*y)*(1-z)+(c+(e-c)*y)*z;
+}
+function cube(f){
+  const n=config.n,w=n+1,d=w*w,cut=$('view').value==='cut',mode=$('mode').value;
+  const size=playing||drag?150:306,zoom=+$('zoom').value/100;
+  const ratio=.57*zoom,ca=Math.cos(azimuth),sa=Math.sin(azimuth),ce=Math.cos(elevation),se=Math.sin(elevation);
+  const nx=sa*ce,ny=-ca*ce,nz=-se,ux=ca,uy=sa,vx=sa*se,vy=-ca*se,vz=ce;
+  const surface=temp.getContext('2d'),ims=maps.map(()=>surface.createImageData(size,size));
+  const pixels=ims.map(i=>i.data);
+  const p=f.ref,q=f.hat;
+  const inv=1/(f.max||1),gain=mode==='auto'&&f.emax>1e-10*f.max?1/f.emax:inv;
+  const step=playing||drag?1.0:.59,vel=mode==='velocity';
+  const ch=new Float64Array(12);
+  const sx=config.sx,sy=config.sy;
+  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+    const index=(j*size+i)*4;
+    const X=((i+.5)/size-.5)*n/ratio,Y=((j+.5)/size-.5)*n/ratio;
+    const ox=n*.5+ux*X+vx*Y,oy=n*.5+uy*X+vy*Y,oz=n*.5+vz*Y;
+    const dx=nx||1e-12,dy=ny||1e-12,dz=nz||1e-12;
+    const x0=-ox/dx,x1=(n-ox)/dx,y0=-oy/dy,y1=(n-oy)/dy,z0=-oz/dz,z1=(n-oz)/dz;
+    const start=Math.min(Math.max(x0,x1),Math.max(y0,y1),Math.max(z0,z1));
+    const end=Math.max(Math.min(x0,x1),Math.min(y0,y1),Math.min(z0,z1));
+    ch.fill(0);
+    for(let t=start-step*.35;t>end;t-=step){
+      const x=ox+t*nx,y=oy+t*ny,z=oz+t*nz;
+      if(cut&&x>=sx&&y<=sy)continue;
+      const xx=Math.min(n-1,x|0),yy=Math.min(n-1,y|0),zz=Math.min(n-1,z|0),idx=xx+w*yy+d*zz;
+      const a=trilinear(p,idx,w,d,x-xx,y-yy,z-zz),b=trilinear(q,idx,w,d,x-xx,y-yy,z-zz);
+      const vals0=a*inv,vals1=b*inv,vals2=(b-a)*gain;
+      if(vel&&ch[11]<.99){
+        const B=result.mask[Math.round(x)+w*Math.round(y)+d*Math.round(z)];
+        const opa=(1-ch[11])*(B?.36:.004)*step;
+        ch[8]+=opa*(B?29:43);ch[9]+=opa*(B?177:102);ch[10]+=opa*(B?176:163);ch[11]+=opa;
+      }
+      for(let k=0;k<(vel?2:3);k++){
+        const v=k===0?vals0:k===1?vals1:vals2,l=k*4,abs=Math.min(1,Math.abs(v));
+        if(abs<.037||ch[l+3]>.993)continue;
+        const opacity=(1-ch[l+3])*Math.min(.96,step*1.2*abs*abs);
+        const color=4*Math.round(1024+Math.sign(v)*1024*Math.min(1,.12+abs*1.26));
+        ch[l]+=opacity*lut[color];ch[l+1]+=opacity*lut[color+1];ch[l+2]+=opacity*lut[color+2];ch[l+3]+=opacity;
+      }
+    }
+    for(let k=0;k<3;k++){
+      const dst=pixels[k],l=4*k;
+      for(let c=0;c<3;c++)dst[index+c]=ch[l+c]+(1-ch[l+3])*bg[c];
+      dst[index+3]=255;
+    }
+  }
+  maps.forEach((el,k)=>{
+    const [g,W,H]=blit(el,ims[k]);
+    const project=(x,y,z)=>[W*(.5+ratio*(ux*(x-.5)+uy*(y-.5))),H*(.5+ratio*(vx*(x-.5)+vy*(y-.5)+vz*(z-.5)))];
+    g.strokeStyle='#8eaac458';g.lineWidth=1;g.beginPath();
+    for(let axis=0;axis<3;axis++)for(let x=0;x<2;x++)for(let y=0;y<2;y++){
+      const a=[x,y];a.splice(axis,0,0);g.moveTo(...project(...a));a[axis]=1;g.lineTo(...project(...a));
+    }
+    g.stroke();
+    mark(g,...project(sx/n,sy/n,config.sz/n),true,6);
+    mark(g,...project(rx/n,ry/n,rz/n),false,5.5);
+    const L=Math.min(17,W/15),X=L*2,Y=H-L*2;
+    g.font='bold 10px Arial';g.textBaseline='middle';g.textAlign='center';
+    for(const [x,y,c,label] of [[ux,vx,'#ffac87','X'],[uy,vy,'#7ce6d6','Y'],[0,vz,'#a4bef8','Z']]){
+      g.strokeStyle=c;g.fillStyle=c;g.lineWidth=1.3;g.beginPath();g.moveTo(X,Y);g.lineTo(X+x*L,Y+y*L);g.stroke();
+      g.fillText(label,X+x*(L+8),Y+y*(L+8));
+    }
+  });
+}
+
+const $=id=>document.getElementById(id);
+const maps=[$('fd'),$('pred'),$('diff')],planes=['xz','yz','xy'];
+let result,config,rx=30,ry=20,rz=15,playing=false,frame=17,stamp=0,anim,delay,job,revision=0;
+let receiverGrid=40,azimuth=.68,elevation=.42,drag=null,active='default',memo=null;
+const pct=x=>x==null?'—':x<1e-10?'< 10⁻⁸%':(100*x).toFixed(x<.001?6:x<.01?3:2)+'%';
+const fmt=x=>x.toLocaleString('en-US');
+const fill=s=>s.style.setProperty('--pct',100*(s.value-s.min)/(s.max-s.min)+'%');
+const ix=()=>rx+(config.n+1)*(ry+(config.n+1)*rz);
+const position=(x,y,z)=>[x,y,z].map(k=>Math.round(k*config.dx)).join(', ')+' m';
+const isCube=()=>['cut','volume'].includes($('view').value);
+const setCamera=()=>{azimuth=.68;elevation=.42;$('zoom').value=100;fill($('zoom'))};
+const knobs=['speed','vs','eps','delta','gamma','other','vsB','epsB','deltaB','gammaB','freq'];
+const experiments=['default','ps','null','sh','sh0'];
+const labels={uz:'Z displacement',ux:'X displacement',uy:'Y displacement',div:'Divergence',curl:'Curl Y',mag:'Magnitude'};
+function params(){
+  const n=+$('size').value,dx=640/n;
+  const [sx,sy,sz]=({default:[.5,.5,.375],center:[.5,.5,.5],shallow:[.5,.5,.25],side:[.25,.625,.375],ps:[.5,.5,.3125]})[$('shot').value].map(x=>Math.round(x*n));
+  const p={n,dx,sx,sy,sz,depth:$('kind').value==='flat'?.625:.675,sigma:22,kind:$('kind').value,model:$('model').value,source:$('source').value};
+  for(const id of knobs){
+    const anis=/^(eps|delta|gamma)/.test(id);
+    p[id]=+$(id).value/(anis?100:1);
+    $(id+'Val').textContent=anis?p[id].toFixed(2):fmt(p[id])+(id==='freq'?' Hz':' m/s');
+    fill($(id));
+  }
+  return p;
+}
+const guide={
+ default:'Rotate the cube, then compare vertical displacement with divergence and curl.',
+ ps:'An explosive source above a flat contrast. Inspect Curl Y at 240 ms, then select No interface.',
+ null:'Same explosion and receiver in uniform rock. Check the much smaller curl amplitude on the trace.',
+ sh:'Y force, 240 m along X. The transverse peak occurs at 176 ms. Compare with γ = 0.',
+ sh0:'Same shot, γ = 0. The transverse peak occurs at 216 ms.',
+ custom:'Changes trigger a new simulation. A and B use the same density. Speeds are in m/s.'
+};
+function loadCase(id){
+  const p=preset(id),ps=id==='ps'||id==='null',sh=id==='sh'||id==='sh0';
+  active=id;setCamera();
+  for(const k of knobs)$(k).value=Math.round(p[k]*(/^(eps|delta|gamma)/.test(k)?100:1));
+  const defaults={size:p.n,kind:p.kind,shot:ps?'ps':sh?'center':'default',source:p.source,view:ps?'xz':sh?'xy':'cut',model:'new',
+     component:ps?'curl':sh?'uy':'uz',sliceMode:'ref',mode:'auto',rate:1,angle:45};
+  for(const [k,v] of Object.entries(defaults))$(k).value=v;
+  [rx,ry,rz,frame]=ps?[36,24,22,30]:sh?[35,20,20,id==='sh'?22:27]:[30,20,15,17];
+  receiverGrid=p.n;config=null;result=null;memo=null;compute();
+}
+function compute(){
+  pause();clearTimeout(delay);
+  const token=++revision;
+  if(job){job.terminate();job=null}
+  const c=params(),law=c.model==='exact'?null:c.model==='old'?priorWeights:weights;
+  for(const id of experiments)$(id).setAttribute('aria-pressed',String(active===id));
+  $('guide').textContent=guide[active];$('regionB').hidden=c.kind==='uniform';
+  $('notice').textContent='';$('download').disabled=true;document.body.classList.add('busy');
+  function fail(e){
+    if(token!==revision)return;
+    document.body.classList.remove('busy');$('display').hidden=true;
+    $('notice').textContent=e.message||String(e);
+  }
+  try{materials(c)}catch(e){fail(e);return}
+  function accept(run){
+    if(token!==revision)return;
+    if(receiverGrid!==c.n)[rx,ry,rz]=[rx,ry,rz].map(x=>Math.min(c.n-1,Math.max(1,Math.round(x*c.n/receiverGrid))));
+    receiverGrid=c.n;config=c;result=run;memo=null;$('display').hidden=false;document.body.classList.remove('busy');
+    for(const id of ['x','y','z'])$(id).max=c.n-1;
+    $('total').textContent=pct(run.overall);
+    $('componentErrors').innerHTML=run.errors.map((x,k)=>'<div class="row split"><span>'+['X','Y','Z'][k]+' displacement</span><b>'+pct(x)+'</b></div>').join('');
+    $('predictTitle').textContent=c.model==='exact'?'Exact rotation':'JEPA prediction';
+    $('legendPred').textContent=c.model==='exact'?'Exact':'JEPA';
+    $('compression').textContent=(c.n+1)+'³';
+    $('fdMs').textContent=run.fdMs.toFixed(1)+' ms';$('predMs').textContent=run.predMs.toFixed(1)+' ms';
+    $('mem').textContent=(run.archive/1048576).toFixed(1)+' MiB';
+    $('material').textContent=c.kind==='uniform'?'Uniform':'B · Vₚ₀ '+fmt(c.other)+' m/s';
+    $('sourceLabel').textContent='Source (X, Y, Z) · '+position(c.sx,c.sy,c.sz);
+    $('window').textContent='Shading marks input through '+run.start+' ms. Click the trace to seek.';
+    $('handoff').textContent='The source stops at '+run.start+' ms. The prediction uses three displacement components at '+(run.start-1)+' and '+run.start+' ms and the supplied VTI model. It advances without later observations in 8 ms jumps.';
+    document.querySelector('.track').style.setProperty('--start','calc(7px + (100% - 14px) * '+run.start/320+')');
+    const ppw=Math.min(c.vs,c.kind==='uniform'?c.vs:c.vsB)/(c.dx*c.freq);
+    if(ppw<5)$('notice').textContent='Only '+ppw.toFixed(1)+' grid intervals per vertical S wavelength at the peak frequency. Expect numerical dispersion. Try a lower frequency or finer grid.';
+    $('download').disabled=false;phaseTable();show(frame);
+  }
+  function local(){try{accept(simulate(c,law))}catch(e){fail(e);console.error(e)}}
+  delay=setTimeout(()=>{
+    if(typeof Worker==='undefined'){local();return}
+    let url;
+    try{
+      const code=$('solverCode').textContent+'\nself.onmessage=e=>{const r=simulate(e.data.c,e.data.law);const bufs=new Set([r.mask.buffer]);for(const f of r.frames){bufs.add(f.ref.buffer);bufs.add(f.hat.buffer)}self.postMessage(r,Array.from(bufs))}';
+      url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+      const worker=new Worker(url);job=worker;
+      worker.onmessage=e=>{worker.terminate();if(token!==revision)return;job=null;accept(e.data)};
+      worker.onerror=()=>{worker.terminate();if(token!==revision)return;job=null;local()};
+      worker.postMessage({c,law});
+    }catch(e){if(job)job.terminate();job=null;local()}
+    finally{if(url)URL.revokeObjectURL(url)}
+  },130);
+}
+function scalar(){
+  const key=$('component').value;
+  if(memo&&memo.key===key&&memo.index===frame)return memo;
+  const raw=result.frames[frame],ref=field(raw.ref,config,key),hat=raw.rel===null?ref:field(raw.hat,config,key);
+  let max=0,emax=0;
+  for(let i=0;i<ref.length;i++){max=Math.max(max,Math.abs(ref[i]));emax=Math.max(emax,Math.abs(hat[i]-ref[i]))}
+  memo={key,index:frame,t:raw.t,rel:raw.rel,ref,hat,max,emax};return memo;
+}
+function trio(){
+  const [g,w,h]=canvas2d($('trio')),i=ix(),xs=t=>34+(w-44)*t/320;
+  const lines=['ux','uy','uz'].map(key=>result.frames.map(f=>sample(f.ref,i,config.n,config.dx,key)));
+  const max=Math.max(1e-15,...lines.flat().map(Math.abs));
+  g.clearRect(0,0,w,h);
+  for(let j=0;j<3;j++){
+    const y=(j+.5)*h/3;
+    g.fillStyle='#506577';g.font='12px Arial';g.fillText(['X','Y','Z'][j],7,y+4);
+    g.strokeStyle='#e0e6ed';g.lineWidth=1;g.beginPath();g.moveTo(33,y);g.lineTo(w-10,y);g.stroke();
+    g.strokeStyle=['#3579c8','#9a52bf','#0b8170'][j];g.lineWidth=1.8;g.beginPath();
+    lines[j].forEach((v,k)=>g.lineTo(xs(k*8),y-v/max*h*.145));g.stroke();
+  }
+  g.strokeStyle='#137a66';g.lineWidth=1;g.beginPath();g.moveTo(xs(frame*8),1);g.lineTo(xs(frame*8),h-1);g.stroke();
+}
+for(const id of knobs)$(id).oninput=()=>{active='custom';compute()};
+for(const id of ['kind','size','model','shot','source'])$(id).onchange=()=>{active='custom';compute()};
+for(const id of experiments)$(id).onclick=()=>loadCase(id);
+$('iso').onclick=()=>{for(const k of ['eps','delta','gamma','epsB','deltaB','gammaB'])$(k).value=0;active='custom';compute()};
+$('component').onchange=()=>show(frame);
+$('view').onchange=$('mode').onchange=redraw;
+$('zoom').oninput=()=>{fill($('zoom'));redraw()};$('camera').onclick=()=>{setCamera();redraw()};
+$('sliceMode').onchange=()=>show(frame);
+for(const id of ['x','y','z'])$(id).oninput=()=>{rx=+$('x').value;ry=+$('y').value;rz=+$('z').value;show(frame)};
+function pick(e,plane,el){
+  if(!result)return;
+  const box=el.getBoundingClientRect(),idx=v=>Math.max(1,Math.min(config.n-1,Math.round(config.n*v)));
+  const a=idx((e.clientX-box.left)/box.width),b=idx((e.clientY-box.top)/box.height);
+  if(plane==='xz'){rx=a;rz=b}else if(plane==='xy'){rx=a;ry=b}else{ry=a;rz=b}
+  show(frame);
+}
+for(const id of planes)$(id).onclick=e=>pick(e,id,$(id));
+for(const el of maps){
+  el.onpointerdown=e=>{
+    if(!isCube()){pick(e,$('view').value,el);return}
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:azimuth,b:elevation};
+    el.setPointerCapture(e.pointerId);
+  };
+  el.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    azimuth=drag.a+(e.clientX-drag.x)*.012;
+    elevation=Math.max(-1.4,Math.min(1.4,drag.b+(e.clientY-drag.y)*.012));
+    redraw();
+  };
+  el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>{if(drag){drag=null;redraw()}};
+}
+for(const [id,x,y,z] of [['side',.25,0,0],['below',0,0,.375],['oblique',.1875,.1875,.25]]){
+  $(id).onclick=()=>{
+    const c=config;if(!c)return;
+    rx=Math.round(c.sx+x*c.n);ry=Math.round(c.sy+y*c.n);rz=Math.round(c.sz+z*c.n);show(frame);
+  };
+}
+$('reset').onclick=()=>loadCase('default');
+$('method').onclick=$('info').onclick=()=>{pause();$('about').showModal()};$('close').onclick=()=>$('about').close();
+$('trace').onclick=e=>{const box=$('trace').getBoundingClientRect();seek(Math.round((e.clientX-box.left-46)/(box.width-61)*40))};
+document.addEventListener('keydown',e=>{
+  if($('about').open||['INPUT','BUTTON','SELECT'].includes(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(frame+(e.key==='ArrowRight'?1:-1))}
+});
+window.addEventListener('resize',()=>show(frame));
+function phaseTable(){
+  if(!config)return;
+  const c=config,t=+$('angle').value;fill($('angle'));$('angleVal').textContent=t+'°';
+  const mats=[c];if(c.kind!=='uniform')mats.push({speed:c.other,vs:c.vsB,eps:c.epsB,delta:c.deltaB,gamma:c.gammaB});
+  $('table').innerHTML='<table><tr><th>Material</th><th>qP</th><th>qSV</th><th>SH</th></tr>'+mats.map((m,i)=>'<tr><td>'+(i?'B':'A')+'</td>'+phase(m,t*Math.PI/180).map(v=>'<td>'+fmt(Math.round(v))+' m/s</td>').join('')+'</tr>').join('')+'</table>';
+}
+$('angle').oninput=phaseTable;
+$('download').onclick=()=>{
+  if(!config||!result)return;
+  const c=config,i=ix(),key=$('component').value;
+  const fields=['ux','uy','uz','div','curl','mag'],keys=Object.keys(c);
+  const headers=['time_ms','stage',...fields.flatMap(k=>[k+'_ref',k+'_forecast']),'vector_frame_l2','selected_field','rx_m','ry_m','rz_m','start_ms','total_vector_l2',...keys];
+  const rows=[headers.join(',')];
+  for(const f of result.frames){
+    const probes=fields.flatMap(k=>[sample(f.ref,i,c.n,c.dx,k),sample(f.hat,i,c.n,c.dx,k)]);
+    rows.push([f.t,f.rel===null?'input':'forecast',...probes,f.rel,key,rx*c.dx,ry*c.dx,rz*c.dx,result.start,result.overall,...keys.map(k=>c[k])].join(','));
+  }
+  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([rows.join('\r\n')+'\r\n'],{type:'text/csv'}));
+  link.download='stage5-'+c.kind+'-'+c.source+'-'+(c.n+1)+'.csv';document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1500);
+};
+function report(){
+  let html='<table><tr><th>Saved shot</th><th>Signal</th><th>Ray estimate</th><th>FD peak</th><th>Forecast peak</th><th>FD RMS</th></tr>';
+  const titles={ps:'P → S',null:'No interface',sh:'SH · γ = 0.24',sh0:'SH · γ = 0'};
+  for(const [k,r] of Object.entries(checks.measurements)){
+    html+='<tr><td>'+titles[k]+'</td><td>'+labels[r.key]+'</td><td>'+(k==='null'?'—':r.ms.toFixed(1)+' ms')+'</td>'+(k==='null'?'<td>—</td><td>—</td>':'<td>'+r.peakFD+' ms</td><td>'+r.peakPred+' ms</td>')+'<td>'+r.rmsFD.toPrecision(4)+'</td></tr>';
+  }
+  $('checks').innerHTML=html+'</table>';
+  $('checkText').textContent='The interface increased the RMS of Curl Y by '+checks.ratio.toFixed(1)+'× in a ±32 ms window around the estimated conversion. The control uses that same window. Compare amplitudes only within each pair.';
+}
+function redraw(){
+  if(!result)return;
+  const f=scalar(),mode=$('mode').value,vol=isCube();
+  $('third').textContent=mode==='velocity'?'Model':'Residual';
+  $('zoom').disabled=$('camera').disabled=!vol;
+  $('explanation').textContent=vol?'Drag any cube to rotate all three. Markers show projected positions.':'Click a section to move the receiver. Depth increases downward.';
+  $('gainText').textContent=mode==='velocity'?'A · blue   /   B · turquoise':f.rel===null?'Shared input':
+    'Residual '+(mode==='fixed'?'×1':f.emax>1e-10*f.max?'×'+fmt(Math.round(f.max/f.emax)):'≈ 0')+' · peak '+f.emax.toExponential(2);
+  maps.forEach(m=>m.style.cursor=vol?'grab':'crosshair');
+  if(vol)cube(f);
+  else maps.forEach((m,i)=>section(m,$('view').value,f,i===0?'ref':i===1?'hat':mode==='auto'?'diff':mode));
+}
+function show(k){
+  if(!result)return;
+  frame=Math.min(40,Math.max(0,k));
+  const f=scalar();$('quantity').textContent=labels[f.key];
+  $('time').value=frame;fill($('time'));$('time').setAttribute('aria-valuetext',f.t+' ms');
+  $('clock').textContent=f.t+' ms';
+  $('stage').textContent=f.rel===null?'Shared input':'Forecast +'+(f.t-result.start)+' ms';
+  $('stage').dataset.warm=String(f.rel===null);
+  $('current').textContent='Frame at '+f.t+' ms';$('frameError').textContent=f.rel===null?'Input':pct(f.rel);
+  redraw();
+  for(const [plane,axis,i] of [['xz','y',ry],['yz','x',rx],['xy','z',rz]]){
+    $(axis).value=i;fill($(axis));$(plane+'Val').textContent=axis.toUpperCase()+' = '+Math.round(i*config.dx)+' m';
+    section($(plane),plane,f,$('sliceMode').value);
+  }
+  drawTrace();
+}
+function drawTrace(){
+  const [g,w,h]=canvas2d($('trace')),fs=result.frames,i=ix(),f=fs[frame],mid=(h-14)/2;
+  const read=(v,k)=>sample(v[k],i,config.n,config.dx,$('component').value);
+  const peak=Math.max(1e-14,...fs.flatMap(v=>[Math.abs(read(v,'ref')),Math.abs(read(v,'hat'))]));
+  const X=t=>46+(w-61)*t/320,Y=a=>mid-a/peak*(mid-14);
+  g.clearRect(0,0,w,h);g.fillStyle='#edf2f6';g.fillRect(46,10,X(result.start)-46,h-34);
+  const line=(a,b,c,d,col)=>{g.strokeStyle=col;g.lineWidth=1;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()};
+  g.font='11px Arial';g.fillStyle='#536780';g.textAlign='right';
+  for(const v of [peak,0,-peak]){
+    line(46,Y(v),X(320),Y(v),'#dce3e9');
+    g.fillText(v===0?'0':peak<.001?v.toExponential(0):v.toFixed(peak<.1?3:2),40,Y(v)+4);
+  }
+  for(let t=0;t<=320;t+=w<430?80:40){
+    line(X(t),10,X(t),h-24,'#dce3e9');g.textAlign=t===320?'right':'center';g.fillText(t===320?'320 ms':String(t),X(t),h-6);
+  }
+  for(const [key,color,dash] of [['ref','#2464ce',[]],['hat','#9046c6',[6,5]]]){
+    g.setLineDash(dash);g.lineWidth=key==='ref'?2.8:2;g.strokeStyle=color;g.beginPath();
+    fs.forEach(t=>g.lineTo(X(t.t),Y(read(t,key))));g.stroke();g.setLineDash([]);
+  }
+  line(X(f.t),8,X(f.t),h-24,'#087969');g.fillStyle='#087969';g.beginPath();g.arc(X(f.t),Y(read(f,'ref')),4,0,2*Math.PI);g.fill();
+  $('receiver').textContent='X, Y, Z = '+position(rx,ry,rz)+'  ·  '+f.t+' ms  ·  '+read(f,'ref').toPrecision(3)+' / '+read(f,'hat').toPrecision(3)+' a.u.';
+  trio();
+  $('path').textContent=Math.round(config.dx*Math.hypot(rx-config.sx,ry-config.sy,rz-config.sz))+' m offset';
+}
+function pause(){
+  playing=false;cancelAnimationFrame(anim);$('play').setAttribute('aria-label','Play');
+  $('play').innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/></svg>';
+}
+function toggle(){
+  if(playing){pause();redraw();return}
+  if(!result)return;
+  if(frame===40)show(0);
+  playing=true;stamp=performance.now();$('play').setAttribute('aria-label','Pause');
+  $('play').innerHTML='<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+  function tick(now){
+    if(!playing)return;
+    const dt=100/+$('rate').value;
+    if(now-stamp>=dt){
+      const jump=Math.floor((now-stamp)/dt);stamp+=jump*dt;show(frame+jump);
+      if(frame===40){pause();redraw();return}
+    }
+    anim=requestAnimationFrame(tick);
+  }
+  anim=requestAnimationFrame(tick);
+}
+function seek(k){pause();show(k)}
+$('play').onclick=toggle;$('replay').onclick=()=>{seek(0);toggle()};
+$('time').oninput=e=>seek(+e.target.value);$('next').onclick=()=>seek(frame+1);$('back').onclick=()=>seek(frame-1);
+
+report();loadCase('default');
+
+</script>
+</body></html>
