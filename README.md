@@ -1,12 +1,16 @@
 # JEPA for 3D elastic seismic forward modeling
 
-[**Read the main paper**](Seismic-JEPA.pdf) · [Manuscript source](Seismic-JEPA.tex) · [Reproduce the evidence](paper/README.md) · [Run a new shot](transfer/CUSTOM.md)
+[**Read the 29-page paper through Milestone 1E**](Seismic-JEPA.pdf) · [Manuscript source](Seismic-JEPA.tex) · [Reproduce the evidence](paper/README.md) · [Run a new shot](transfer/CUSTOM.md)
 
 **Can a model trained to predict wavefield features simulate a new shot in an unfamiliar Earth faster than a conventional solver at the same accuracy?**
 
 Seismic forward modeling predicts ground motion from a subsurface model and a source. A Joint Embedding Predictive Architecture (JEPA) learns to predict features of a withheld observation. During training, a target encoder sees simulated wavefields. We test whether predicting their features helps a learned model advance the wavefield from the source alone at inference.
 
-[**Literature review and proposed next experiment**](review/JEPA-Seismic-Review.pdf) · [Source index and spatial reach check](review/README.md)
+The paper follows the experiments from calibrated responses to spatially interacting latent states. On unfamiliar heterogeneous geology, the best accurate methods still use a reduced numerical solver. In homogeneous solids, spatial exchange and longer memory improved the late wavefield. Matched training controls have yet to show an advantage specific to JEPA.
+
+For the signed wavefield comparison, see page 22. Page 23 explains how **2.05% whole-record error** can coexist with **18.52% late error**. Page 26 reports CPU time at the accuracy each method actually achieved.
+
+[**Background literature review**](review/JEPA-Seismic-Review.pdf) · [Source index and spatial reach check](review/README.md)
 
 ## Milestone 1E · Does multi-timescale training reduce waveform drift?
 
@@ -60,7 +64,7 @@ The earlier neural operator predicts a complete three-component seismic record u
 
 [**Spatial propagation report**](wave/Spatial-Propagation.pdf) · [Run the models](wave/README.md) · [Paired results](wave/results/comparison.pdf) · [Six new shots](wave/BLIND.md)
 
-We implemented the spatial exchange experiment proposed in Section 13. The fully learned model advances ten features per block and decodes the 3D field only after 70 updates. Removing neighborhood exchange and refitting the model increased error. Restoring those connections reduced error by **9.07%** in the median paired comparison. The resulting JEPA forecasts still had **91.75%** median volume error, close to **91.69%** with POD.
+The first spatial experiment tested whether neighboring blocks could carry information beyond a direct source-to-receiver path. The fully learned model advances ten features per block and decodes the 3D field only after 70 updates. Removing neighborhood exchange and refitting the model increased error. Restoring those connections reduced error by **9.07%** in the median paired comparison. The resulting JEPA forecasts still had **91.75%** median volume error, close to **91.69%** with POD.
 
 An elastic recurrence with learned filters achieved **2.285%** with JEPA and **2.288%** with waveform training. Its initial filters already achieved **2.257%**. This model retains a reduced numerical stencil. Its accuracy does not demonstrate a solver-free JEPA advantage.
 

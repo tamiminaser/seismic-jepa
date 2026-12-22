@@ -4,6 +4,8 @@ cd "$(dirname "$0")/.."
 python paper/spectrum.py
 python paper/lens.py
 python paper/analysis.py
+python paper/synthesis.py
+python paper/continuation_figures.py
 dest=.runs/paper/pdf
 mkdir -p "$dest"
 for pass in 1 2; do

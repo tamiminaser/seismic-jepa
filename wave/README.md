@@ -2,7 +2,7 @@
 
 [Research report](Spatial-Propagation.pdf) · [Structured comparison](results/comparison.pdf) · [Decision rule](PROTOCOL.md) · [New Earth models](BLIND.md)
 
-We implemented two answers to the [previous study's open question](../Seismic-JEPA.pdf). Can a propagator forecast an unfamiliar shot by exchanging information between neighboring latent states? Does JEPA improve that forecast over matched alternatives?
+We implemented two answers to the [original study's open question](https://github.com/tamiminaser/seismic-jepa/blob/b61e7a08956037aa0b417cd5b1d2f2668ada0689/Seismic-JEPA.pdf). Can a propagator forecast an unfamiliar shot by exchanging information between neighboring latent states? Does JEPA improve that forecast over matched alternatives?
 
 **The empirical model runs entirely in latent space.** It reduced median paired error by **9.07%** when we enabled spatial exchange and compared against a refitted, isolated version using the same encoder. This is an exploratory ablation. Absolute error remained high. A second model with strong elastic constraints was much more accurate. Its recurrence retains reduced finite-difference structure.
 
