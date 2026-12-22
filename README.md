@@ -4,13 +4,21 @@
 
 **Can a model trained to predict wavefield features simulate a new shot in an unfamiliar Earth faster than a conventional solver at the same accuracy?**
 
-Seismic forward modeling predicts ground motion from a subsurface model and a source. A Joint Embedding Predictive Architecture (JEPA) learns which features of a future waveform can be anticipated from its past. We test whether predicting these features helps simulate three-dimensional elastic waves in unfamiliar geology.
+Seismic forward modeling predicts ground motion from a subsurface model and a source. A Joint Embedding Predictive Architecture (JEPA) learns to predict features of a withheld observation. In our latest experiment, one network predicts motion from geology and the source. A second network encodes simulated waveforms during training. We test whether predicting those features improves the first network’s forecasts in unfamiliar geology.
 
 [**Literature review and proposed next experiment**](review/JEPA-Seismic-Review.pdf) · [Source index and spatial reach check](review/README.md)
 
+## Solver-free JEPA on 16 unseen Earth models
+
+[**Experimental report**](free/Solver-Free-JEPA.pdf) · [Run a solver-free forecast](free/README.md) · [Paired results](free/results/replication.json) · [Earlier rotation experiment](transport/README.md)
+
+The new neural operator predicts a complete three-component seismic record using only the Earth model and the source. It learns the arrival delays and amplitudes of six wave packets, exchanges information between nearby sites and reads out the wavefield from a latent frequency representation. It needs no reference simulation or calibration for a new shot. Its recording interval is fixed.
+
+**We found no reliable advantage specific to JEPA.** Across two sets of eight held-out shots and three training seeds, JEPA reduced error by a median paired **0.235%** against direct waveform prediction and **0.008%** against waveform-only training. Both fell short of the 5% target. The solver-free JEPA model had **56.32%** median volume error, compared with **2.595%** for the reduced elastic solver. The faster neural forecast remains too inaccurate to replace that solver.
+
 ## Spatial latent propagation on six new Earth models
 
-[**New experimental report**](wave/Spatial-Propagation.pdf) · [Run the models](wave/README.md) · [Paired results](wave/results/comparison.pdf) · [Six new shots](wave/BLIND.md)
+[**Spatial propagation report**](wave/Spatial-Propagation.pdf) · [Run the models](wave/README.md) · [Paired results](wave/results/comparison.pdf) · [Six new shots](wave/BLIND.md)
 
 We implemented the spatial exchange experiment proposed in Section 13. The fully learned model advances ten features per block and decodes the 3D field only after 70 updates. Removing neighborhood exchange and refitting the model increased error. Restoring those connections reduced error by **9.07%** in the median paired comparison. The resulting JEPA forecasts still had **91.75%** median volume error, close to **91.69%** with POD.
 
