@@ -4,6 +4,14 @@
 
 Seismic forward modeling turns a source and a model of the subsurface into the motion recorded by receivers. Imaging and inversion revisit these wavefields many times. Compressing them saves storage, but discarded motion can still influence later arrivals.
 
+## Can it predict a shot in an unfamiliar Earth model?
+
+The [transfer study](transfer/README.md) changes geology, position, source mechanism and frequency together across twelve held-out 3D elastic models. You can now [supply a new VTI model and shot](transfer/CUSTOM.md) without generating any reference wavefields.
+
+A reduced spatial solver trained on waveforms reached **2.636%** median volume error. The same update trained with a learned JEPA target reached **2.643%**. The solver-free predictor was faster but missed important arrivals. Adding three deep training shots reduced its median error from **134.20% to 58.98%** in an exploratory follow-up. The paired controls show no consistent advantage specific to JEPA.
+
+[Read the transfer paper](transfer/Transfer-Study.pdf) · [Download the offline explorer](transfer/Transfer-Explorer.html) · [Inspect the 156 scores](transfer/results/scores.csv)
+
 ## Can a latent predictor save computation?
 
 The [companion study](latent/README.md) tests a predictor that advances 36 numbers every 20 ms. It reconstructs receiver traces or 3D volumes only when requested. A new source wavelet at the same site in the same Earth model takes **4.55 ms** to evaluate after **38.98 s** of calibration on the salt example R1. A fresh 3D elastic simulation takes **30.08 s**. Conventional convolution with the same compression rank takes **4.35 ms** and has lower median errors. These results show the value of reusing a response. The experiment found no speed advantage specific to JEPA.

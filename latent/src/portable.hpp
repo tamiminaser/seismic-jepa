@@ -91,13 +91,13 @@ private:
         }
     }
 public:
-    explicit Portable(Coeff weights={}){
+    explicit Portable(Coeff weights={}, const double *moment=nullptr){
         if(!(abs(weights[0])<=1 && weights[1]>=0 && weights[1]<=1 && weights[2]>=0 && weights[2]<=1))
             throw runtime_error("portable coefficients outside fitted domain");
         beta=.5*(1./24+.008*weights[0]);
         ifstream input("case.txt");
         int r,sx,sy,sz;char kind;
-        if(!(input>>r>>sx>>sy>>sz>>hz>>kind)||r!=1||hz<1.6||hz>1.8||string("xyze").find(kind)==string::npos)
+        if(!(input>>r>>sx>>sy>>sz>>hz>>kind)||r!=1||(moment ? (hz<1.3||hz>2.35) : (hz<1.6||hz>1.8))||string("xyze").find(kind)==string::npos)
             throw runtime_error("invalid portable shot");
         array<Rock,10> rock;
         for(auto &q:rock){
@@ -152,10 +152,11 @@ public:
             }
             double X=(2*(x-p)-sx)*32,Y=(2*(y-p)-sy)*32,Z=(z-sz)*32;
             if(X*X+Y*Y+Z*Z<500*500){
-                for(int j=0;j<3;j++)if(kind=='e'||kind=="xyz"[j]){
+                for(int j=0;j<3;j++)if(moment||kind=='e'||kind=="xyz"[j]){
                     double a=X+(j==0)*32,b=Y+(j==1)*32,c=Z+(j==2)*16;
                     double u=exp(-.5*(a*a+b*b+c*c)/(72*72));
-                    if(kind=='e')u*=(j==0?a:j==1?b:c)/72;
+                    if(moment)u*=moment[j]+(moment[3+3*j]*a+moment[4+3*j]*b+moment[5+3*j]*c)/72;
+                    else if(kind=='e')u*=(j==0?a:j==1?b:c)/72;
                     src.emplace_back(i+j*m,u*dt*dt*1e4*(j==0?ix:j==1?iy:iz)[i]/scale*2300);
                 }
             }
