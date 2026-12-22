@@ -2,6 +2,4 @@
 *.npz binary
 *.npy binary
 *.bin binary
-/Wavefield-Guided.html -diff linguist-generated=true
-/latent/Latent-Wavefield.html -diff linguist-generated=true
-/latent/Spatial-Explorer.html -diff linguist-generated=true
+/explorer/Seismic-Explorer.html -diff linguist-generated=true

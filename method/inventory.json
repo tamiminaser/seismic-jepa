@@ -1,0 +1,245 @@
+{
+  "topology": {
+    "block_grid_zyx": [
+      8,
+      8,
+      8
+    ],
+    "nodes": 512,
+    "ordered_edges": 10136,
+    "unordered_edges": 5068,
+    "ordered_face_edge_corner": [
+      2688,
+      4704,
+      2744
+    ],
+    "nodes_by_neighbor_count": {
+      "7": 8,
+      "11": 72,
+      "17": 216,
+      "26": 216
+    }
+  },
+  "packing": {
+    "frame_shape_zyxc": [
+      39,
+      48,
+      48,
+      3
+    ],
+    "sites": 89856,
+    "sites_after_deepest_plane_repeat": 92160,
+    "block_shape_tzyxc": [
+      4,
+      5,
+      6,
+      6,
+      3
+    ],
+    "pod_input": 2160,
+    "pod_output": 224,
+    "current_scalars": 114688,
+    "frame_scalars": 269568
+  },
+  "graph": {
+    "current_width": 224,
+    "message_width": 1152,
+    "delay_width": 336,
+    "speed_width": 896,
+    "speed_coefficient": 0.3,
+    "delay_taps_lag_width_scale": [
+      [
+        1,
+        96,
+        0.15
+      ],
+      [
+        2,
+        96,
+        0.12
+      ],
+      [
+        3,
+        80,
+        0.1
+      ],
+      [
+        4,
+        64,
+        0.06
+      ]
+    ],
+    "delayed_reads_per_update": 172032,
+    "initial_states": 5,
+    "initial_history_scalars": 573440,
+    "distinct_initial_frames": 12,
+    "prefix_frames": 60,
+    "transition_shape": [
+      2608,
+      224
+    ],
+    "regions": [
+      {
+        "region": "middle",
+        "nodes": 216,
+        "possible_rows": 2608,
+        "unused_rows": 0,
+        "possible_entries": 584192
+      },
+      {
+        "region": "top",
+        "nodes": 36,
+        "possible_rows": 2192,
+        "unused_rows": 416,
+        "possible_entries": 491008
+      },
+      {
+        "region": "base",
+        "nodes": 36,
+        "possible_rows": 2192,
+        "unused_rows": 416,
+        "possible_entries": 491008
+      },
+      {
+        "region": "middle_side",
+        "nodes": 168,
+        "possible_rows": 2608,
+        "unused_rows": 0,
+        "possible_entries": 584192
+      },
+      {
+        "region": "top_side",
+        "nodes": 28,
+        "possible_rows": 2192,
+        "unused_rows": 416,
+        "possible_entries": 491008
+      },
+      {
+        "region": "base_side",
+        "nodes": 28,
+        "possible_rows": 2192,
+        "unused_rows": 416,
+        "possible_entries": 491008
+      }
+    ],
+    "direction_maps": 26,
+    "direction_entries": 258048,
+    "transition_entries": 3505152,
+    "reachable_transition_entries": 3132416,
+    "graph_entries_dense": 3763200,
+    "graph_entries_reachable": 3390464
+  },
+  "shared": {
+    "dmdc_A_shape": [
+      30,
+      30
+    ],
+    "dmdc_B_shape": [
+      4,
+      30
+    ],
+    "dmdc_fitted_entries": 1020,
+    "selector_shape": [
+      30,
+      36
+    ],
+    "projection_shape": [
+      36,
+      80
+    ],
+    "projection_rank": 31,
+    "bank_runs": 52,
+    "symmetry_expanded_sources": 416,
+    "frequency_bins": 20,
+    "volume_complex_entries": 36099804,
+    "volume_int16_components": 72199608,
+    "quantization_scales": 20,
+    "fixed_spatial_mode_entries": 36998,
+    "line_complex_shape": [
+      20,
+      52,
+      2,
+      2,
+      96,
+      2
+    ],
+    "line_complex_entries": 798720,
+    "radial_table_shape": [
+      3,
+      2,
+      80,
+      321
+    ],
+    "radial_entries": 154080,
+    "pod_shape": [
+      2160,
+      224
+    ],
+    "pod_entries": 483840,
+    "receiver_shape": [
+      288,
+      96
+    ],
+    "receiver_matrix_entries": 27648,
+    "receiver_fitted_entries": 5760
+  },
+  "seeds": {
+    "17": {
+      "nonzero_graph_entries": 3390452,
+      "unused_upstream_transition_entries": 3053568,
+      "training_only_online_entries": 2048,
+      "training_only_ema_entries": 2048,
+      "forecast_files_bytes": {
+        "mobile/results/coordinates.npz": 121084,
+        "mobile/results/dmd30_17.npz": 27422,
+        "mobile/results/decoder.npz": 5956144,
+        "mobile/results/features10.npz": 15539203,
+        "mobile/results/features15.npz": 27937442,
+        "mobile/results/features19.npz": 41231816,
+        "exchange/results/basis.npy": 1935488,
+        "exchange/results/gather.npz": 22854,
+        "exchange/results/jepa_17.npz": 5570886,
+        "multiscale/results/jepa_17.npz": 5911017
+      },
+      "forecast_total_file_bytes": 104253356
+    },
+    "43": {
+      "nonzero_graph_entries": 3390450,
+      "unused_upstream_transition_entries": 3053568,
+      "training_only_online_entries": 2048,
+      "training_only_ema_entries": 2048,
+      "forecast_files_bytes": {
+        "mobile/results/coordinates.npz": 121084,
+        "mobile/results/dmd30_17.npz": 27422,
+        "mobile/results/decoder.npz": 5956144,
+        "mobile/results/features10.npz": 15539203,
+        "mobile/results/features15.npz": 27937442,
+        "mobile/results/features19.npz": 41231816,
+        "exchange/results/basis.npy": 1935488,
+        "exchange/results/gather.npz": 22854,
+        "exchange/results/jepa_43.npz": 5570763,
+        "multiscale/results/jepa_43.npz": 5910844
+      },
+      "forecast_total_file_bytes": 104253060
+    },
+    "83": {
+      "nonzero_graph_entries": 3390459,
+      "unused_upstream_transition_entries": 3053568,
+      "training_only_online_entries": 2048,
+      "training_only_ema_entries": 2048,
+      "forecast_files_bytes": {
+        "mobile/results/coordinates.npz": 121084,
+        "mobile/results/dmd30_17.npz": 27422,
+        "mobile/results/decoder.npz": 5956144,
+        "mobile/results/features10.npz": 15539203,
+        "mobile/results/features15.npz": 27937442,
+        "mobile/results/features19.npz": 41231816,
+        "exchange/results/basis.npy": 1935488,
+        "exchange/results/gather.npz": 22854,
+        "exchange/results/jepa_83.npz": 5570934,
+        "multiscale/results/jepa_83.npz": 5911294
+      },
+      "forecast_total_file_bytes": 104253681
+    }
+  }
+}

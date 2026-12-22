@@ -1,0 +1,73 @@
+{
+  "id": "uniform-elastic-R-v1",
+  "n_shots": 8,
+  "seeds": [
+    17,
+    43,
+    83
+  ],
+  "timing_seed": 17,
+  "platform": "macOS-26.7.3-arm64-arm-64bit",
+  "models": {
+    "jepa": {
+      "median": {
+        "full_volume_pct": 2.048748522,
+        "full_line_pct": 1.327670176,
+        "base_volume_pct": 1.587258149,
+        "base_line_pct": 0.8843705382,
+        "base_late_volume_pct": 2.629136531,
+        "base_late_line_pct": 1.635792089,
+        "extension_volume_pct": 13.22334157,
+        "extension_line_pct": 21.24561884,
+        "late_volume_pct": 18.52235079,
+        "late_volume_fd_share_pct": 0.339086671,
+        "late_volume_residual_share_pct": 27.96568351,
+        "late_line_pct": 26.44137802,
+        "late_line_fd_share_pct": 0.07986954281,
+        "late_line_residual_share_pct": 37.23734576,
+        "after26_volume_pct": 20.73496063,
+        "after26_line_pct": 30.48504456,
+        "warm_s": 0.9575011045,
+        "fd_s": 13.90797508,
+        "fd_over_warm": 14.01941195
+      },
+      "late_volume_passes": 0,
+      "late_line_passes": 0,
+      "late_joint_passes": 0
+    },
+    "direct": {
+      "median": {
+        "full_volume_pct": 2.010343418,
+        "full_line_pct": 1.294291727,
+        "base_volume_pct": 1.566341276,
+        "base_line_pct": 0.870416378,
+        "base_late_volume_pct": 2.585245405,
+        "base_late_line_pct": 1.624940731,
+        "extension_volume_pct": 12.81201416,
+        "extension_line_pct": 19.69271993,
+        "late_volume_pct": 18.22769262,
+        "late_volume_fd_share_pct": 0.339086671,
+        "late_volume_residual_share_pct": 27.6307418,
+        "late_line_pct": 25.63317866,
+        "late_line_fd_share_pct": 0.07986954281,
+        "late_line_residual_share_pct": 34.31477618,
+        "after26_volume_pct": 20.45360709,
+        "after26_line_pct": 29.26216587,
+        "warm_s": 0.9643156665,
+        "fd_s": 13.90797508,
+        "fd_over_warm": 13.93654281
+      },
+      "late_volume_passes": 0,
+      "late_line_passes": 0,
+      "late_joint_passes": 0
+    }
+  },
+  "paired_late_volume": {
+    "jepa_gain_over_direct_pct": -1.54749537,
+    "jepa_wins": 1,
+    "whole_shot_interval_pct": [
+      -2.264710041,
+      -1.01354467
+    ]
+  }
+}

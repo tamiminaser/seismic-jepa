@@ -16,3 +16,5 @@ legacy/research/runs/
 *.fls
 *.fdb_latexmk
 .runs/
+
+engine/.runs/

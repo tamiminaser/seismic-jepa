@@ -1,11 +1,10 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-python paper/spectrum.py
-python paper/lens.py
-python paper/analysis.py
-python paper/synthesis.py
-python paper/continuation_figures.py
+export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python benchmark/score.py
+python method/inventory.py --check
+python paper/figures.py
 dest=.runs/paper/pdf
 mkdir -p "$dest"
 for pass in 1 2; do
