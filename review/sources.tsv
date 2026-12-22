@@ -1,0 +1,34 @@
+id	authors	short_title	publication_or_record	identifier	scope	url
+1	Assran et al.	I-JEPA · Self-supervised learning from images	CVPR 2023	2301.08243	Masked representation targets and predictor design.	https://arxiv.org/abs/2301.08243
+2	Assran et al.	V-JEPA 2 · Video models for understanding, prediction and planning	2025 manuscript	2506.09985	Action-conditioned prediction and planning. Video tasks.	https://arxiv.org/abs/2506.09985
+3	Fakhr	Seis-JEPA · Seismic representation learning under severe class imbalance	ICCTA 2026	https://iccta.aast.edu/en/Attachment/download/117#page=16	Program p. 16, session X, paper 6. Listing only. No performance claim used.	https://iccta.aast.edu/en/Attachment/download/117#page=16
+4	Sheng et al.	Foundation models in geophysics	2025 manuscript	2504.17384v1	Discussion of I-JEPA for neighboring subvolumes. Proposal.	https://arxiv.org/abs/2504.17384v1
+5	T. Liu et al.	SeisLM · A foundation model for seismic waveforms	2024 manuscript	2410.15765	Contrastive waveform pretraining and interpretation tasks.	https://arxiv.org/abs/2410.15765
+6	Y. Wang et al.	GenWaveCastNet · Seismic wavefield forecasts for early warning	Dec 2026 preprint	2612.05146	Abstract. Latent flow matching with initial observations.	https://arxiv.org/abs/2612.05146
+7	Tan et al.	PDE-JEPA · Predictive representations for parametric PDEs	Sep 2026 preprint	2609.34715v1	Tables 1–4, 6, 34–37, Eq. 18, App. A.8, B, C.1.2 and D.2.1.	https://arxiv.org/abs/2609.34715v1
+8	Tesán et al.	Under-reaching in message passing neural PDE solvers	CMAME 449 (2026)	10.1016/j.cma.2025.118476	Sections 3.1 and 4.3. Shared weights and wave-equation tests.	https://doi.org/10.1016/j.cma.2025.118476
+9	Ma et al.	PIC²O-Sim · Dynamic convolutions for photonic device simulation	APL Photonics 2025	2406.17810v1	Tables 2–3 and receptive field analysis. DOI 10.1063/5.0242728.	https://arxiv.org/abs/2406.17810v1
+10	Stanford Exploration Project	Parameterization in anisotropic media	SEP 95	https://sepwww.stanford.edu/data/media/public/docs/sep95/tariq2/paper_html/node2.html	Equations 1 and 2. Axial VTI speed convention.	https://sepwww.stanford.edu/data/media/public/docs/sep95/tariq2/paper_html/node2.html
+11	Simethy et al.	PhaseJEPA · Time is a rotation	Dec 2026 manuscript	2612.26644v1	Table 4, Supplement S5, Table S3. Author reports AAAI 2027 acceptance.	https://arxiv.org/abs/2612.26644v1
+12	A. Z. Liu et al.	Semigroup-JEPA · Latent dynamics consistency	Sep 2026 preprint	2609.10464v1	Section 2 and Figure 5. Frozen encoder and predictor replacement.	https://arxiv.org/abs/2609.10464v1
+13	Sode & Pinton	IQ-JEPA · Ultrasound sound speed and attenuation	Jul 2026 preprint	2607.22351	Abstract. Complex pulse-echo inverse problem.	https://arxiv.org/abs/2607.22351
+14	Qu et al.	Representation learning for spatiotemporal physical systems	ICLR workshop 2026	2603.13227	Tables 1–2. Physical parameter probes with frozen encoders.	https://arxiv.org/abs/2603.13227
+15	Wen et al.	XP-JEPA · Cross-predictive physics grounding	Aug 2026 preprint	2608.24044	Abstract. Privileged physical states, control and rollout drift.	https://arxiv.org/abs/2608.24044
+16	Giral et al.	AeroJEPA · Scalable 3D aerodynamic field modeling	Sep 2026 revision	2605.05586v2	HiLiftAeroML full-field comparison and equal-budget ablation, Table 6.	https://arxiv.org/abs/2605.05586v2
+17	Kulkarni et al.	D-JEPA · Design-recoverable representations with swappable decoders	Sep 2026 preprint	2609.33110	Abstract. Geometry codes, repeated queries and case collapse.	https://arxiv.org/abs/2609.33110
+18	Abuhani et al.	EO-JEPA · Long-horizon dynamics of Earth observation	Nov 2026 preprint	2611.41220	Abstract. Land-surface changes conditioned on weather.	https://arxiv.org/abs/2611.41220
+19	Si & Yan	RD-JEPA · Few-trajectory transfer across reaction–diffusion equations	Sep 2026 preprint	2609.29403	Abstract. Transfer with access to trajectories of new systems.	https://arxiv.org/abs/2609.29403
+20	Modgil	Readable is not steerable · Tests of learned fluid representations	Nov 2026 preprint	2611.05577	Abstract, study 1. Static and random controls.	https://arxiv.org/abs/2611.05577
+21	Feng et al.	Does JEPA pretraining help time series forecasting?	Sep 2026 preprint	2609.31680	Abstract. Nine backbones and eleven benchmarks.	https://arxiv.org/abs/2609.31680
+22	Potapov et al.	Is the reconstruction loss culprit?	Mar 2026 preprint	2603.14131	Controlled linear system with gated predictive autoencoders.	https://arxiv.org/abs/2603.14131
+23	Hawkins et al.	Model order reduction for seismic applications	SIAM J. Sci. Comput. 2025	10.1137/24M1667737	Abstract. Groningen reduced basis and receiver-focused approximation.	https://doi.org/10.1137/24M1667737
+24	Bi et al.	Solving acoustic wave equation with Koopman neural operator	GJI 246 (2026)	10.1093/gji/ggag196	Section 2.5, multiple-source experiment and Table 2.	https://doi.org/10.1093/gji/ggag196
+25	Lehmann et al.	MIFNO · Source-dependent 3D elastodynamics	J. Comput. Phys. 2025	2404.10115v2	Sections 2–3 and Table 2. DOI 10.1016/j.jcp.2025.113813.	https://arxiv.org/abs/2404.10115v2
+26	Zou et al.	Deep neural Helmholtz operators for 3D elasticity	GJI 239 (2024)	10.1093/gji/ggae342	Figure 6 and 3D evaluation. Mixed relative frequency loss.	https://doi.org/10.1093/gji/ggae342
+27	Kong et al.	Reducing frequency bias in 3D seismic wavefield simulations	Seismol. Res. Lett. 2025	10.1785/0220250085	Figure 7 and discussion of multistage training.	https://doi.org/10.1785/0220250085
+28	Zou et al.	Enforcing reciprocity in operator learning for seismic wave propagation	Seismol. Res. Lett. 2026	10.1785/0220260082	Abstract. Source–receiver exchange for single-force particle velocities.	https://doi.org/10.1785/0220260082
+29	Voytan & Li	Are Fourier neural operators really faster for time-domain wave propagation?	2025 preprint	2508.11119	Abstract. GPU cost comparison with untrained TFNOs.	https://arxiv.org/abs/2508.11119
+30	Geng et al.	Port-Hamiltonian reduced models with operator inference	CMAME 2025	10.1016/j.cma.2025.118042	External forcing and dissipation in reduced dynamics. arXiv 2501.02183.	https://doi.org/10.1016/j.cma.2025.118042
+31	Xie & Luo	Frequency bias and generalization in a variable-coefficient wave equation	May 2026 preprint	2605.12997	Abstract. Separate frequency and medium-smoothness shifts.	https://arxiv.org/abs/2605.12997
+32	The Well	Acoustic scattering across a discontinuity	Dataset documentation	https://polymathic-ai.org/the_well/datasets/acoustic_scattering_discontinuous/	Pressure, velocity, static density and speed. Reference dataset, arXiv 2412.00568.	https://polymathic-ai.org/the_well/datasets/acoustic_scattering_discontinuous/
+33	Yee & Koh	PI-JEPA · Operator-split latent pretraining	WITHDRAWN	2604.01349	Version 4, 4 June 2026. Excluded from evidence of effectiveness.	https://arxiv.org/abs/2604.01349

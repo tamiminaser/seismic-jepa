@@ -6,6 +6,8 @@
 
 Seismic forward modeling predicts ground motion from a subsurface model and a source. A Joint Embedding Predictive Architecture (JEPA) learns which features of a future waveform can be anticipated from its past. We test whether predicting these features helps simulate three-dimensional elastic waves in unfamiliar geology.
 
+[**Literature review and proposed next experiment**](review/JEPA-Seismic-Review.pdf) · [Source index and spatial reach check](review/README.md)
+
 ## Spatial latent propagation on six new Earth models
 
 [**New experimental report**](wave/Spatial-Propagation.pdf) · [Run the models](wave/README.md) · [Paired results](wave/results/comparison.pdf) · [Six new shots](wave/BLIND.md)
