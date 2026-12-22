@@ -4,15 +4,23 @@
 
 **Can a model trained to predict wavefield features simulate a new shot in an unfamiliar Earth faster than a conventional solver at the same accuracy?**
 
-Seismic forward modeling predicts ground motion from a subsurface model and a source. A Joint Embedding Predictive Architecture (JEPA) learns to predict features of a withheld observation. In our latest experiment, one network predicts motion from geology and the source. A second network encodes simulated waveforms during training. We test whether predicting those features improves the first network’s forecasts in unfamiliar geology.
+Seismic forward modeling predicts ground motion from a subsurface model and a source. A Joint Embedding Predictive Architecture (JEPA) learns to predict features of a withheld observation. During training, a target encoder sees simulated wavefields. We test whether predicting their features helps a learned model advance the wavefield from the source alone at inference.
 
 [**Literature review and proposed next experiment**](review/JEPA-Seismic-Review.pdf) · [Source index and spatial reach check](review/README.md)
+
+## Milestone 1 · Recurrent propagation in homogeneous 3D solids
+
+[**Read the experimental report**](recurrent/Recurrent-JEPA.pdf) · [Run the trained recurrence](recurrent/README.md) · [Inspect the errors](recurrent/results/accuracy.json) · [CPU timings](recurrent/results/timing.json)
+
+A 30-coordinate recurrent model starts from rest, takes the prescribed force pulse as input and advances without a numerical wave solver. On four held-out isotropic shots at **one source site and one P-to-S velocity ratio**, median three-component volume error was **0.157%** against the 32 m finite-difference reference. A warm forecast took **15.8 ms** versus **9.82 s** for the homogeneous FD implementation on one CPU host. Direct waveform training and dynamic mode decomposition with control were equally fast and more accurate.
+
+The other four shots failed the transfer criteria. Moving the source raised median error to **34.68%** and changing the velocity ratio raised it to **8.83%**. Accuracy also deteriorated beyond the training horizon. This is a restricted success for reduced dynamics. The broader transfer problem and a benefit specific to JEPA remain open.
 
 ## Solver-free JEPA on 16 unseen Earth models
 
 [**Experimental report**](free/Solver-Free-JEPA.pdf) · [Run a solver-free forecast](free/README.md) · [Paired results](free/results/replication.json) · [Earlier rotation experiment](transport/README.md)
 
-The new neural operator predicts a complete three-component seismic record using only the Earth model and the source. It learns the arrival delays and amplitudes of six wave packets, exchanges information between nearby sites and reads out the wavefield from a latent frequency representation. It needs no reference simulation or calibration for a new shot. Its recording interval is fixed.
+The earlier neural operator predicts a complete three-component seismic record using only the Earth model and the source. It learns the arrival delays and amplitudes of six wave packets, exchanges information between nearby sites and reads out the wavefield from a latent frequency representation. It needs no reference simulation or calibration for a new shot. Its recording interval is fixed.
 
 **We found no reliable advantage specific to JEPA.** Across two sets of eight held-out shots and three training seeds, JEPA reduced error by a median paired **0.235%** against direct waveform prediction and **0.008%** against waveform-only training. Both fell short of the 5% target. The solver-free JEPA model had **56.32%** median volume error, compared with **2.595%** for the reduced elastic solver. The faster neural forecast remains too inaccurate to replace that solver.
 
