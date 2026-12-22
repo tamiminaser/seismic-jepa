@@ -1,6 +1,6 @@
 # Computing 3D elastic wavefields with a small predictive state
 
-[Paper](Latent-Propagation.pdf) · [Offline viewer](Latent-Wavefield.html) · [Waveform scores](results/scores.csv) · [Timing samples](results/timings.json) · [Reduced solver](PORTABLE.md)
+[Paper](Latent-Propagation.pdf) · [3D and 2D explorer](#explore-the-wavefield) · [Component errors](results/components.csv) · [Section errors](results/planes.csv) · [Waveform scores](results/scores.csv) · [Timing samples](results/timings.json) · [Reduced solver](PORTABLE.md)
 
 **Can we advance a seismic wavefield without evaluating the spatial derivatives at each step?** For a known source position, force distribution and Earth model, we can predict the response to a different source wavelet by evolving a vector of 36 numbers. A full 3D elastic simulation supplies one calibration pulse at that site. No finite-difference steps or decoded wavefields enter subsequent updates.
 
@@ -24,9 +24,34 @@ For a **new shot**, the separate [reduced solver](PORTABLE.md) made the R1 run a
 
 All times exclude plots, scoring and saving results. Reuse timings assume resident arrays and include forming the source coefficients and decoding. The R1 volume decoder alone occupies 37 MiB. The native timers include solver setup from the prepared material map. See [timings.json](results/timings.json) for the dedicated benchmark. The probe times in the training archive record separate runs.
 
-## Inspect the results
+## Explore the wavefield
 
-On GitHub, select **Download raw file** for [Latent-Wavefield.html](Latent-Wavefield.html), then open the file locally in a browser. On macOS, run `open latent/Latent-Wavefield.html` from the repository root. Choose a shot, play the vertical cross-section and compare a receiver trace or export its CSV. The residual has a separate gain. The viewer contains the 12 reference and latent comparisons and runs offline.
+**Quick preview.** Select **Download raw file** for [Spatial-Explorer.html](Spatial-Explorer.html) and open it in a browser. It includes an R1 time-lapse with 11 original three-component frames from 0 to 2 s, spaced 200 ms apart. You can rotate the block, cut through it and export samples. All 12 vertical receiver gathers are available offline. The headline errors always refer to the complete experiment. The offline R1 trace and section statistics marked **Preview** use the 11 frames only.
+
+**Full resolution in time.** From the repository root, use Python 3.10 or later and a C++17 compiler. On macOS use Xcode Command Line Tools with Accelerate. On Linux use a compiler with OpenMP and OpenBLAS development libraries. The launcher opens the page in your browser and serves data only on the local machine.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r scale/requirements.txt
+python3 latent/src/explore.py
+```
+
+Keep the process running while viewing. Stop it with Ctrl+C. Use `--no-open` to print the URL without opening a browser or `--port 8767` to change the port. A first visit to a shot can take minutes because it generates missing reference and calibration data. R1 ships with a decoder. The others use a Gaussian pulse and their stored temporal basis. Further visits reuse the cache in `.runs/latent/`. Reserve about 2 GB for all 12 shots and their working files. Each shot transfers about 144 MiB locally, with no lossy compression. Viewer preparation and transfer times are separate from the prediction timings above.
+
+### Follow the figures on pages 6–7
+
+1. **3D propagation.** Start at R1, Uz, 0.60 s. Drag to rotate, zoom and choose a cutaway axis. Use **Reverse cut** to inspect the other side. The gold diamond shows the source. The mint line marks receivers. Adjust geology to see the numerical sediment layers and salt contacts. For Figure 3, select **Isosurface**, threshold 10%, geology 0% and leave per-frame scaling and residual amplification enabled. The software fallback supports volume rendering without isosurfaces.
+2. **2D sections.** Choose **Near source** and switch between X–Z, Y–Z and X–Y for Figure 4. The section slider moves along the remaining axis. Pick a point to align all three planes and see its trace. Compare frame error, full-section error and direct RMS. Set geology to zero for an amplitude-only display. The section and trace CSV files contain physical coordinates, times and unamplified samples.
+3. **Receivers.** Pick a point in the gather to select a receiver and time. The vertical traces retain 20 ms sampling at 96 stations, 32 m apart, at Y = 1,536 m and depth 160 m. Returning to a volume snaps time to its nearest available frame. On narrow displays switch between **Direct**, **Latent**, **Residual** or **All three**.
+
+Full volumes cover 70 frames from −0.76 through 2.00 s. Each has 48 × 48 × 39 collocated samples at 64 m spacing, starting at depth 64 m. The **Field** menu selects Ux, Uy, Uz, displacement magnitude, divergence or curl magnitude. Centered spatial derivatives are defined on interior nodes only. Blank derivative cells and CSV fields indicate unavailable values. Divergence and curl are diagnostics for compressional and rotational motion. In anisotropic heterogeneous rock they do not isolate individual wave modes.
+
+The residual subtracts the direct field from the prediction **after** computing the selected quantity. For magnitudes this gives a signed difference of magnitudes. Amplification affects only display. Disable **Scale per frame** to compare amplitudes across time. Colors and opacity in 3D emphasize structure. Use the section readouts for quantitative work.
+
+**Try a weak section.** In the full viewer choose N2, Uz, X–Z and **Near source**. At Y = 1,280 m the section error over the record is 0.474%. The full Uz volume error is 0.0588%. The reference RMS on that section is just 10.7% of the volume RMS. See [planes.csv](results/planes.csv) for all 1,620 section comparisons and [components.csv](results/components.csv) for 12 full and late records. CSV errors are fractions.
+
+For full playback without the server, run `python3 latent/src/explore.py --export R1`, open the downloaded explorer and choose **Open R1.bin**. Use the matching shot name for other exports. Each `.runs/latent/SHOT.bin` contains two little-endian float32 arrays in reference, prediction order. Each array has C-order shape (70,39,48,48,3) with axes time, depth, Y, X, component. The [original compact viewer](Latent-Wavefield.html) still provides 70-frame vertical sections for all 12 shots without a local solver.
 
 ## Run a new wavelet
 
@@ -77,9 +102,14 @@ These checks read the bundled data without any new simulations.
 python3 latent/src/verify.py
 python3 latent/src/portable.py --check
 python3 latent/src/diagnostics.py --check
+python3 latent/src/spatial_paper.py --check
 ```
 
-Rebuild the interactive file with `python3 latent/src/viewer.py`. The optional UI smoke test uses Node.js with `@napi-rs/canvas` installed and runs with `node latent/ui/test.js latent/Latent-Wavefield.html`. Rebuild the figures and tables with `python3 latent/src/paper.py`. With a full TeX Live installation including pdfLaTeX, the same command builds the PDF.
+Rebuild the explorer with `python3 latent/src/spatial_viewer.py`. It can generate the R1 reference if missing. Test the actual data service with `python3 latent/src/test_explore.py --shots R1 R2 R3`. This may run simulations. Run `python3 latent/src/spatial_paper.py` without `--check` only after generating the full 12-shot arrays with the reproduction workflow.
+
+The optional UI tests use Node.js with `@napi-rs/canvas` installed. Run `node latent/ui/test-explorer.js` for the new viewer and `node latent/ui/test.js latent/Latent-Wavefield.html` for the compact viewer. The latter rebuilds with `python3 latent/src/viewer.py`.
+
+Rebuild the paper figures and tables from the bundled numeric archives with `python3 latent/src/paper.py`. With a full TeX Live installation including pdfLaTeX, the same command builds the PDF.
 
 For a fresh experiment, run `bash latent/reproduce.sh` from a clean checkout. Allow at least 15 GB of free space for intermediate results and tens of minutes on a comparable computer. This regenerates the tracked models, numeric results, timing samples and reports. Run one instance at a time on an otherwise idle machine. Intermediate files live under `.runs/latent/`. Standalone timing and plotting scripts rely on the preceding stages.
 

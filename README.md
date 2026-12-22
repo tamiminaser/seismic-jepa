@@ -10,7 +10,13 @@ The [companion study](latent/README.md) tests a predictor that advances 36 numbe
 
 For a new source position or changed geology, a separate reduced-grid solver takes **1.52 s** on R1 without a new calibration. Its median receiver error is **0.726%** across 12 synthetic shots. The coarser mesh saves computation, while fitting the stencil improves accuracy.
 
-[Read the computational study](latent/Latent-Propagation.pdf) · [Download the offline comparison](latent/Latent-Wavefield.html) · [Run either model](latent/README.md#run-a-new-wavelet)
+[Read the computational study](latent/Latent-Propagation.pdf) · [Open the 3D and 2D explorer](latent/README.md#explore-the-wavefield) · [Run either model](latent/README.md#run-a-new-wavelet)
+
+### See the 3D wavefield
+
+Download [Spatial-Explorer.html](latent/Spatial-Explorer.html) as a raw file and open it locally to play a time-lapse of the R1 salt model. For all 12 shots, follow the [setup instructions](latent/README.md#explore-the-wavefield) and run `python3 latent/src/explore.py` at the repository root.
+
+Rotate the reference, latent prediction and residual together. Use **2D sections** to move through X–Z, Y–Z or horizontal slices and inspect a point’s waveform. **Receivers** shows vertical gathers. Pages 6–7 of the [paper](latent/Latent-Propagation.pdf) explain how a section with weak motion can give a misleading estimate of the overall error.
 
 ## What survives a compressed restart?
 

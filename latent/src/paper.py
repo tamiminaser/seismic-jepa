@@ -1,5 +1,6 @@
 """Build the companion manuscript from the audited numbers and saved panels."""
 from cases import ROOT,OUT,TEST
+import spatial_paper as spatial
 from pathlib import Path
 import json,shutil,subprocess,sys
 import numpy as np
@@ -28,6 +29,21 @@ def tables():
         LateLine=pc(g['line_late'],3),Phase=f"{g['phase_rms_deg']:.4f}",
         DLine=pc(s['records']['doublet']['latent']['line']),DField=pc(s['records']['doublet']['latent']['volume']),
         FastVol=pc(p['medians']['volume_full']['fitted'],2),FastLine=pc(p['medians']['line_full']['fitted'],3))
+    spatial.check()
+    save('components', spatial.component_table())
+    fields, peak, gain = spatial.panels()
+    with np.load(spatial.ARCHIVE) as archive:
+        vector = spatial.relative(archive['prediction'], archive['reference'])
+        y = spatial.SHOTS['N2'][5] // 2
+        plane, reference, residual = spatial.plane_stats(archive, 'N2', 'X-Z', 1)[y]
+        full_z = spatial.ratio(archive['N2'][:, :, 2].sum(axis=1))
+    spatial_values = dict(PlaneError=pc(plane,3), PlaneVolume=pc(full_z),
+                          PlaneFactor=f'{plane/full_z:.2f}', RefRMS=pc(reference,1),
+                          ResRMS=pc(residual,1), FrameZ=pc(spatial.relative(fields[1], fields[0])),
+                          FrameVector=pc(vector), SurfaceThreshold=f'{spatial.LEVEL*100:g}',
+                          SurfaceGain=f'{gain:,}', VolumePeak=f'{peak:.2f}')
+    (OUT/'spatial_values.tex').write_text(''.join(r'\newcommand{\%s}{%s}'%(k,v)+'\n'
+                                                  for k,v in spatial_values.items()))
     control=[]
     for key,title in [('fd','Direct FD'),('hybrid','Previous hybrid'),('base','Reduced, fixed'),('portable','Reduced, fitted')]:
         raw=tm['native'][key]
@@ -101,7 +117,7 @@ def plot():
         label(c,22+575*i/139,5,'%.2f s'%((i-39)*.02),sz=10,center=True)
     c.save()
 if __name__=='__main__':
-    tables();plot()
+    tables();plot();spatial.figures(FIG, label)
     if shutil.which('pdflatex'):
         tmp=ROOT/'.runs/latent/pdf'
         tmp.mkdir(parents=True,exist_ok=True)

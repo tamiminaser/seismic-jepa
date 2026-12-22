@@ -55,6 +55,7 @@
 \linespread{1.075}\selectfont
 
 \input{results/values.tex}
+\input{results/spatial_values.tex}
 \makeatletter
 \def\tablerows#1{\@@input #1 }
 \makeatother
@@ -75,7 +76,7 @@ For the second task we fit three parameters of a reduced elastic stencil on two 
 \fig{salt}
 \begingroup\capfig{R1 at 0.60\,s after the source peak. Vertical displacement at $Y=1.856$\,km. Horizontal position and depth are in km. Positive motion is red. The first two panels share a scale. The signed residual is prediction minus reference, with its gain shown above.}\endgroup
 
-\key{\textbf{Scope.} This is a synthetic, linear elastic experiment. We use the same finite-difference geometry and elastic properties as the preceding study. All error percentages measure agreement with that discrete solver.}
+\key{\textbf{Scope.} This is a synthetic, linear elastic experiment. We use the same finite-difference geometry and elastic properties as the preceding study. All error percentages measure agreement with that discrete solver. Section~\ref{sec:spatial} shows the three-dimensional field, orthogonal slices and component errors.}
 
 \turn{THE EXPERIMENT}
 \section{Two ways to reuse a wavefield}
@@ -157,7 +158,7 @@ We developed the 0.8\,s window and taper using V1, then required both errors bel
 \bottomrule\end{tabular*}}
 \begingroup\captab{Worst relative errors among the three development cases. Selection used no N or R targets.}\endgroup
 
-With zero lookahead the initial embedding nearly vanishes because the first calibration frame precedes the pulse. Errors approach 100\% for this initialization. This illustrates an observability problem. A snapshot-based model given a different initialization could behave differently.
+With only one frame in the embedding window the initial state nearly vanishes because the first calibration frame precedes the pulse. Errors approach 100\% for this initialization. This illustrates an observability problem. A snapshot-based model given a different initialization could behave differently.
 
 \turn{ACCURACY}
 \begingroup\setlength{\parskip}{3.2pt}
@@ -185,6 +186,37 @@ A separate R1 test combines a 1.7\,Hz pulse delayed 37\,ms with a 1.8\,Hz pulse 
 \begingroup\capfig{One receiver in the two-pulse test. The residual uses the displayed gain.}\endgroup
 
 \endgroup
+\turn{THREE-COMPONENT ANALYSIS}
+\section{How well does each component agree?}\label{sec:spatial}
+A vertical receiver trace can miss errors in horizontal motion. We therefore compare $u_x$, $u_y$ and $u_z$ throughout the sampled volume. First, consider R1, a vertical force in the salt model. Figure~\ref{fig:volume} shows the spatial extent of strong positive and negative $u_z$ at the same time as Figure~1.
+
+\fig{volume}
+\begingroup\capfig{R1 at 0.60\,s. Orange and blue mark positive and negative vertical motion. Each ray stops where $|u_z|$ first reaches \SurfaceThreshold\% of the common peak (\VolumePeak{} arbitrary units), with caps at the sampled boundaries. We interpolate linearly in each spatial direction. The right panel multiplies the signed residual by \SurfaceGain{} before applying the same threshold. Arrows show increasing coordinates, with depth positive down.}\label{fig:volume}\endgroup
+
+The outer contours of the two fields appear nearly identical. The amplified residual shows rings of alternating polarity. Their visibility depends on the gain, and the threshold hides weaker, deeper motion. At this instant the relative error over all sites is \FrameZ\% for $u_z$ and \FrameVector\% for the complete displacement vector.
+
+\subsection{Component errors across 12 shots}
+For a component $c$, we sum squared differences across all times and sites, divide by the corresponding sum of squared reference values and take the square root. For the vector we pool the three numerators and denominators before division. Components with more reference energy consequently have more influence.
+
+{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrc@{}}
+\toprule\hd{Field}&\hd{Full median (\%)}&\hd{Late median (\%)}&\hd{Full maximum (\%)}&\hd{Case}\\\midrule
+\tablerows{results/components.tex}
+\bottomrule\end{tabular*}}
+\begingroup\captab{Errors for the fixed-site recurrence across 12 shots. Each median summarizes 12 per-shot ratios. The full window includes all 70 frames and the late window uses the final 30 frames, after 0.80\,s. The last column identifies the largest full-window error for each row.}\label{tab:components}\endgroup
+
+The late median increases for all three components. This can reflect weaker reference amplitudes as well as larger residuals. Ordering the component medians does not establish a preferred direction of propagation. Source orientation and position vary across the 12 shots.
+
+\turn{ORTHOGONAL SECTIONS}
+\subsection{What can a section hide?}
+A single vertical section through R1 samples one azimuth. A perpendicular section checks lateral changes, while a horizontal slice shows whether the residual extends around the source. We take all three cuts through the same point at $(1.024,1.856,0.384)$\,km.
+
+\fig{orthogonal}
+\begingroup\capfig{R1 vertical displacement at 0.60\,s. Gold dots locate the source. Tick labels are in km. The first coordinate increases to the right and the second increases down the page. Each plane error uses the unamplified $u_z$ residual and its own reference norm. The residual uses the same gain as Figure~\ref{fig:volume} for display.}\label{fig:planes}\endgroup
+
+\textbf{A weak signal can inflate relative error.} In N2, with force along $Y$, the full-record $u_z$ error on the source plane at $Y=1.280$\,km is \PlaneError\%, or \PlaneFactor{} times the volume $u_z$ error of \PlaneVolume\%. The plane has \RefRMS\% of the volume's reference RMS amplitude and \ResRMS\% of its residual RMS. The absolute RMS error is smaller on this plane even though the relative error is larger.
+
+\key{\textbf{Inspect the same data.} Run \texttt{python3 latent/src/explore.py} from the repository root. Select R1, $u_z$ and 0.60\,s. For Figure~\ref{fig:volume}, enable \textbf{Isosurface} at 10\% and set geology to zero. Under \textbf{2D sections}, choose \textbf{Near source} and switch planes. Pick a point to inspect its time history. Disable residual amplification to compare amplitudes directly. The \textbf{Receivers} view follows a separate line at 160\,m depth.}
+
 \turn{COMPUTATIONAL COST}
 \section{When does the calculation pay off?}
 For R1 we time the same 2.8\,s source-to-record calculation, returning 140 receiver samples per trace and 70 three-component volumes in memory. We exclude scoring, plots and result serialization. These measurements use one Apple Silicon host. They characterize these implementations, with noticeable variability among the native runs.
@@ -235,7 +267,7 @@ On R1 the fitted reduced solver is \Speed{} times as fast as the direct solver b
 \bottomrule\end{tabular*}}
 \begingroup\captab{Median relative errors of centered spatial derivatives at interior common nodes. Shift is the median across shots of median absolute whole-trace lag, from a linearized fit $\widehat y\simeq a y-a\tau\dot y$.}\endgroup
 
-Divergence and curl are sensitive to compressional and rotational structure. In heterogeneous VTI media they cannot identify individual converted phases. Lag is a waveform diagnostic, with 20\,ms receiver sampling. It is not the uncertainty of a submillisecond arrival pick. The latent model's median reference-power-weighted RMS phase difference over 0.5--5\,Hz is \Phase{} degrees. Weak arrivals have little influence on this statistic.
+The table compares the full curl vectors. The explorer displays their magnitudes, which discard direction. Divergence and curl reflect compressional and rotational structure but cannot isolate converted phases in heterogeneous VTI media. The lag describes waveform alignment at 20\,ms sampling. It cannot establish submillisecond arrival precision. The latent model's median reference-power-weighted RMS phase difference over 0.5--5\,Hz is \Phase{} degrees. Weak arrivals have little influence on this statistic.
 
 \turn{INTERPRETATION}
 \section{What did the learning contribute?}
@@ -252,7 +284,7 @@ The preceding study reported a 2.995\% R1 change when halving the reference mesh
 \key{\textbf{Next decisive test.} Hold out whole source positions on an independent model. Charge for every calibration shot. Compare a position-conditioned predictor with interpolation of the same response library, matching storage, bandwidth and offset. Score identified reflections and converted arrivals separately.}
 
 \subsection{Reproducibility and reading}
-The companion directory contains code, receiver operators for 12 shots, the R1 volume decoder, timing samples, an interactive viewer and an audit. The full workflow is \texttt{bash latent/reproduce.sh}. See \texttt{latent/README.md} for the short prediction commands.
+The companion directory includes receiver operators for 12 shots, the R1 volume decoder, timing samples, an offline viewer, a spatial explorer and an audit. The full workflow is \texttt{bash latent/reproduce.sh}. See \texttt{latent/README.md} for the short prediction commands.
 
 \begingroup
 \small

@@ -8,11 +8,14 @@ python3 latent/src/probes.py
 (cd .runs/latent/R1 && ../extra)
 python3 latent/src/portable.py
 python3 latent/src/study.py
+python3 latent/src/spatial_paper.py
 python3 latent/src/diagnostics.py
 (cd .runs/latent/R1 && ../bench | tee bench.log && ../probe)
 python3 latent/src/timing.py
 python3 latent/src/verify.py
 python3 latent/src/portable.py --check
 python3 latent/src/diagnostics.py --check
+python3 latent/src/spatial_paper.py --check
 python3 latent/src/viewer.py
+python3 latent/src/spatial_viewer.py
 python3 latent/src/paper.py
