@@ -1,0 +1,96 @@
+{
+  "impulses": {
+    "1": {
+      "first_eight_blocks_ms": 320,
+      "reached_by_frame": [
+        27,
+        125,
+        343,
+        729,
+        1331,
+        2197,
+        3375,
+        4913,
+        6859,
+        8820,
+        10580,
+        11520
+      ],
+      "weights": 27,
+      "axial_reach_m_per_s": 3200.0
+    },
+    "2": {
+      "first_eight_blocks_ms": 160,
+      "reached_by_frame": [
+        125,
+        729,
+        2197,
+        4913,
+        8820,
+        11520
+      ],
+      "weights": 27,
+      "axial_reach_m_per_s": 6400.0
+    },
+    "3": {
+      "first_eight_blocks_ms": 120,
+      "reached_by_frame": [
+        343,
+        2197,
+        6859,
+        11520
+      ],
+      "weights": 27,
+      "axial_reach_m_per_s": 9600.0
+    }
+  },
+  "rays": {
+    "materials": 10,
+    "directions": 8,
+    "late_counts": {
+      "1": {
+        "qP": 14,
+        "qSV": 0,
+        "SH": 0
+      },
+      "2": {
+        "qP": 0,
+        "qSV": 0,
+        "SH": 0
+      },
+      "3": {
+        "qP": 0,
+        "qSV": 0,
+        "SH": 0
+      }
+    },
+    "gradient_tolerance_m_per_s": 0.0001
+  },
+  "pulse": {
+    "material": "Fast basal unit",
+    "half_width_m": 320.0,
+    "speed_m_per_s": 5200.999903864641,
+    "time_ms": 200,
+    "sample_x_m": [
+      992.0,
+      1056.0
+    ],
+    "analytic_positive": [
+      0.9450567424854021,
+      0.9939967828325492
+    ],
+    "analytic_negative": [
+      -0.9450567424854021,
+      -0.9939967828325492
+    ],
+    "frozen_positive": [
+      0.0,
+      0.0
+    ],
+    "frozen_negative": [
+      0.0,
+      0.0
+    ],
+    "first_nonzero_token_frame": 6
+  }
+}
