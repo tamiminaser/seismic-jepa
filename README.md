@@ -8,6 +8,14 @@ Seismic forward modeling predicts ground motion from a subsurface model and a so
 
 [**Literature review and proposed next experiment**](review/JEPA-Seismic-Review.pdf) · [Source index and spatial reach check](review/README.md)
 
+## Milestone 1C · Spatial propagation beyond the training window
+
+[**Read the new report**](exchange/Spatial-Continuation.pdf) · [Run a 3D forecast](exchange/USAGE.md) · [Methods and controls](exchange/README.md) · [Paired results](exchange/results/accuracy.json)
+
+On six new homogeneous isotropic shots, **spatial exchange reduced median 3D error after +2.40 s from 102.61% with the earlier global JEPA model to 28.11%**. A common solver-free DMDc model handles the source and early wavefield. At +1.60 s on the canonical clock, 512 local states take over. The spatial model met the original accuracy targets through +2.00 s on all six shots. None met the 3% target over the final 0.80 s.
+
+The **12.67×** median CPU speed ratio for a full record comes with lower late-wave accuracy than FD. JEPA improved on fixed principal component messages in every shot, but direct training and a frozen target encoder achieved slightly lower median late-volume errors. The evidence supports learned communication between regions. An advantage specific to JEPA remains unproven.
+
 ## Milestone 1B · Moving sources and changing P and S speeds
 
 [**Read the new report**](mobile/Moving-Sources.pdf) · [Run a 3D forecast](mobile/USAGE.md) · [Reproduce the study](mobile/README.md) · [Shot-level evidence](mobile/results/accuracy.json)
