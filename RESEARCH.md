@@ -1,5 +1,7 @@
 # Research plan for 3D elastic latent propagation
 
+The current feasibility study deliberately limited source frequencies and training diversity to contain the cost of 3D elastic simulation. The primary fit used 21 shots on 18 grids. The observed loss of internal returns establishes a failure of this fitted model. Its sensitivity to training scale remains unknown.
+
 ## Standing scope
 
 Use layered, heterogeneous three-dimensional models in every active experiment, diagnostic, example, test and UI default. Preserve physical internal contrasts in isotropic and anisotropic cases. No single-layer homogeneous fallback. Retain the original signed three-component FD outputs and the near-surface line as separate products. Report numerical sampling, open-boundary approximations, elapsed time, whole-record error and late error together.
@@ -12,6 +14,15 @@ The central question is whether a learned latent model can predict a physically 
 - Never fit to a test record, use per-shot FD prefixes or tune on a reflection test presented as a final holdout. The current cases are visible to model designers. Treat them as regression controls.
 - Keep the two three-layer P pairs, six deep-lens comparisons and 49 anisotropy differences. Repeat each with signed common-scale changes. Include a conventional positive control. Keep any additional numerical solvers outside latent inference.
 - For the next claim, generate an independently held-out family before inspecting predictions, reserve its source range and material tables, freeze the evaluation program and document any changes after results become visible.
+
+## Testing bandwidth and training scale
+
+Keep the current low-frequency suite as a regression benchmark. Give the application study its own version, acquisition design and held-out families. The proposed 2–16 Hz band is a candidate for that study. It was never tested here. Document the spectral amplitude threshold used to define band edges and measure the injected spectrum after spatial source smoothing. A Ricker peak alone does not define a band.
+
+1. **Resolve the wavefield.** On representative layered, faulted and salt models, vary the mesh and time step. Check the slowest shear wavelength, stability, source width, sampling of saved fields and receivers, latent block size and update interval. Compare signed arrival times, amplitudes and late motion against a refined reference.
+2. **Measure the value of data.** Before tuning, reserve whole geological families and a separate validation set. Train on nested subsets of the remaining grids. Vary shots per grid separately, including position, mechanism and frequency. Keep both members of a geological pair in the same split. Report learning curves and uncertainty by grid.
+3. **Check convergence.** With the same training data, vary the number of teacher updates. Track validation error in free rollout and reflection windows across seeds. Select settings on validation data and evaluate the locked comparisons on the reserved families. Report the direct and frozen controls at the same budget.
+4. **Count the full cost.** Record hardware, model construction, FD generation, storage, sample preparation, fitting and inference separately. At fixed domain and duration, halving all three spatial intervals and the time step yields roughly 16 times as many grid updates before padding. Measure wall time and memory on a pilot before budgeting the larger study.
 
 ## Next experiment
 

@@ -1,8 +1,10 @@
 # Can JEPA predict 3D elastic waves in a layered Earth?
 
-[Read the paper](Seismic-JEPA.pdf) · [See all 69 geological grids](paper/Geology-Atlas.pdf) · [Open the explorer](explorer/README.md) · [Run a forecast](#run-a-forecast) · [Inspect the evidence](benchmark/README.md)
+[Read the paper](Seismic-JEPA.pdf) · [See how JEPA trains](paper/JEPA_Training.png) · [See all 69 geological grids](paper/Geology-Atlas.pdf) · [Open the explorer](explorer/README.md) · [Run a forecast](#run-a-forecast) · [Inspect the evidence](benchmark/README.md)
 
-A seismic forward model predicts the motion produced by a source in a specified Earth. A joint embedding predictive architecture (JEPA) learns which features of motion in one region help predict motion in a neighboring region. Here a recurrent graph exchanges those learned features across 1,440 blocks of a 3D rock volume. Finite differences (FD) provide training data and the physical reference.
+This **feasibility study** asks whether a joint embedding predictive architecture (JEPA) can carry a seismic wave through a layered 3D Earth in latent space. A recurrent graph learns what each of 1,440 blocks should tell its neighbors about future motion. Finite differences (FD) provide the training wavefields and the physical reference.
+
+**Scope.** To keep computing costs manageable, we used low-frequency sources and trained the primary model on **21 simulated shots across 18 geological grids**. Test Ricker wavelets peaked at **1.31–2.19 Hz**. The experiment leaves open how well the method would work across a broader exploration bandwidth or with substantially more training data.
 
 **Can the graph recover what comes back from a buried layer?** In this experiment it loses almost the entire reflected signal. The graph produces three-component records without an FD solver during prediction, but the results are too inaccurate for reflection interpretation. The controlled comparisons show no consistent advantage attributable to JEPA.
 
@@ -83,9 +85,15 @@ with np.load("X05.npz", allow_pickle=False) as shot:
 
 Run `sh check.sh` to replay the measurements, verify inputs, test the graph and check the UI data. Use [REPRODUCE.md](REPRODUCE.md) for custom inputs, fresh FD references, training, comparison and PDF builds. The [research plan](RESEARCH.md) keeps heterogeneous layered data as the standard for future work. Older studies are in the [archive](archive/README.md).
 
+## What would it take to scale up?
+
+A survey with higher frequencies needs finer sampling to resolve shorter wavelengths. A larger training set also requires more geological models and source configurations. Both changes would substantially increase the cost of generating and storing reference wavefields, preparing samples and training the model. The timing panel measures individual runs and excludes these development costs.
+
+Thousands of [samples per shot](model/README.md#how-often-does-one-shot-enter-training) share the same geology and source. We have yet to measure whether adding independent grids, adding shots per grid or changing the fitting procedure improves predictions. The [research plan](RESEARCH.md#testing-bandwidth-and-training-scale) separates those questions.
+
 ## Physical and computational scope
 
-The nominal 3.072 × 3.072 × 2.560 km domain has 32 m FD spacing, 2.5 ms steps, a traction-free surface and padded outgoing sides and base. Test Ricker peaks span 1.31–2.19 Hz. The solver advances coupled elastic displacement. Velocity and density contrasts produce internal returns. These are finite numerical references with residual boundary and discretization error.
+The nominal 3.072 × 3.072 × 2.560 km domain has 32 m FD spacing, 2.5 ms steps, a traction-free surface and padded outgoing sides and base. Training peaks span 1.36–2.13 Hz. Peak frequency locates the maximum of the source spectrum and does not specify its bandwidth. The solver advances coupled elastic displacement. Velocity and density contrasts produce internal returns. These are finite numerical references with residual boundary and discretization error.
 
 The [recurrent graph](model/README.md) has 48 coordinates per block, two frames of memory, 7,872 directed links and 36,096 fitted entries. Approximate straight-path and surface-image features drive every block. The physical field is decoded for output. No observed prefix, shot-specific calibration or conventional solver is used at inference. Autonomous wave propagation, accurate converted phases and field-scale generalization remain open.
 

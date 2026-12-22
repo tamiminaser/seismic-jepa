@@ -2,6 +2,8 @@
 
 The unit of assessment is a prescribed seismic shot in a three-dimensional elastic Earth. Every map contains vertical impedance changes. [Inventory and split](../geology/manifest.csv) · [Method](../model/README.md) · [Reproduce](../REPRODUCE.md)
 
+**Scope of inference.** Computational cost limited this pilot to low-frequency shots and a small training bank. The 1.31–2.19 Hz test peaks and 18 training grids define the evidence for the primary fit. Neither the thousands of correlated local samples nor the three fits measure how accuracy scales with new geology. The [proposed learning curves](../RESEARCH.md#testing-bandwidth-and-training-scale) require separate experiments.
+
 ## Evaluation contract
 
 Keep the 84 base configurations and both constitutive laws. The main experiment fits 21 layered VTI trajectories and selects one penalty on V1–V3. It evaluates 49 held-out VTI cases and the corresponding 49 layered isotropic cases. These 49 source and map combinations represent 43 distinct lithology maps. Source-only variants and buried perturbations are reported separately. The paired media are correlated. The benchmark is public and retrospective. Fresh generalization claims require new maps and a separate test set.

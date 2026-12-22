@@ -34,6 +34,10 @@ Both calculations use the same source parameters and sample a 72 m Gaussian spat
 
 The VTI lens tests give 3.01%, 5.97% and 4.65% upper-volume differential errors for X01, X05 and X09 respectively. The corresponding line errors are 3.69%, 6.65% and 5.44%. The response combines reflection, scattering and other changes from inserting the lens.
 
+## Cost at exploration bandwidths
+
+This control tests a low-frequency numerical approximation. Extrapolating its timing to a wider survey band would require a new resolution study. Comparing total costs with a learned model would also require accounting for training data generation and fitting. See the [scaling plan](../RESEARCH.md#testing-bandwidth-and-training-scale).
+
 ## Limits
 
 This control tests whether a known spatial propagator recovers the differential signals on a small, deliberately chosen subset. The two FD implementations share discretization choices and can share errors. The coarse grid offers only about 3.69–5.17 horizontal samples per short shear wavelength using the minimum active vertical shear speed divided by 64 m and 2.78 times the source frequency. High frequencies, oblique propagation, sharp contacts and late boundary returns warrant caution. Establishing absolute accuracy would require an independent convergence study.

@@ -363,8 +363,8 @@ input[type=checkbox]{accent-color:var(--teal)}
 <main class="wrap">
   <section class="intro">
     <div><h1>Can JEPA carry a wave through layered rock?</h1>
-    <p>Explore a synthetic 3D Earth, follow the latent state and compare its forecast with an elastic finite-difference (FD) simulation.</p></div>
-    <p class="scope" id="scope">Large waveform errors remain. A fast forecast can miss arrivals or reverse their polarity.</p>
+    <p>This feasibility study compares latent forecasts with elastic finite differences (FD). To limit cost, we trained on 21 shots across 18 grids. Test wavelets peaked at 1.31–2.19 Hz.</p></div>
+    <p class="scope" id="scope">Large errors remain. The forecast can miss internal reflections. Accuracy at broader exploration bandwidths is unknown.</p>
   </section>
   <nav aria-label="Explorer views">
     <button data-tab="source"><span>01</span> Earth &amp; source</button>
@@ -491,7 +491,7 @@ input[type=checkbox]{accent-color:var(--teal)}
         <small id="linknote"></small>
       </div>
     </div>
-    <details open><summary>How does JEPA enter the experiment?</summary><div id="training"></div></details>
+    <details open><summary>How does JEPA enter the experiment?</summary><div id="training"></div><p>The transition fit drew 7,500 samples from each shot. Samples from different blocks and times still share one source and one geological model. We have yet to test how accuracy changes with more training grids.</p></details>
     <p>Open the 3D wavefield to inspect the first sample of the selected block at this time. Switch to the denser X–Z section for the fixed receiver plane at y = 1,536 m.</p>
     <button class="action" id="decode">See this block in the 3D wavefield →</button>
   </section>
@@ -503,7 +503,7 @@ input[type=checkbox]{accent-color:var(--teal)}
     <div id="bin"></div><p id="lateNote"></p>
     <div class="duo">
       <div><h3>How to read the errors</h3><p>Each interval divides the L² norm of the signed residual by the FD norm on the same samples. The volume includes all three components and 89,856 sites. Small signals can produce large relative errors. Squared displacement differs from physical energy.</p></div>
-      <div><h3>Time at this accuracy</h3><p id="speed"></p></div>
+      <div><h3>Time at this accuracy</h3><p id="speed"></p><p>Prediction time excludes building geological models, simulating training shots, preparing samples and fitting the graph. Higher frequencies and more training grids would increase those costs.</p></div>
     </div>
     <div id="ablation">
       <h2>What does JEPA contribute?</h2>

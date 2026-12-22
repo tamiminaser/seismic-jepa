@@ -4,6 +4,8 @@ The question here is whether predicting a learned representation during training
 
 [Field and timing results](scores.csv) · [Summary and complete case lists](summary.json) · [Replay code](compare.py) · [Inference implementation](packet.py)
 
+These comparisons share the low-frequency limits of the [feasibility study](../README.md). The model families saw different training data. Their results cannot tell us how the recurrent model would respond to a larger training set.
+
 ## Labeled comparison sets
 
 Use `common_test_vti` and `common_test_iso` for comparisons against the recurrent method. Each set has 31 shots on 25 distinct lithology grids. N1–N3 and Y1–Y3 provide basin and channel cases. B1–B9 repeat three structures for three shots each. F1–F8 and G1–G8 cover eight further structural families. This comparison is retrospective. The packet study previously reported F and G. The two media versions of each shot share a structure and source, so they cannot count as independent realizations.

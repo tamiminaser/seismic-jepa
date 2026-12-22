@@ -1,5 +1,7 @@
 # Explore elastic waves in a layered 3D Earth
 
+This viewer illustrates a feasibility study. To limit computation, the primary model trained on 21 simulated shots across 18 grids. Test wavelets peaked at 1.31–2.19 Hz. Inspect internal returns and late drift before interpreting the timing figures. The [broader exploration study](../RESEARCH.md#testing-bandwidth-and-training-scale) remains future work.
+
 Open **Seismic-Explorer.html** from a local checkout in a recent browser. Keep the `traces-*.js` files beside it. Each bundle holds less than 10 MB and loads when you select one of its shots. The viewer uses local files, needs no model installation and makes no external requests. If your browser restricts local scripts, run this from the repository root and open [the viewer](http://127.0.0.1:8779/Seismic-Explorer.html).
 
 ```sh
@@ -51,4 +53,4 @@ python explorer/build.py
 
 The builder reads `.runs/layers/<shot>/ui.npz`, `scored.npz` and `fine.vol`. It replays the learned predictor at seed 17, checks the full-volume FD and residual norms and compares both vertical sections before decimation. It verifies source and geology metadata, receiver scores, dimensions, finite samples and compression bounds. Verified 3D data are cached by archive and model fingerprints under `explorer/.runs/cubes`. Remove that generated cache to force a fresh replay. A missing controls file is reported and leaves that shot’s comparison panel hidden.
 
-For a local rebuild of just one shot, use `python explorer/build.py --single --cases X05`. The result is written to `.runs/selection/Seismic-Explorer.html`, separate from the published viewer.
+For a local rebuild of just one shot, use `python explorer/build.py --single --cases X05`. The result is written to `.runs/selection/Seismic-Explorer.html`, separate from the included viewer.

@@ -4,6 +4,8 @@ The primary recurrent fit learned from layered media with vertical transverse is
 
 [Recurrent experiment](../../model/train.py) · [Mixed fit and scoring](experiment.py) · [Replay](replay.py) · [Per-shot results](scores.csv) · [Tables](summary.json)
 
+**What stays fixed.** Pairing 21 VTI shots with their isotropic twins gives 42 trajectories on the same 18 training grids. The number of transition samples is unchanged. This tests sensitivity to the elastic law. Measuring the effect of new geological examples requires a [separate learning curve](../../RESEARCH.md#testing-bandwidth-and-training-scale).
+
 ## What the rerun found
 
 Adding matched isotropic records gave both objectives small improvements in isotropic volume error. The direct control benefited more. The median paired full-volume gain from mixed training was 0.41% for JEPA and 1.15% for direct on the isotropic shots. It was −0.33% and −0.60%, respectively, on VTI shots. The table shows the median of individual shot errors, so comparing its entries can differ from computing paired gains.

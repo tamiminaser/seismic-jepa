@@ -4,6 +4,8 @@ Holding the source fixed, move the top of a limestone bed down 640 m. The geomet
 
 [Study design](design.py) · [Differential waveforms](returns.pdf) · [All measurements](metrics.csv) · [Finite aperture](aperture.csv)
 
+This controlled test asks what the fitted model retained at a 2.15 Hz Ricker peak. The primary fit used 21 shots on 18 other grids. The experiment does not isolate the effects of bandwidth or training size on the lost return. See the [scope of the study](../README.md).
+
 ## Four three-layer simulations
 
 The 3D grid contains 96 × 96 × 80 physical nodes with 32 m spacing. The top is traction free. Outgoing boundaries beyond the sides and base approximate an open medium. The source is a downward vertical force at (1,536, 1,536, 448) m with Gaussian spatial width 72 m and a 2.15 Hz Ricker pulse. Positive vertical displacement points downward.

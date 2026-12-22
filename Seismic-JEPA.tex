@@ -1,48 +1,38 @@
 \documentclass[11pt,letterpaper]{article}
-\usepackage[letterpaper,left=1.02in,right=1.02in,top=.93in,bottom=.92in,headheight=22pt,headsep=18pt,footskip=33pt]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage{amsmath,booktabs,array,tabularx,graphicx,microtype}
-\usepackage{newtxtext,newtxmath}
-\usepackage[scale=.954]{sourcesans}
-\usepackage[table]{xcolor}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,calc}
-\usepackage{fancyhdr,titlesec,caption,enumitem}
-\definecolor{ink}{HTML}{122E44}
-\definecolor{teal}{HTML}{007665}
-\definecolor{body}{HTML}{182A36}
-\definecolor{slate}{HTML}{435D70}
-\definecolor{mist}{HTML}{EDF6F4}
-\definecolor{ice}{HTML}{EFF4F8}
-\definecolor{rust}{HTML}{AB4A24}
-\definecolor{rulec}{HTML}{BACDD4}
-\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,bookmarksnumbered]{hyperref}
-\hypersetup{pdftitle={Can JEPA model 3D elastic waves in latent space?},pdfsubject={A feasibility study in layered isotropic and vertically transversely isotropic media},pdfauthor={},pdfkeywords={JEPA, three-dimensional elastic waves, graph propagation, latent dynamics, seismic modeling}}
-\pagestyle{fancy}\fancyhf{}
-\newcommand{\runtitle}{COMPUTATIONAL PHYSICS}
-\fancyhead[L]{\sffamily\bfseries\small\color{teal}SEISMIC MODELING\hspace{6pt}\textcolor{rulec}{/}\hspace{6pt}\textcolor{slate}{RESEARCH ARTICLE}}
-\fancyhead[R]{\sffamily\small\color{slate}\runtitle}
-\renewcommand{\headrule}{\hbox to\headwidth{\color{rulec}\leaders\hrule height .45pt\hfill}}
-\fancyfoot[L]{\small\sffamily\color{slate}JEPA and 3D elastic wave propagation}
-\fancyfoot[R]{\sffamily\bfseries\color{ink}\thepage}
-\newcommand{\turn}[1]{\clearpage\renewcommand{\runtitle}{#1}}
-\titleformat{\section}{\sffamily\bfseries\color{ink}\fontsize{20}{22}\selectfont}{\color{teal}\thesection}{.55em}{}
-\titleformat{\subsection}{\sffamily\bfseries\color{ink}\fontsize{13.4}{15}\selectfont}{\thesubsection}{.55em}{}
-\titlespacing*{\section}{0pt}{0pt}{10pt}
-\titlespacing*{\subsection}{0pt}{10pt}{2pt}
-\captionsetup{hypcap=false,labelfont={sf,bf,color=teal},textfont={sf,small,color=slate},font=small,singlelinecheck=false,justification=raggedright,labelsep=period,skip=5pt}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5.4pt}
-\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
-\setlist{leftmargin=19pt,topsep=3pt,itemsep=3pt,parsep=0pt}
-\setlength{\emergencystretch}{1.4em}
+\usepackage{lmodern}
+\usepackage[margin=1in,footskip=30pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array,tabularx,graphicx,microtype}
+\usepackage{caption,eso-pic}
+\usepackage{xcolor}
+\definecolor{linkblue}{HTML}{153D69}
+\usepackage[colorlinks=true,allcolors=linkblue,bookmarksnumbered]{hyperref}
+\hypersetup{
+  pdftitle={Can JEPA predict elastic waves in a layered 3D Earth?},
+  pdfsubject={A feasibility study of latent propagation and internal reflections},
+  pdfauthor={Naser Tamimi},
+  pdfkeywords={JEPA, three-dimensional elastic waves, graph propagation, latent dynamics, seismic modeling}
+}
+\pagestyle{plain}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\parindent}{1.4em}
+\clubpenalty=9000
+\widowpenalty=9000
+\displaywidowpenalty=8000
 \raggedbottom
-\newcommand{\capfig}[1]{\begingroup\captionof{figure}{#1}\endgroup}
-\newcommand{\captab}[1]{\begingroup\captionof{table}{#1}\endgroup}
-\newcommand{\fig}[1]{\par\noindent\includegraphics[width=\linewidth]{paper/figures/#1.pdf}\par}
-\newcommand{\tbl}{\sffamily\fontsize{10}{12}\selectfont\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{5pt}\arrayrulecolor{rulec}}
-\newcommand{\hd}[1]{\textcolor{ink}{\textbf{#1}}}
-\newcommand{\key}[1]{\par\smallskip\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\sffamily\color{ink}\normalsize #1}}\par\endgroup}
-\newcommand{\note}[1]{{\small\sffamily\color{slate}#1\par}}
+\renewcommand{\topfraction}{.92}
+\renewcommand{\bottomfraction}{.84}
+\renewcommand{\textfraction}{.07}
+\renewcommand{\floatpagefraction}{.65}
+\setlength{\textfloatsep}{14pt plus 2pt minus 3pt}
+\setlength{\intextsep}{10pt plus 2pt minus 3pt}
+\newcommand{\tbl}{\small\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{4pt}}
+\newcommand{\hd}[1]{\textbf{#1}}
+\newcommand{\key}[1]{\par\smallskip\noindent #1\par}
+\newcommand{\note}[1]{\par\smallskip{\small\noindent #1\par}}
 \newcommand{\norm}[1]{\left\lVert #1\right\rVert}
 \newcommand{\R}{\mathbb{R}}\newcommand{\I}{\mathrm{I}}
 \newcommand{\dt}{\Delta t}\newcommand{\dx}{\Delta x}
@@ -52,70 +42,91 @@
 \newcommand{\up}{\boldsymbol u}
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\,#1}}
 \newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:\,#1}}
-\linespread{1.05}\selectfont
-
 \makeatletter
 \def\tablerows#1{\@@input #1 }
 \makeatother
 \newcommand{\rows}[2]{\par\begingroup\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule\tablerows{#2.tex}\bottomrule\end{tabular*}\par\endgroup}
 \newcommand{\repo}[2]{\href{https://github.com/tamiminaser/seismic-jepa/blob/main/#1}{#2}}
-\newcommand{\sub}[1]{\subsection*{#1}}
+
 \newcommand{\pv}{\widehat U}
 \newcommand{\pr}{\mathcal P}
 \newcommand{\tr}{\operatorname{tr}}
 
+% Place the original Letter chart on a page of its own, without a running folio.
+\newcommand{\trainingoverview}{%
+  \clearpage
+  \thispagestyle{empty}%
+  \pdfbookmark[2]{Training overview}{training-chart}%
+  \AddToShipoutPictureFG*{\AtPageCenter{\makebox(0,0){%
+    \includegraphics[width=\paperwidth,height=\paperheight,keepaspectratio]{paper/JEPA_Training.png}}}}%
+  \null\clearpage
+}
 \input{paper/findings.tex}
+
+\title{\vspace{-1.1em}\bfseries Can JEPA predict elastic waves\\in a layered 3D Earth?\\[4pt]
+       \large\mdseries A feasibility study of latent propagation and internal reflections}
+\author{Naser Tamimi\\[2pt]\normalsize Senior Data Scientist at Amazon}
+\date{\normalsize December 22, 2026}
+
 \begin{document}
-\color{body}
+\maketitle
+
 \pdfbookmark[1]{Abstract}{abstract}
-{\sffamily\bfseries\color{teal}SEISMIC JEPA \hfill 22 DECEMBER 2026\par}
-\vspace{6pt}
-{\sffamily\bfseries\fontsize{26.8}{29.2}\selectfont\color{ink}Can JEPA predict elastic waves in a\\layered 3D Earth?\par}
-{\sffamily\fontsize{15.5}{19}\selectfont\color{slate}Latent propagation, waveform error and internal reflections\par}
-\sub{Abstract}
-A seismic forward model must predict how the wavefield changes when a buried interface moves. We test this requirement in a joint embedding predictive architecture (JEPA) for three-dimensional elastic displacement. A teacher encodes the future motion of one region. During training a predictor learns which features of an adjacent region anticipate that motion. At inference a recurrent graph advances block states, driven throughout by approximate direct and surface-image arrivals computed from the source and geology. It receives no simulated prefix, shot-specific fit or numerical wave solver.
+\begin{abstract}
+Can a model predict how a seismic wavefield changes when a buried interface moves? We test the feasibility of propagating three-dimensional elastic displacement in latent space. A joint embedding predictive architecture (JEPA) trains each region to predict features of a neighbor's future motion. At inference a recurrent graph exchanges those features, guided by approximate direct and surface-image arrivals. It requires no numerical wave solver, simulated prefix or shot-specific fit.
 
-We examine 69 synthetic lithology grids and 84 shot configurations under both vertical transverse isotropy (VTI) and isotropy. A primary fit uses 21 VTI shots. The test set pairs 49 shots on 43 distinct held-out grids across the two media. All simulations retain internal contrasts. Finite differences (FD) supply the training wavefields and the physical comparison.
-
-\rows{lrrrrr}{paper/headline}
-\captab{Median relative errors (\%) and elapsed seconds per query. Late spans the last 0.8\,s. Errors average three fits per shot. Single calls for one fit include source features and both output products. Timings under concurrent load are descriptive.}
+To limit computation, we restricted the source frequencies and the number of training simulations. The primary fit uses 21 shots on 18 layered grids with vertical transverse isotropy (VTI). We test 49 shots on 43 held-out grids in both VTI and isotropic media. Test Ricker peaks span 1.31--2.19\,Hz. Finite differences (FD) provide the training fields and reference solutions. The full inventory includes 168 records on 69 synthetic grids.
 
 The recurrent model runs cheaply but loses much of the reflected field. Moving a shale--limestone contact by 640\,m produces a resolvable signal in FD. At an 832\,m probe three fits evaluated in both media retain only 0.97--2.77\% of its norm. A matched direct objective wins most VTI volume comparisons. An exploratory receiver test favors JEPA for the change induced by anisotropy, with a 12.25\% median relative gain over direct training. The gain does not extend to the full 3D field.
+\end{abstract}
+
+\begin{table}[htbp]
+\centering
+\rows{lrrrrr}{paper/headline}
+\caption{Median relative errors (\%) and elapsed seconds per query. Late spans the last 0.8\,s. Errors average three fits per shot. Single calls for one fit include source features and both output products. Timings under concurrent load are descriptive.}
+\end{table}
 
 \key{\hd{Main finding.} With known VTI states, compression and reconstruction cost 2.18\% median error. Predicting one frame from the correct history costs 26.62\%. Running freely costs 70.98\% for the same fit. The main limitation is the learned dynamics.}
-\vfill
-\note{\repo{README.md}{Code and data}\quad$\cdot$\quad\repo{paper/Geology-Atlas.pdf}{Geology atlas}\quad$\cdot$\quad\repo{explorer/README.md}{Interactive explorer}\quad$\cdot$\quad\repo{REPRODUCE.md}{Reproduction guide}}
 
-\turn{SCIENTIFIC QUESTION}
+\smallskip\noindent\textbf{Scope of the evidence.} The results describe a low-frequency pilot. They leave accuracy at exploration bandwidths, transfer to new geological families and the effect of more training data unresolved. Fast inference alone cannot establish a computational advantage at comparable accuracy.
+
+\medskip\note{\centering\repo{README.md}{Code and data}\quad$\cdot$\quad\repo{paper/Geology-Atlas.pdf}{Geology atlas}\quad$\cdot$\quad\repo{explorer/README.md}{Interactive explorer}\quad$\cdot$\quad\repo{REPRODUCE.md}{Reproduction guide}}
+
+\clearpage
 \section{What must a latent wave model learn?}
 A prescribed force in a rock volume launches displacement that travels away from the source. At an interface, changes in density, elastic stiffness and incidence angle affect which waves reflect, transmit or change polarization. A distant receiver records their superposition. In exploration seismology a weak reflected arrival can carry more information about a target than the much stronger direct arrival.
 
 Imagine moving one deep reflector while leaving the overburden and source fixed. An observer above the change sees nearly the same direct wave in both shots. Subtraction emphasizes the response to the buried change. This experiment tests whether a predictor has learned to communicate information from below, even when a visually plausible early arrival is easy to generate.
 
-\sub{A short introduction to JEPA}
+\subsection{A short introduction to JEPA}
 An \emph{embedding} is a list of numbers describing an observation. In this study it might describe the signs, directions and spatial variation of motion within a small rock volume. A joint embedding predictive architecture compares a predicted list with a second list produced by an encoder of the withheld observation \cite{assran}. The encoder of that future observation is called the teacher. At forecast time the future is unavailable and the teacher is removed.
 
 The motivation is selective compression. Some features of a nearby wavefield are more predictable than others. A neighbor may need both the incoming polarization and its phase to reconstruct a later arrival. But a representation trained for predictability can discard small, variable arrivals. A low loss in feature space therefore needs an independent test in physical units or, here, signed displacement in a common normalization.
 
-\sub{How the comparison fits into computational physics}
+\subsection{How the comparison fits into computational physics}
 Projection and operator inference learn dynamics in a small basis \cite{opinf,rekoske}. Forcing can enter as a separate control \cite{dmdc}. Neural operators can map a medium and a source to displacement \cite{lehmann}. Other models learn latent evolution or pass messages between spatial regions \cite{lepde,brand}. Recent PDE representation work studies prediction of future features \cite{pdejepa}. These directions motivate different parts of our experiment. Our recurrent transition is a fitted, conditionally linear operator. JEPA enters specifically in choosing the features exchanged between regions.
 
 \key{\hd{Three independent questions.} Can the representation store a waveform? Can repeated prediction preserve that waveform? Does learning the teacher improve either the record or its response to changes in geology? We measure each separately.}
 
-\turn{GEOLOGY}
-\section{Paired synthetic Earth models}
+\clearpage
+\section{Geology and elastic wave propagation}
+\subsection{Paired synthetic Earth models}
 \label{geo}
 Each model covers a nominal $3.072\times3.072\times2.560$\,km sector with depth positive down. Analytic surfaces define folded and faulted strata. Additional structures include channels, evaporites, salt bodies, carbonate geometries, intrusions, thrusts, karst and collapse features. Lithology labels index a material table for each realization. All 69 distinct grids have vertical changes in P impedance. The two horizontal three-layer models are controlled reflection probes.
-\fig{grids}
-\capfig{Eight of the test grids, with an x--depth face through the source (red dot) and the remaining depth of the block extending into the page along y. Color denotes a material class. The \repo{paper/Geology-Atlas.pdf}{atlas} gives cuts and plan slices for the full inventory.}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{paper/figures/grids.pdf}
+\caption{Eight of the test grids, with an x--depth face through the source (red dot) and the remaining depth of the block extending into the page along y. Color denotes a material class. The \repo{paper/Geology-Atlas.pdf}{atlas} gives cuts and plan slices for the full inventory.}
+\label{fig:grids}
+\end{figure}
 
-\sub{What changes in each pair}
+\subsubsection*{What changes in each pair}
 For a VTI grid, each rock has vertical speeds $V_{P0},V_{S0}$, density $\rho$ and three Thomsen parameters $\epsilon,\delta,\gamma$ \cite{thomsen}. The isotropic twin sets these parameters to zero everywhere. It preserves the velocities along the vertical axis, the density, the entire lithology map and the source. Both members contain elastic reflectors. Anisotropy and heterogeneity are separate variables.
 
 Test rocks span 2.34--5.24\,km/s in $V_{P0}$, 1.28--3.02\,km/s in $V_{S0}$ and 2.07--2.81\,Mg/m$^3$ in density. Maximum $\epsilon,\delta,\gamma$ are approximately 0.258, 0.097 and 0.223. These compact, low-frequency synthetics represent selected geological features. They lack site calibration, well ties, attenuation, fluids, tilted symmetry axes and survey-scale aperture.
 
-\turn{PHYSICAL REFERENCE}
-\section{An elastic reference with internal returns}
+\clearpage
+\subsection{An elastic reference with internal returns}
 \label{physics}
 The three displacement components $u_i$ obey the linear elastic wave equation with a spatially varying density and stiffness tensor. Using repeated indices for summation,
 \[
@@ -131,7 +142,7 @@ The VTI axis is vertical. In engineering notation the independent and dependent 
 \end{align*}
 The reference uses the full stiffness relation. The contrasts are inside the divergence. Reflections and elastic mode conversions arise from the coupled equations. No arrival picking or ray-based reflection coefficients enter the reference.
 
-\sub{Source and grid}
+\subsubsection*{Source and grid}
 For offset $\mathbf r$ from the source, width $s=72$\,m and Ricker peak $f_0$, the spatial and temporal dependence of the forcing is proportional to
 \[
  (\mathbf f+M\mathbf r/s)\exp(-\|\mathbf r\|^2/2s^2)\,
@@ -141,14 +152,19 @@ The code evaluates Gaussian factors at staggered component locations with a nomi
 
 The reference uses a staggered displacement scheme with fourth-order interior spatial differences, harmonic averaging of shear stiffness and centered second-order time stepping \cite{graves,moczo}. The physical grid has $96\times96\times80$ nodes at 32\,m. Last node coordinates are $(3040,3040,2528)$\,m. The top is traction free. Material extends through 16 padding cells on each lateral face and below the base to approximate outgoing conditions on a $128\times128\times96$ grid. Imperfect absorption, especially at oblique incidence, remains possible.
 
-\sub{Numerical screen}
+\subsubsection*{Numerical screen}
 From rest at $-0.8$\,s, 1,120 steps of 2.5\,ms reach $+2$\,s. A Christoffel scan of 9,001 polar angles per active rock gives at least 6.62 points per wavelength at the design frequency $2.78 f_0$ (rounded). The largest screened $(7/6)\sqrt{3}\,v_{\max}\dt/\dx$ is 0.843. A Ricker pulse has no hard spectral cutoff. These checks do not measure grid convergence, interface staircasing or absolute physical accuracy.
 
+\subsubsection*{Why the source spectrum matters}
+Training peaks span 1.36--2.13\,Hz. Each value locates a spectral maximum. At 2\,Hz a P wave traveling at 2,750\,m/s has a wavelength of 1,375\,m. Returns from closely spaced contacts can overlap. Using low frequencies reduced the cost of resolving the shortest shear waves but limited the detail we could test.
 
-\turn{MODEL INPUTS AND OUTPUTS}
-\section{From physical samples to graph states}
+\clearpage
+\section{The recurrent latent model}
+\subsection{From physical samples to graph states}
 FD produces two signed outputs for supervision and evaluation. We retain displacement components in a fixed Cartesian frame. Wave speed, an envelope image and the norm of a latent vector would all lose part of the phases or signs needed for this task.
 
+\begin{table}[htbp]
+\centering
 \begingroup\tbl
 \begin{tabularx}{\linewidth}{@{}lXX@{}}
 \toprule
@@ -159,21 +175,22 @@ Depth & $64,128,\ldots,2496$ m & 160 m\\
 Clock & 70 frames, 40 ms & 140 samples, 20 ms\\
 First and last & $-0.76$ s and $2.00$ s & $-0.78$ s and $2.00$ s\\
 \bottomrule\end{tabularx}\par\endgroup
-\captab{Each output uses a distinct sampling convention. Times are relative to the peak of the prescribed force. The reported fields have lower spatial resolution than the FD state.}
+\caption{Each output uses a distinct sampling convention. Times are relative to the peak of the prescribed force. The reported fields have lower spatial resolution than the FD state.}
+\end{table}
 
-\sub{Local coordinates}
+\subsubsection*{Local coordinates}
 We duplicate the deepest sampled plane for packing, partition the padded lattice into disjoint $4\times4\times4$ blocks and flatten each into a vector $u_{it}\in\R^{192}$. A shared orthonormal basis $B\in\R^{192\times48}$ comes from the leading eigenvectors of a weighted training second moment. We take every fourth flattened block sample in storage order and divide each by $\sqrt{0.02+\mathrm{mean}(u^2)}$ before accumulating the moment. The stored latent state for regression is $z_{it}=B^\top u_{it}/5$. The decoder outputs $5B\widehat z_{it}$ and drops the duplicate plane. The deterministic subsample is a potential source of spatial bias.
 
-\sub{Neighborhood and history}
+\subsubsection*{Neighborhood and history}
 A $12\times12\times10$ lattice in $(x,y,z)$ has 1,440 graph nodes. Its 7,872 directed links join face neighbors. Each sends 12 values every 40\,ms. There is no wraparound. Missing senders contribute zero. Each block covers 256\,m by stride. Two stored frames require $2\times1{,}440\times48=138{,}240$ scalar state values. A single unpadded observed volume contains 269,568 scalars. These counts exclude source features, temporary arrays and decoded outputs.
 
-\sub{Receiver decoding}
+\subsubsection*{Receiver decoding}
 A second map combines the current and preceding block state in the shallowest block row along the receiver line. It emits two consecutive 20\,ms values for eight receivers per x block. Its $96\times16$ matrix is fitted by ridge regression with penalty 0.005 on unscaled training codes. A pair is available when its later frame is available. This is a learned readout of a line between sampled depth planes.
 
-\turn{INFERENCE}
-\section{How a forecast advances}
+\clearpage
+\subsection{How a forecast advances}
 \label{graph}
-\sub{A physical cue reaches every block}
+\subsubsection*{A physical cue reaches every block}
 Each block sees a bank of time-dependent source features $d_{it}$. At eight sublocations we draw a straight segment from the source and a second from its mirror across the surface. For the latter we fold the negative depths back into the medium. At 16 midpoints on either path, let $s=\sin\theta$, $c=\cos\theta$ for angle from vertical. The phase-speed proxies are
 \begin{align*}
  v_{\mathrm{qP}} &\simeq V_{P0}(1+\epsilon s^4+\delta s^2c^2),\\
@@ -182,7 +199,7 @@ Each block sees a bank of time-dependent source features $d_{it}$. At eight subl
 \end{align*}
 Multiplying mean slowness by segment length gives an approximate arrival time. Polarization projections of the force and moment drive Ricker and derivative-like pulses. A finite-width adjustment and regularized spreading factor control frequency and amplitude. Each step receives $8\times2\times3\times3=144$ features per block. The approximation uses neither bent rays nor solved interface coefficients. Phase and group directions can differ in VTI rock. The image is a timing cue with sign changes, without a complete free-surface solution.
 
-\sub{A learned transition}
+\subsubsection*{A learned transition}
 For each of the six directions $d$, the sender at $j(i,d)$ transmits $m_{id}=E_d^\top\widehat z_{j,t-1}$. Stack the messages into $m_i\in\R^{72}$. The local six-vector $g_i$ consists of standardized mean rock properties over $8^3$ fine nodes clipped to $[-1.5,1.5]$. The face factor $b_{id}$ clips the neighbor-minus-local difference of a proxy $0.65\,\widetilde V_{P0}+0.35\,\widetilde\rho$ using the unclipped standardized means. This is a fitted feature design, with no exact impedance matching condition.
 
 With $h_i=\widehat z_{i,t-1}$ and two initial states set to zero, concatenate
@@ -195,10 +212,13 @@ This gives $144+96+72+72+72=456$ inputs to a single shared transition. It uses n
 
 \key{\hd{Meaning of solver-free.} No conventional spatial solver, FD prefix, observed trace or shot-specific fit is needed at inference. The model is a forced latent recurrence. It does not demonstrate autonomous propagation from a source node alone.}
 
-\turn{TRAINING}
-\section{Learning what a neighbor should send}
+The next page follows a pair of neighboring blocks through training. What can the motion in block A tell us about block B 40, 80 or 160\,ms later? We keep the encoder that learns what to send. A separate fit learns how to advance the wavefield.
+
+\trainingoverview
+
+\subsection{Learning what a neighbor should send}
 \label{training}
-\sub{A linear joint embedding experiment}
+\subsubsection*{A linear joint embedding experiment}
 For each face direction, choose 60,000 training triples of shot, time and receiver block with an existing sender. At indices $t=6,\ldots,65$ (zero based), pair the sender state at $t$ with the receiver states at $t+h$, $h\in\{1,2,4\}$. The receiver is withheld from the predictor inputs. Divide each tuple by a shared factor $\sqrt{0.25+\sum_{v}\mathrm{mean}(v^2)}$ over its four vectors. This training weight depends on future amplitudes. No such quantity is required in a forecast.
 
 Let $A$ be the matrix of normalized sender rows and $Y_h$ each target matrix. Define $G=A^\top A$, $S=(G+10^{-5}\lambda_{\max}(G)\I)^{-1/2}$ and $C_h=SA^\top Y_h$. For a fixed linear target encoder $T$, solve the whitened rank-12 prediction problem by
@@ -209,14 +229,19 @@ Here $\mathrm{eig}_{12}$ takes the leading orthonormal eigenvectors. The express
 
 Initialize $T$ with the top 12 sender axes, whitened within their span. The teacher is held fixed during each solve. For $E^\top GT=U\Sigma V^\top$, update $T\leftarrow0.7T+0.3EUV^\top$. Alignment removes the arbitrary rotation of the fitted subspace. After eight solves, a QR factorization gives the deployed orthonormal message axes. This is a two-stage, JEPA-inspired linear estimator with a moving target. It shares substantial structure with reduced-rank regression and canonical correlation analysis.
 
-\sub{Learning the rollout separately}
+\subsubsection*{Learning the rollout separately}
 Draw 7,500 block--time pairs per training shot, with replacement and $t=1,\ldots,69$. Using the true projected histories, solve weighted one-step ridge regression for $W\in\R^{456\times48}$. Each row and target is divided by $\sqrt{0.05+\mathrm{mean}(z_{it}^2)}\sqrt{10^{-5}+\mathrm{mean}(z_{\rm shot}^2)}$. The diagonal penalty scales with feature power, floored at 2.5\% of its maximum and reduced tenfold for source features. The multiplier 0.06 minimizes median validation volume error among seven choices for seed 17. All arms use this multiplier. The fit imposes neither long-horizon stability nor a reflection-specific objective.
+
+\subsubsection*{How often does a shot enter training?}
+Across six directions, one fit draws 360,000 examples, about 17,143 per shot on average. Each draw supplies three prediction horizons. The eight teacher solves reuse statistics from the same draws. The separate transition fit pools 157,500 rows. Samples from one wavefield are correlated. Neither these rows nor the three random seeds increase the number of independent geological grids.
 
 \note{\hd{Stored arrays.} Six $48\times12$ encoders and the transition store 25,344 coefficients. The basis and line decoder add 9,216 and 1,536. Total 36,096 fitted entries plus one fixed scale. Orthonormality reduces the number of independent degrees of freedom.}
 
-\turn{DESIGN AND SCORING}
+\clearpage
 \section{Separating training from assessment}
 \label{test}
+\begin{table}[htbp]
+\centering
 \begingroup\tbl\begin{tabularx}{\linewidth}{@{}lrrrX@{}}
 \toprule\hd{Use} &\hd{VTI}&\hd{Iso.}&\hd{Grids}&\hd{Case identifiers}\\\midrule
 Fit and paired check &21&21&18&T1--12, D1--3, Z1--6\\
@@ -224,11 +249,12 @@ Validation &3&3&3&V1--3\\
 Transfer test &49&49&43&N1--3, B1--9, X01--12, W1--6, Y1--3, F1--8, G1--8\\
 Interventions &11&11&8&Three X lens variants, six X force variants, P1 and P2\\
 \bottomrule\end{tabularx}\par\endgroup
-\captab{168 records, 84 paired designs and 69 distinct lithology grids. Three X layouts reappear as force interventions. D shots change depth on existing T grids. Each B structure occurs with three sources. Counts of maps across rows therefore overlap.}
+\caption{168 records, 84 paired designs and 69 distinct lithology grids. Three X layouts reappear as force interventions. D shots change depth on existing T grids. Each B structure occurs with three sources. Counts of maps across rows therefore overlap.}
+\end{table}
 
-Only the 21 VTI fit records enter the primary training bank. Only the three VTI validation records select its penalty. The test grids have different material-label hashes from training. Reused generator families and source patterns remain. Test depths span 320--1,472\,m and Ricker peaks 1.31--2.19\,Hz. Each medium includes 27 force, 18 double-couple and four radial test sources. This design evaluates a joint shift in multiple factors. It cannot identify independent generalization to every location, mechanism and frequency.
+The 21 VTI training shots cover 18 grids and include 15 force, three radial and three double-couple sources. We select the penalty on three separate VTI validation shots. The test grids have different material-label hashes from training. Reused generator families and source patterns remain. Test depths span 320--1,472\,m and Ricker peaks 1.31--2.19\,Hz. Each medium includes 27 force, 18 double-couple and four radial test sources. This design evaluates a joint shift in multiple factors. It cannot identify independent generalization to every location, mechanism and frequency.
 
-\sub{Comparators and estimands}
+\subsection{Comparators and estimands}
 The \emph{direct} arm replaces $T$ by the identity, predicting the 48 future basis coefficients. The \emph{frozen} arm retains only the initial 12-dimensional teacher. The \emph{isolated} arm refits the transition with zero messages. The first two use the same 12 transmitted numbers per face as JEPA. All use common training draws, forcing, outputs and ridge rules. Direct and JEPA differ in target dimension as well as target construction. Frozen helps distinguish the effect of updating the target.
 
 For a product and sample window $\mathcal W$, define the percentage error
@@ -240,87 +266,118 @@ We use all signed components for the volume and vertical motion for the line, wi
 
 \key{\hd{Evidence level.} These are retrospective holdouts from the current fit. Earlier research used some of the same structures. Paired media are dependent, and a different hash alone cannot establish geological novelty.}
 
-
-\turn{TEST PERFORMANCE}
-\section{How much of the wavefield survives?}
+\clearpage
+\section{Forecasts on held-out models}
+\subsection{How much of the wavefield survives?}
 \label{performance}
+\begin{table}[htbp]
+\centering
 \rows{llrrrrr}{paper/overall}
-\captab{All 49 test configurations per medium. Errors are percentages. Each time is the median in seconds of single seed-17 calls under concurrent load. ISO designates the layered isotropic twin. The last two rows of each group are seed-17 interventions without refitting.}
+\caption{All 49 test configurations per medium. Errors are percentages. Each time is the median in seconds of single seed-17 calls under concurrent load. ISO designates the layered isotropic twin. The last two rows of each group are seed-17 interventions without refitting.}
+\end{table}
 
 A typical VTI forecast misses approximately seven tenths of the norm of the reference when measured by the residual. This is neither a fraction of correct samples nor an estimate of seismic energy. In particular, a time shift can give a large error even if the amplitudes agree. The VTI full-record interquartile range is \vtiRange. The corresponding isotropic range is \isoRange.
 
-\sub{Does spatial communication help?}
+\subsubsection*{Does spatial communication help?}
 With messages removed at inference, the same weights must operate on inputs outside their training distribution. Removing both rock interactions also leaves the material-dependent source paths intact. These two interventions measure dependence on specific inputs. The independently refitted isolated model is the fairer test of whether spatial exchange helps optimization.
 
 Relative to the isolated refit, the recurrent JEPA graph has a median paired full-volume gain of \isolationV\ in VTI and \isolationI\ in isotropic media. This comparison changes which inputs are available. It cannot identify the contribution of learning a moving target.
 
-\sub{What can be attributed to JEPA?}
-With the same messaging graph and the direct objective, test-time cost is similar. The VTI JEPA model improves the full 3D result on only 7 of 49 shots, and the late result on 6. Updating the teacher has no demonstrated general advantage over an initial fixed representation. The next page compares paired errors so that case difficulty cannot explain a difference of marginal medians.
+\subsubsection*{What can be attributed to JEPA?}
+With the same messaging graph and the direct objective, test-time cost is similar. The VTI JEPA model improves the full 3D result on only 7 of 49 shots, and the late result on 6. Updating the teacher has no demonstrated general advantage over an initial fixed representation. Section~\ref{paired} compares paired errors so that case difficulty cannot explain a difference of marginal medians.
 
 \note{Signed scores by shot, mechanism and structure are in the \repo{results/shots.csv}{shot table} and \repo{results/groups.csv}{subgroup table}. Source types and geology are correlated by design, so subgroup differences are descriptive.}
 
-\turn{EFFECT OF THE TRAINING TARGET}
-\section{Matched comparisons by geological grid}
+\clearpage
+\subsection{Matched comparisons by geological grid}
+\label{paired}
 For each shot define $g=100(1-e_{\rm JEPA}/e_{\rm direct})$, using the mean errors across seeds. A gain of one indicates a one percent relative reduction in error. It differs from subtracting error percentages and from dividing the two reported medians.
-\fig{paired}
-\capfig{Each position is the same source and grid under both constitutive laws. Lighter connectors join the two measurements. The order follows increasing full VTI error for the JEPA model. A point below zero favors direct prediction.}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{paper/figures/paired.pdf}
+\caption{Each position is the same source and grid under both constitutive laws. Lighter connectors join the two measurements. The order follows increasing full VTI error for the JEPA model. A point below zero favors direct prediction.}
+\label{fig:paired}
+\end{figure}
+\begin{table}[htbp]
+\centering
 \rows{llrrrr}{paper/gains}
-\captab{Paired full and late 3D gains (\%). Within each map, take the median over repeated shots. The last column gives a descriptive 95\% percentile interval from 10,000 resamples of the 43 map medians, with replacement.}
+\caption{Paired full and late 3D gains (\%). Within each map, take the median over repeated shots. The last column gives a descriptive 95\% percentile interval from 10,000 resamples of the 43 map medians, with replacement.}
+\end{table}
 
-\sub{How robust is the comparison?}
+\subsubsection*{How robust is the comparison?}
 The primary VTI median map gain is $-1.00$\% for the full record and $-1.90$\% late. The isotropic estimates are \pairI\ and \lateI. Small aggregate differences can have a consistent sign. On these examples the extra teacher updates do not solve the main error.
 
 The bootstrap keeps repeated sources on the same map together. The shared source and geometry also prevent treating 98 records as 98 independent geological trials. A map-level interval cannot quantify uncertainty due to shared generator families, choices made during development, a different training bank or different source physics. The number of fits is small. We treat each contrast as a property of the tested procedure.
 
-\turn{ERROR IN TIME}
-\section{Storage, one step and free rollout}
-\fig{drift}
-\capfig{Median volume error in successive 0.4\,s intervals, normalized by the reference in each interval. Early ratios can be unstable because the reference is very small before the Ricker peak. Neighboring markers may overlap.}
+\clearpage
+\subsection{Storage, one step and free rollout}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.89\linewidth]{paper/figures/drift.pdf}
+\caption{Median volume error in successive 0.4\,s intervals, normalized by the reference in each interval. Early ratios can be unstable because the reference is very small before the Ricker peak. Neighboring markers may overlap.}
+\label{fig:drift}
+\end{figure}
 
 Windowed errors mix accumulated errors, changing wave content and a changing denominator. We therefore also evaluate two paths with access to the true trajectory. Projection reconstructs each FD frame through the local basis and receiver decoder. One-step prediction replaces both previous states at every step, including neighbors, by their FD projections. The ordinary rollout starts from rest and uses only predicted history. The two diagnostic paths require reference fields and cannot be used for deployment.
 
+\begin{table}[htbp]
+\centering
 \rows{llrrrr}{paper/diagnostics}
-\captab{Seed 17 alone, medians over 49 test shots per medium. Column units are percent. In the one-step line diagnostic the decoder sees two successive one-step predictions.}
+\caption{Seed 17 alone, medians over 49 test shots per medium. Column units are percent. In the one-step line diagnostic the decoder sees two successive one-step predictions.}
+\end{table}
 
-\sub{Where the loss enters}
+\subsubsection*{Where the loss enters}
 The VTI reconstruction error is small on these low-frequency outputs. A one-step error above a quarter of the field norm appears even with a correct history. Repeated prediction increases it substantially. This ordering localizes the dominant failure to the transition and its use in free rollout. The three errors do not add. The projection result is conditional on having the correct state and is no proof that every small reflected phase is representable.
 
 In the last 0.4\,s the VTI median predicted-to-reference norm ratio is \lastRatio, and median signed cosine similarity is \lastCos. The ratio measures amplitude at the volume level. The cosine reflects alignment, including polarity. Neither statistic identifies a particular arrival.
 
-\turn{WAVEFIELD SECTIONS}
-\section{What the residual looks like in rock}
+\clearpage
+\subsection{What the residual looks like in rock}
 \label{wave}
 For X05 the source is at $(1920,800,576)$\,m in a salt-canopy model. The force has a 1.95\,Hz peak and components approximately $(-0.783,-0.471,0.407)$. The section lies 736\,m away from the source plane. This case illustrates a single fit, with 61.48\% full-volume error and 73.79\% late error. These scores include all three components over the full 3D volume.
-\fig{slices}
-\capfig{X05, seed 17. Vertical displacement at $y=1536$\,m. Horizontal distance and depth are in metres. A row uses a common symmetric limit across panels. The limit changes between rows. Bilinear display interpolation does not enter scoring.}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.95\linewidth]{paper/figures/slices.pdf}
+\caption{X05, seed 17. Vertical displacement at $y=1536$\,m. Horizontal distance and depth are in metres. A row uses a common symmetric limit across panels. The limit changes between rows. Bilinear display interpolation does not enter scoring.}
+\label{fig:slices}
+\end{figure}
 
 The prediction captures part of the early spatial pattern but loses amplitude. At 1.60\,s much of the adjacent red and blue motion visible in the reference remains in the residual with reversed polarity. Block structure in the decoded image is consistent with locally fitted coordinates and imperfect cross-block agreement. The images alone cannot identify a P or S reflection.
 
-\turn{RECEIVER GATHERS}
-\section{A familiar test at the receivers}
+\clearpage
+\subsection{A familiar test at the receivers}
 A gather places one time series at each receiver. Coherent arrivals trace out moveout across the line. A predicted event can have broadly correct moveout and still have the wrong amplitude, onset or polarity. A common display scale across each row makes this distinction visible.
-\fig{gathers}
-\capfig{Vertical displacement along $y=1536$\,m at 160\,m depth. The horizontal axis runs from $x=0$ to 3.04\,km. Time increases down from $-0.78$ to $2.00$\,s. Rows show a basin (N1), boudins (G3) and folds (F2), in VTI rock at seed 17. Each uses the maximum absolute sample over its three panels.}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.95\linewidth]{paper/figures/gathers.pdf}
+\caption{Vertical displacement along $y=1536$\,m at 160\,m depth. The horizontal axis runs from $x=0$ to 3.04\,km. Time increases down from $-0.78$ to $2.00$\,s. Rows show a basin (N1), boudins (G3) and folds (F2), in VTI rock at seed 17. Each uses the maximum absolute sample over its three panels.}
+\label{fig:gathers}
+\end{figure}
 
 N1 and G3 illustrate coherent but attenuated early arrivals. F2 shows several interfering bands, some with substantial signed residuals. The eight-receiver block readout can imprint visible discontinuities. Since the line is decoded separately, its error includes both state error and interpolation to a different spatial and temporal sampling.
 
 \key{The \repo{explorer/README.md}{explorer} links the geology to time steps, compressed motion, 3D views and receiver traces. The underlying score uses the original samples before display scaling or quantization.}
 
-\turn{INTERNAL REFLECTIONS}
-\section{Move the limestone and listen above it}
+\clearpage
+\section{Internal reflections and anisotropy}
+\subsection{Move the limestone and listen above it}
 \label{reflection}
 P1 and P2 contain marine shale above limestone above lower shale. The top of the limestone moves from 1,456 to 2,096\,m and its base stays at 2,288\,m. Depths are midway between adjacent material nodes. A vertical force at $(1536,1536,448)$\,m peaks at 2.15\,Hz. A probe at 832\,m lies on the vertical through the force. Compute $\Delta u=u_z(\mathrm{P1})-u_z(\mathrm{P2})$ for each method and medium. The common direct arrival largely cancels. The later difference can include both boundaries, conversions and multiples.
 
-\noindent\includegraphics[width=\linewidth]{reflections/returns.pdf}
-\capfig{Measured returns for the controlled interface pair. Differences are formed from signed records before scoring. The plots distinguish the central point trace from an average over a horizontal plane. See the \repo{reflections/README.md}{probe analysis} for the amplitude and aperture tests.}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{reflections/returns.pdf}
+\caption{Measured returns for the controlled interface pair. Differences are formed from signed records before scoring. The plots distinguish the central point trace from an average over a horizontal plane. See the \repo{reflections/README.md}{probe analysis} for the amplitude and aperture tests.}
+\label{fig:returns}
+\end{figure}
 
 For overburden velocity $V_{P0}=2750$\,m/s the normal-incidence PP time $(2h-z_s-z_r)/V_{P0}$ is 0.59345\,s in P1 and 1.05891\,s in P2. We score the point difference in a fixed $\pm120$\,ms window around the first time, with no time shift or gain. Mean errors over the three recurrent JEPA fits are 101.28\% in VTI and 100.76\% in isotropic rock. Direct training gives 106.34\% and 95.12\%. There is little evidence that either method recovers the reflected phase.
 
-\turn{PHYSICAL VERIFICATION}
-\section{Is the return a physical reflection?}
+\clearpage
+\subsection{Is the return a physical reflection?}
 The initial test sought a negative extremum near the vertical two-way PP time. It failed the 40\,ms timing criterion at all eight probe depths in each medium. A band-limited force, interference and finite offsets complicate that rule. We added an exploratory normal-incidence check using the signed horizontal plane mean. A full horizontal integral selects zero horizontal wavenumber. For the resulting vertical mode the ideal displacement integrates the force. A Ricker pulse integrates to $t\exp[-(\pi f_0 t)^2]$, with a sign change at its center. A finite aperture only approximates this limit.
 
-\sub{Independent impedance and timing predictions}
+\subsubsection*{Independent impedance and timing predictions}
 With positive displacement down and $Z=\rho V_{P0}$, continuity of displacement and traction gives
 \[
  R_u=\frac{Z_1-Z_2}{Z_1+Z_2}
@@ -331,123 +388,148 @@ At 960\,m the shallow reflection is expected at 0.54691\,s. With the full $48\ti
 
 Using four direct-wave samples at 0.12--0.24\,s and the difference nine frames later, the fitted signed coefficient $d^\top\Delta u/(d^\top d)$ is $-0.29373$ for VTI and $-0.30150$ for isotropy. Reducing the aperture to $36\times36$ changes them to $-0.24848$ and $-0.25993$. The evidence supports a physical return in the reference. It gives no general validation of every phase in complex geology.
 
-\sub{A conventional positive control}
+\subsubsection*{A conventional positive control}
 A second staggered elastic solver uses 64\,m horizontal spacing, unchanged 32\,m vertical spacing and 4\,ms steps. With no fitted coefficients it reproduces the signed 832\,m difference to 0.063\% in VTI and 0.092\% in the isotropic pair. The four individual whole-field errors are 2.47--2.68\% full and 6.13--6.18\% late. Common-mode errors can cancel in the difference.
 
 \key{The horizontal coarsening retains the depth grid and shares the stencil family. At the design frequency its short horizontal shear wavelengths can be sampled by fewer than six points. This control shows that the return is measurable with a reduced discretization. It does not establish absolute convergence or equivalent computational work.}
 
-
-\turn{REFLECTION MEMORY}
-\section{When is the reflected waveform lost?}
+\clearpage
+\subsection{When is the reflected waveform lost?}
 \label{retention}
 The small volume projection error does not guarantee a good representation of a weak arrival. We therefore isolate the 832\,m differential trace in the shallow PP window and vary only the number of learned updates since the last correct history. This is a retrospective diagnostic with privileged FD inputs.
 
 For every target sample $t$ independently, let the two previous states be the projections of the true volumes at $t-k$ and $t-k-1$, where $k$ counts graph steps. Evolve $k$ times with the original forcing and only the model's own predictions. Decode the sample at $t$ and subtract the two geological cases. At $k=0$ directly decode the true projected frame. In the free row, every prediction has run from the start of the shot. The point-sample gate has six volume frames from 0.48 to 0.68\,s.
 
+\begin{table}[htbp]
+\centering
 \rows{lrrrrrr}{paper/history}
-\captab{Sensitivity to lead time. Within each medium, columns show JEPA error (\%), JEPA norm relative to FD (\%) and direct error (\%). Average of three individually scored fits. The 0\,ms row is identical under both training objectives because the projection basis is shared.}
+\caption{Sensitivity to lead time. Within each medium, columns show JEPA error (\%), JEPA norm relative to FD (\%) and direct error (\%). Average of three individually scored fits. The 0\,ms row is identical under both training objectives because the projection basis is shared.}
+\end{table}
 
-\sub{The representation can carry this return}
+\subsubsection*{The representation can carry this return}
 Decoding true states preserves the differential trace to within one percent. A single update already introduces large errors. In VTI the mean cosine of JEPA and FD difference traces falls from 0.88 at 40\,ms to 0.51 at 80\,ms and $-0.35$ at 160\,ms. Thus phase and sign are lost before the response becomes negligible. At 320\,ms only about 1.2\% of the VTI norm and 3.0\% of the isotropic norm remain. A small increase in retained norm at a later horizon need not indicate recovery.
 
-\sub{Why an error can decrease as a prediction vanishes}
+\subsubsection*{Why an error can decrease as a prediction vanishes}
 For a nonzero predicted difference, let $r$ be the ratio of its norm to the true difference norm and $c$ their cosine. Then $(e_\Delta/100)^2=1+r^2-2rc$. When $c<0$, shrinking the signal can reduce error toward 100\% while losing almost the entire return. This is why the 320\,ms VTI error is lower than the 160\,ms error.
 
 \key{The experiment localizes a failure of propagation for this reflector and bandwidth. It does not identify a universal memory time. The finite-horizon rows each restart from exact histories and cannot be compared to deployment runtimes.}
 
-\turn{CHANGING THE MEDIUM}
-\section{Does the model sense buried structure?}
-\sub{A change outside the direct paths}
+\clearpage
+\subsection{Does the model sense buried structure?}
+\subsubsection*{A change outside the direct paths}
 We insert a high-speed salt lens into X01, X05 and X09. The mask is an ellipsoid with semiaxes $(992,832,160)$\,m, horizontally clipped inside the physical box, centered 672\,m below the source. We change only material labels inside this mask. We compare modified minus original motion over the three-component output at or above the source and over the entire receiver line. This measures the influence of a deep perturbation. It includes any scattered, transmitted or surface-returned motion that reaches these samples.
 
+\begin{table}[htbp]
+\centering
 \rows{lrrrrr}{paper/lens}
-\captab{Lens response, seed 17. Relative error in the signed upper-volume difference and line difference (\%). $r$ is the JEPA upper-volume norm divided by the corresponding FD norm, expressed as a percentage. Coarse denotes the reduced FD solver.}
+\caption{Lens response, seed 17. Relative error in the signed upper-volume difference and line difference (\%). $r$ is the JEPA upper-volume norm divided by the corresponding FD norm, expressed as a percentage. Coarse denotes the reduced FD solver.}
+\end{table}
 
-\sub{Why zero is an informative control}
+\subsubsection*{Why zero is an informative control}
 The shallow blocks have unchanged source features and unchanged local rock. If we zero all messages, the contrast multiplied by each message contributes zero too. Starting from identical histories, those blocks remain identical by induction. The refitted isolated model has the same property. Both have exactly zero differential response in the tested upper outputs. The full graph can transmit information across these blocks, yet the signal that survives is very small. Graph connectivity alone does not guarantee correct two-way propagation.
 
-\sub{Turning anisotropy on}
+\subsubsection*{Turning anisotropy on}
 We also subtract the isotropic field from the VTI field for each of the 49 test pairs, holding the source and layering fixed. This change affects the timing cues themselves, so the model can respond without predicting internal reflections. The median JEPA error on the \emph{change} in the full 3D displacement is \anisV, with a predicted-to-FD change norm ratio of \anisR. The line difference error is \anisL. These statistics use seed 17. They give a stronger test of constitutive sensitivity than comparing two marginal full-record medians.
 
-\turn{SECONDARY ANALYSIS}
-\section{A narrower effect on receiver differences}
+\clearpage
+\subsection{A narrower effect on receiver differences}
 \label{effects}
 After examining the first fit, we expanded the anisotropy comparison to the three training seeds and the frozen target. This was an exploratory analysis selected after seeing results. The same test pairs are reused. Additional seeds measure sensitivity to the fit and provide no new geological test sample.
 
 For a fixed geology and source set $\delta u=u_{\rm VTI}-u_{\rm ISO}$. Compute the error between $\delta\widehat u$ and $\delta u_{\rm FD}$ with the norm of the latter in the denominator. This evaluates the response to turning on all three anisotropy parameters together. A model insensitive to the change scores 100\%.
+\begin{table}[htbp]
+\centering
 \rows{llrrrrr}{paper/effects}
-\captab{Errors in the change in displacement (\%). Each row compares JEPA to the named alternative. Wins and median paired relative gains use the mean of three seed errors per shot. Intervals resample map medians as in Section 9. No correction for multiple comparisons is applied.}
+\caption{Errors in the change in displacement (\%). Each row compares JEPA to the named alternative. Wins and median paired relative gains use the mean of three seed errors per shot. Intervals resample map medians as in Section~\ref{paired}. No correction for multiple comparisons is applied.}
+\end{table}
 
-\sub{The line and volume tell different stories}
+\subsubsection*{The line and volume tell different stories}
 For the full receiver difference, JEPA improves on direct training in 43 of 49 pairs with a median relative gain of 12.25\%. Gains by individual seed are 14.42\%, 13.08\% and 12.09\%. The gain against the frozen teacher is smaller and the full-line map interval includes zero. For the late line difference the gain over the frozen teacher is 3.60\%. The full 3D change shows little improvement over direct training and a negative median gain against frozen training.
 
-\sub{What the positive result can mean}
+\subsubsection*{What the positive result can mean}
 For the full line, the median predicted-to-reference difference norm is 0.71 under JEPA, 1.09 under direct and 0.96 with the frozen teacher. The corresponding median cosines are 0.565, 0.540 and 0.589. JEPA can therefore lower error partly by attenuating a poorly aligned change. In 36 of the 49 pairs its mean line error beats a prediction of zero change. The 86.03\% median error leaves considerable room for improvement.
 
 \key{A repeatable advantage for this particular receiver diagnostic is worth testing on new families. It does not establish that learning the moving teacher improves whole-wavefield propagation or that the model recovers buried reflectors.}
 
-\turn{ALTERNATIVE PREDICTORS}
-\section{Which conclusions depend on the model?}
-\sub{A separate whole-record prediction}
+\clearpage
+\section{Alternative predictors and computational cost}
+\subsection{Which conclusions depend on the model?}
+\subsubsection*{A separate whole-record prediction}
 We re-evaluated a second learned family with 36,090 deployed parameters. It conditions local groups of eight queries on the source, path samples, nearby rocks and depth summaries. Six packets and coefficients at 24 positive frequencies generate signed displacement. Its 11,520 disjoint groups cover 92,160 spatial slots before the padded depth plane is removed. There are no messages between groups and no recurrent feedback. Its late error measures long-time waveform fidelity without recurrence.
 
 Both packet arms use the same source data, initialization by seed and waveform supervision. In the original 4,000-step training, one auxiliary head predicted 16 learned target features and the other predicted 70 waveform samples. We used archived fitted weights and regenerated outputs. Their fitting and validation used some X and W layouts. We therefore compare both families only on N, B, Y, F and G, or 31 common shots on 25 distinct grids per medium.
 
+\begin{table}[htbp]
+\centering
 \rows{llrrrrr}{paper/common}
-\captab{Common test set only. Errors in percent and single-call median time in seconds. Timing protocols and training banks differ by family. Only within-family contrasts address the effect of the objective.}
+\caption{Common test set only. Errors in percent and single-call median time in seconds. Timing protocols and training banks differ by family. Only within-family contrasts address the effect of the objective.}
+\end{table}
 
-\sub{What this comparison shows}
+\subsubsection*{What this comparison shows}
 The packet predictor is more accurate on the common VTI full records. Its median VTI late error is 71.53\% for JEPA and 71.20\% for direct training. The full-record advantage within that family is small and does not persist late. Nor does it recover the buried return reliably. For example, its VTI JEPA difference at the 832\,m probe has 127.59\% error at seed 17. In isotropic rock the ordering changes. Packet JEPA now gives 76.98\% full and 108.88\% late, compared with 72.19\% and 81.46\% for the recurrence. Its late median exceeds the error of a zero field.
 
 The packet training bank is larger and its access to geological summaries is different. A between-family performance gap cannot be attributed solely to recurrence, temporal representation or any single modeling choice. Comparisons with untested methods such as Fourier neural operators would require retraining and matching the observables.
 
-\turn{TRAINING MIX AND COST}
-\section{Coverage and computational cost}
-\sub{Including both constitutive laws in training}
+\clearpage
+\subsection{Coverage and computational cost}
+\subsubsection*{Including both constitutive laws in training}
 An additional fit uses 21 VTI training shots and their isotropic twins. We fix the 18 training maps, 157,500 sampled transition rows, 60,000 training pairs per direction, ridge multiplier and seed 17. Each shot now contributes 3,750 rows. The projection basis and readout also see both media. This changes their data budget and does not double the number of independent geological grids.
 
+\begin{table}[htbp]
+\centering
 \rows{llrrrr}{paper/mix}
-\captab{Sensitivity to the training set. All entries are seed-17 percentage errors on the same 49 test shots per medium. The original and mixed rows here must be compared within this table.}
+\caption{Sensitivity to the training set. All entries are seed-17 percentage errors on the same 49 test shots per medium. The original and mixed rows here must be compared within this table.}
+\end{table}
 
 \mixedConclusion
 
-\sub{A separate four-shot timing panel}
+\subsubsection*{A separate four-shot timing panel}
 We regenerated B7, Y1, X05 and X05i on one CPU host. The first three represent different archival sources. A fresh reference integrates all 1,120 steps including medium setup and in-memory observation extraction. Each graph arm has one warm-up and three timed calls per shot, alternating order. The graph includes rock and source features, all 70 updates and both decoded products. It excludes loading weights, input validation, training and file writes. FD excludes compilation and writing products. Parallelization differs across implementations. Some runs overlapped with explorer generation.
 
+\begin{table}[htbp]
+\centering
 \rows{lrrrrr}{paper/time}
-\captab{One fresh reference time, median graph times in seconds and corresponding JEPA relative volume errors (\%) for seed 17. These four cases are a diagnostic panel and do not replace the full test set.}
+\caption{One fresh reference time, median graph times in seconds and corresponding JEPA relative volume errors (\%) for seed 17. These four cases are a diagnostic panel and do not replace the full test set.}
+\end{table}
 
-\key{The graph produces an approximate record quickly. These measurements do not show an advantage at equal accuracy or an efficiency gain attributable to the teacher. We did not measure total development cost, peak memory or training amortization.}
+\key{The timings compare individual forecasts with individual FD runs. They exclude the cost of creating training grids, simulating the training bank, preparing samples and fitting the model. They establish neither a speedup at equal accuracy nor a cost saving attributable to JEPA.}
 
-\turn{INTERPRETATION}
+\clearpage
 \section{What this experiment establishes}
-\sub{Feasibility depends on what we ask the model to do}
-The graph stores and reconstructs low-frequency wavefields compactly. Given a medium and source it also generates signed three-component records without solving the spatial wave equation at inference. Those capabilities make the model useful as a computational experiment. They do not yet support a forward-modeling workflow that requires reflected phases, amplitudes or reliable late coda.
+\subsection{What worked and what failed}
+The graph compactly represents low-frequency wavefields and predicts three-component motion without a numerical wave solver at inference. Accuracy is inadequate for interpreting reflected phases, amplitudes or late coda. In the interface test, FD resolves the change in reflector depth and the horizontally coarsened solver preserves it. The learned recurrence loses most of that signal. Three lens tests show a similar loss.
 
-The internal-interface experiments reveal the largest scientific discrepancy. The FD solution distinguishes two reflectors, the conventional horizontal coarsening preserves the difference and the learned recurrence suppresses it. The more complex lens test reaches the same qualitative conclusion for three different structures. Small average changes produced by selecting a teacher target cannot compensate for missing scattered motion.
+\subsection{Possible explanations and their limits}
+The transition trains on accurate histories but consumes its own predictions during rollout. Small errors can accumulate. The approximate travel times can also explain direct arrivals without teaching the model how a reflection travels back across blocks. Averaging rock properties within a block may blur a contact. The diagnostics locate much of the error in the learned evolution but cannot distinguish these causes.
 
-\sub{Possible explanations and their limits}
-One-step least squares sees accurate histories throughout fitting. Small state errors then feed back through the model during rollout. In addition, strong early pulses are predictable from the imposed clocks. The transition can lower training loss without learning a reliable return path across several blocks. A fixed low-dimensional basis and an average per-block lithology may blur interface geometry and sub-block delays. These explanations are hypotheses. The compression, one-step and intervention tests constrain them without uniquely determining the cause.
+The study covers a short synthetic record and few independent generators. One contact and three lenses cannot validate converted waves, shear splitting or complex multiples. The FD references still need grid convergence tests and comparison with observations.
 
-The benchmark contains synthetic, relatively smooth source pulses, a short record and few independent generators. It includes neither observed data nor a convergence study. One buried contact and three lens designs cannot validate PS conversion, shear splitting or complex multiples. Correct near-normal P behavior of the reference is necessary but insufficient for a general elastic solver validation.
+\subsection{What would an exploration study require?}
+A broader survey spectrum would require checking source width, refining the FD mesh and time step, and resolving shorter waves in the latent graph and outputs. At fixed volume and duration, halving the spacing in all three axes and halving the time step gives about 16 times as many grid updates. Actual runtime also depends on memory and hardware.
 
-\sub{A testable next experiment}
-Keep the present cases as a fixed regression suite. Train on additional paired layered structures where the same overburden hides different reflectors. Split entire geological families before tuning. Evaluate multi-step latent prediction with learned features on both sides of a contact and controlled changes to the clock inputs. Compare with the same operator under direct supervision, a frozen teacher and message removal. Give every arm the same extra pairs, model capacity and tuning budget.
+We did not measure how error varies with training scale. Hold the evaluation geology fixed and vary the number of training grids, shots per grid and teacher iterations separately. A larger study would require substantially more work to build geological models, simulate and store reference fields, prepare samples and train predictors. The current errors cannot establish how much more data would help.
+
+\subsection{A testable next experiment}
+Reserve entire geological families before tuning. Train on pairs with the same overburden and different reflectors. Test multi-step forecasts with features on both sides of the contact. Vary the timing cues and compare direct, frozen-teacher and message-free controls at matched data, capacity and tuning budgets.
 
 \key{\hd{Criterion for progress.} On new layered surveys, improve signed full and late records and the changes caused by buried structure. Report timings at matched output sampling. A JEPA-specific claim additionally requires consistent paired improvements against direct training across unseen geological families and repeated fits.}
 
-\turn{REPRODUCIBILITY}
+\clearpage
 \section{Data, code and provenance}
-The \repo{geology/manifest.csv}{case manifest} records source, medium, role, map identifiers, input hashes and sampling screens. Of 168 FD records, 93 were generated for this experiment, including all 84 isotropic twins and nine VTI runs. For 75 archived VTI records we checked the material grid, elastic table, source and output layout before reuse. Wavefield hashes, per-frame squared norms, timing provenance and all fitted matrices are available in the \repo{README.md}{repository}. Regeneration instructions cover the full reference volumes, which are too large for the compact distribution.
+The \repo{geology/manifest.csv}{manifest} lists sources, media, splits, map IDs, hashes and sampling checks. We generated 93 FD records (84 isotropic, nine VTI) and reused 75 VTI records after verifying grids, material tables, sources and output layout. The \repo{README.md}{repository} includes fitted matrices, wavefield hashes, squared norms by frame and timing records. The \repo{REPRODUCE.md}{reproduction guide} covers software and regeneration of the full reference volumes. All data are synthetic.
 
-The 12 primary fits and two interventions on a single saved fit produced 2,352 record forecasts. Six archived packet fits produced 1,008. We verified that both model families used the same signed FD references. The \repo{controls/mixed/README.md}{training sensitivity}, \repo{conventional/README.md}{conventional control} and \repo{reflections/README.md}{trace checks} have separate replay scripts. The \repo{REPRODUCE.md}{reproduction guide} identifies required software, numerical precision, timing conditions and unpublished intermediate fields. The architecture, synthetic geology and evaluation are research artifacts. No observational data or field inversion enters this study.
+Twelve fits and two interventions on one fit yielded 2,352 forecasts. Six packet fits yielded 1,008. Both families used the same signed FD references. Separate scripts replay the \repo{controls/mixed/README.md}{training sensitivity study}, \repo{conventional/README.md}{numerical control} and \repo{reflections/README.md}{reflection tests}.
+
+\subsection{Numerical sensitivity}
+A Linux replay matched all 69 geological grids. Small rounding differences in two force directions changed four input hashes. Some predicted traces exceeded the replay tolerance. Across 36 reflection comparisons, relative waveform errors changed by less than 0.0006 percentage points. At 160\,m one VTI forecast retained only 0.0016\% of the FD difference norm. Its peak moved from 0.74 to 0.88\,s and changed sign. We cannot interpret that peak as a reliable arrival. The tables retain the original measurements.
 
 \pdfbookmark[1]{References}{references}
 \begingroup
-\fontsize{9.5}{11.1}\selectfont
+\fontsize{9.5}{11.2}\selectfont
 
 \begin{thebibliography}{99}
-\setlength{\itemsep}{3pt}\setlength{\parsep}{0pt}
+\raggedright
+\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}
 \bibitem{thomsen} L. Thomsen (1986). Weak elastic anisotropy. \emph{Geophysics} 51(10), 1954--1966. \doi{10.1190/1.1442051}.
 \bibitem{assran} M. Assran, Q. Duval, I. Misra, P. Bojanowski, P. Vincent, M. Rabbat, Y. LeCun and N. Ballas (2023). Self-supervised learning from images with a joint-embedding predictive architecture. \emph{IEEE/CVF Conference on Computer Vision and Pattern Recognition}. \arx{2301.08243}.
 \bibitem{opinf} B. Peherstorfer and K. Willcox (2016). Data-driven operator inference for nonintrusive projection-based model reduction. \emph{Computer Methods in Applied Mechanics and Engineering} 306, 196--215. \doi{10.1016/j.cma.2016.03.025}.
@@ -455,7 +537,7 @@ The 12 primary fits and two interventions on a single saved fit produced 2,352 r
 \bibitem{rekoske} J. M. Rekoske, D. A. May and A.-A. Gabriel (2025). Reduced-order modelling for complex three-dimensional seismic wave propagation. \emph{Geophysical Journal International} 241(1), 526--548. \doi{10.1093/gji/ggaf049}.
 \bibitem{lepde} T. Wu, T. Maruyama and J. Leskovec (2022). Learning to accelerate partial differential equations via latent global evolution. \emph{NeurIPS}. \arx{2206.07681}.
 \bibitem{brand} J. Brandstetter, D. Worrall and M. Welling (2022). Message passing neural PDE solvers. \emph{ICLR}. \arx{2202.03376}.
-\bibitem{pdejepa} Z. Tan, J. Zhang, R. Quan and Y. Yang (2026). PDE-JEPA: Predictive representation learning of latent dynamics modeling for parametric PDEs. Preprint. \arx{2609.34715}.
+\bibitem{pdejepa} Z. Tan, J. Zhang, R. Quan and Y. Yang (2026). PDE-JEPA: Predictive representation learning of latent dynamics modeling for parametric PDEs. \arx{2609.34715}.
 \bibitem{lehmann} F. Lehmann, F. Gatti and D. Clouteau (2025). Multiple-input Fourier Neural Operator (MIFNO) for source-dependent 3D elastodynamics. \emph{Journal of Computational Physics} 527, 113813. \doi{10.1016/j.jcp.2025.113813}.
 \bibitem{graves} R. W. Graves (1996). Simulating seismic wave propagation in 3D elastic media using staggered-grid finite differences. \emph{Bulletin of the Seismological Society of America} 86(4), 1091--1106. \doi{10.1785/BSSA0860041091}.
 \bibitem{moczo} P. Moczo, J. Kristek and L. Halada (2000). \href{https://www.nuquake.eu/Publications/Moczo_etal_BSSA_2000.pdf}{3D fourth-order staggered-grid finite-difference schemes: Stability and grid dispersion}. \emph{Bulletin of the Seismological Society of America} 90(3), 587--603. \doi{10.1785/0119990119}.
