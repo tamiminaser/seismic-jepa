@@ -1,0 +1,25 @@
+"""Preserve raw reference digests without committing 1.6 GB of transient data."""
+import argparse
+import json
+from pathlib import Path
+from cases_long import TEST, WORK
+from references import generate, check_roster
+
+def summary():
+    check_roster()
+    rows = {}
+    for k in TEST:
+        info = generate(k, check=True)
+        rows[k] = {item:info[item] for item in ('source','files')}
+    return rows
+
+if __name__=='__main__':
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--build', action='store_true')
+    path = Path(__file__).parent/'results'/'reference.json'
+    rows = summary()
+    if p.parse_args().build:
+        path.write_text(json.dumps(rows,indent=2)+'\n')
+    if json.loads(path.read_text()) != rows:
+        raise ValueError('Reference hashes differ. Check compiler, platform and shot inputs.')
+    print('All raw reference files match the saved digests.')
