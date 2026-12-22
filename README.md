@@ -8,6 +8,14 @@ Seismic forward modeling predicts ground motion from a subsurface model and a so
 
 [**Literature review and proposed next experiment**](review/JEPA-Seismic-Review.pdf) · [Source index and spatial reach check](review/README.md)
 
+## Milestone 1E · Does multi-timescale training reduce waveform drift?
+
+[**Six-page report**](multiscale/Multiscale-JEPA.pdf) · [Run a forecast](multiscale/README.md#run-a-forecast) · [Offline explorer](multiscale/Multiscale-Explorer.html) · [Projection test](multiscale/README.md#a-constraint-on-the-global-output-space)
+
+We trained a local recurrent model to agree with direct predictions at 80, 160, 320 and 640 ms. On the same eight new homogeneous isotropic shots, median late 3D error fell from **19.11% with 1D to 18.52% with 1E**. State-only fine-tuning reached 18.50% and direct supervision reached 18.23%. No shot passed the 3% late target. The matched controls show no measurable advantage specific to JEPA or to enforcing agreement.
+
+A warm 1E forecast took **0.958 s** against **13.91 s** for the CPU finite-difference reference. At a 640 ms lead from a known history, even the best linear combination of the direct predictor's training targets left **52.12%** error in the 32 motion channels. The recurrent graph reached **9.01%** on the same features. This identifies a limitation of the global predictors used during training. The deployed model uses only the recurrent path.
+
 ## Milestone 1D · Can a latent model sustain late arrivals?
 
 [**Read the report**](horizon/Long-Horizon.pdf) · [Run a shot](horizon/README.md#run-a-forecast) · [Download the offline explorer](horizon/Horizon-Explorer.html) · [Compare nine models](horizon/README.md#what-helped)
