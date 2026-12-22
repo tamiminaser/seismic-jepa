@@ -4,11 +4,21 @@
 
 **Can a model trained to predict wavefield features simulate a new shot in an unfamiliar Earth faster than a conventional solver at the same accuracy?**
 
-Seismic forward modeling predicts ground motion from a subsurface model and a source. A Joint Embedding Predictive Architecture (JEPA) learns which features of a future waveform can be anticipated from its past. We use those features to train two predictors and repeat the experiments with ordinary waveform supervision.
+Seismic forward modeling predicts ground motion from a subsurface model and a source. A Joint Embedding Predictive Architecture (JEPA) learns which features of a future waveform can be anticipated from its past. We test whether predicting these features helps simulate three-dimensional elastic waves in unfamiliar geology.
 
-**The main result is an experimental diagnosis of failed transfer.** In three paired simulations, inserting a buried salt lens changed the receiver waveforms. The sitewise latent model predicted zero change because its geological inputs were identical along the direct paths. Even perfect coefficients in its temporal basis would leave **2.920%** median volume error across the twelve primary shots, above the **2.636%** measured for a waveform-trained spatial solver.
+## Spatial latent propagation on six new Earth models
 
-The useful speedup came from reducing the spatial solve. These experiments found no consistent advantage specific to JEPA. Section 13 proposes a test of a learned, spatially interacting latent operator against matched alternatives.
+[**New experimental report**](wave/Spatial-Propagation.pdf) · [Run the models](wave/README.md) · [Paired results](wave/results/comparison.pdf) · [Six new shots](wave/BLIND.md)
+
+We implemented the spatial exchange experiment proposed in Section 13. The fully learned model advances ten features per block and decodes the 3D field only after 70 updates. Removing neighborhood exchange and refitting the model increased error. Restoring those connections reduced error by **9.07%** in the median paired comparison. The resulting JEPA forecasts still had **91.75%** median volume error, close to **91.69%** with POD.
+
+An elastic recurrence with learned filters achieved **2.285%** with JEPA and **2.288%** with waveform training. Its initial filters already achieved **2.257%**. This model retains a reduced numerical stencil. Its accuracy does not demonstrate a solver-free JEPA advantage.
+
+## Why the original sitewise model fails
+
+**The original study quantified several limits on transfer.** In three paired simulations, inserting a buried salt lens changed the receiver waveforms. The sitewise latent model predicted zero change because its geological inputs were identical along the direct paths. Even perfect coefficients in its temporal basis would leave **2.920%** median volume error across the twelve primary shots, above the **2.636%** measured for a waveform-trained spatial solver.
+
+In that earlier study, the useful speedup came from reducing the spatial solve. Those experiments found no consistent advantage specific to JEPA.
 
 ## Can it predict a shot in an unfamiliar Earth model?
 
