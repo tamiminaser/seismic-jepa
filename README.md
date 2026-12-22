@@ -8,7 +8,15 @@ Seismic forward modeling predicts ground motion from a subsurface model and a so
 
 [**Literature review and proposed next experiment**](review/JEPA-Seismic-Review.pdf) · [Source index and spatial reach check](review/README.md)
 
-## Milestone 1 · Recurrent propagation in homogeneous 3D solids
+## Milestone 1B · Moving sources and changing P and S speeds
+
+[**Read the new report**](mobile/Moving-Sources.pdf) · [Run a 3D forecast](mobile/USAGE.md) · [Reproduce the study](mobile/README.md) · [Shot-level evidence](mobile/results/accuracy.json)
+
+On six new homogeneous isotropic shots, the model with a source-dependent decoder reduced median 3D error from **43.08% to 1.58%** against the 32 m finite-difference reference. All six passed the volume, late-time and receiver criteria through +2.00 s. A warm forecast took **0.70 s** versus **7.32 s** for the dedicated FD solver, a median paired speedup of **10.48×** on one CPU host.
+
+**The benefit came from the shared reduced model.** Direct training and DMD with control each slightly outperformed JEPA on every shot. The two longer runs had **102.33%** median error beyond +2.40 s. Even fitting the best coefficients to each reference frame left at least 71% error in that interval. A new spatial representation is needed for reliable continuation.
+
+## Milestone 1A · Recurrent propagation in homogeneous 3D solids
 
 [**Read the experimental report**](recurrent/Recurrent-JEPA.pdf) · [Run the trained recurrence](recurrent/README.md) · [Inspect the errors](recurrent/results/accuracy.json) · [CPU timings](recurrent/results/timing.json)
 
