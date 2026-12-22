@@ -2,9 +2,9 @@
 
 [Main paper](../Seismic-JEPA.pdf) · [LaTeX](../Seismic-JEPA.tex) · [Atlas of 69 distinct layered grids](Geology-Atlas.pdf) · [Benchmark](../benchmark/README.md)
 
-The main paper is a self-contained assessment of joint embedding prediction in 3D elastic seismic modeling. It includes the FD sampling, constitutive law, source, graph, target learning, matched objectives, timing protocols, storage and rollout diagnostics, and targeted reflection tests. The atlas shows one cut through a source and one plan slice at its depth per map. A suffix `i` preserves geometry and selects the isotropic twin.
+**3D elastic seismic forward modeling in latent space with a joint-embedding predictive architecture** by Naser Tamimi examines wavefield extrapolation in heterogeneous isotropic and VTI media. The [training diagram](JEPA_Training.png) on page 7 shows how a context encoder and three predictors learn from an adjacent block's future representations. Section 3.3 distinguishes this self-supervised objective from the regression that estimates the time-extrapolation operator.
 
-The paper by Naser Tamimi reports a low-frequency feasibility study. Section 2.2 distinguishes the peak of a source wavelet from its bandwidth. The [full-page training diagram](JEPA_Training.png) on page 7 follows two neighboring blocks from a finite-difference simulation to the prediction of future embeddings. Section 3.3 explains how the fits reuse samples from each independent shot. Sections 7.2 and 8 separate the measured cost of a forecast from the unmeasured cost of scaling up.
+The paper reports a low-frequency feasibility study. Section 2.2 describes the source spectrum and finite-difference sampling. Sections 5 and 6 compare displacement snapshots, common-shot gathers and difference seismograms. Sections 7.2 and 8 distinguish inference time from the cost of generating additional simulations and training the model. The atlas shows a vertical section through the source and a horizontal section at source depth for each of 69 lithologic models.
 
 ## Typeset the paper
 
