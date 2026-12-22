@@ -2,9 +2,22 @@
 set -eu
 cd "$(dirname "$0")/.."
 export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmark/score.py
-python method/inventory.py --check
-python paper/figures.py
+python -m benchmark.score
+python -m benchmark.verify
+python -m benchmark.diagnose
+python -m benchmark.contrast
+python -m benchmark.anisotropy
+python -m benchmark.host
+python conventional/compare.py --check
+python controls/compare.py
+python controls/shared.py
+python controls/mixed/replay.py --crosscheck
+python reflections/analyze.py --check
+python reflections/states.py
+python reflections/figure.py
+python -m paper.tables
+python -m paper.figures
+python -m paper.atlas
 dest=.runs/paper/pdf
 mkdir -p "$dest"
 for pass in 1 2; do

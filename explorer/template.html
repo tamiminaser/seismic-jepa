@@ -3,131 +3,186 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Seismic JEPA · 3D elastic wave explorer</title>
+<title>Seismic JEPA · 3D layered Earth</title>
 <style>@@STYLE@@</style>
 </head>
 <body>
 <header><div class="wrap row">
-  <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect x="0" y="0" width="32" height="32" rx="9" fill="#a7edd7"/><path d="M3 16h5l2-6 3 14 4-19 3 20 3-11 2 2h4" fill="none" stroke="#0a3440" stroke-width="2" stroke-linejoin="round"/></svg> Seismic JEPA <span>3D elastic waves</span></div>
-  <div class="row shotbar"><label for="shot">Held-out shot</label><select id="shot" aria-label="Held-out shot"></select></div>
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect x="0" y="0" width="32" height="32" rx="9" fill="#a7edd7"/><path d="M3 16h5l2-6 3 14 4-19 3 20 3-11 2 2h4" fill="none" stroke="#0a3440" stroke-width="2" stroke-linejoin="round"/></svg>Seismic JEPA<span>3D elastic waves</span></div>
+  <div class="row shotbar"><button id="browse">Browse models</button><label for="shot">Shot</label><select id="shot" aria-label="Model and source"></select><select id="medium" aria-label="Elastic medium"></select></div>
 </div></header>
 <main class="wrap">
   <section class="intro">
-    <div><h1>Can JEPA model 3D elastic waves in latent space?</h1>
-    <p>A joint embedding predictive architecture (JEPA) helps train a recurrent model in a uniform, isotropic solid. Finite differences provide training examples and the physical reference.</p></div>
-    <p class="scope">The forecast runs without a wave solver. Late motion remains inaccurate even when the full-record error is small.</p>
+    <div><h1>Can JEPA carry a wave through layered rock?</h1>
+    <p>Explore a synthetic 3D Earth, follow the latent state and compare its forecast with an elastic finite-difference (FD) simulation.</p></div>
+    <p class="scope" id="scope">Large waveform errors remain. A fast forecast can miss arrivals or reverse their polarity.</p>
   </section>
   <nav aria-label="Explorer views">
     <button data-tab="source"><span>01</span> Earth &amp; source</button>
     <button data-tab="graph"><span>02</span> Latent graph</button>
     <button data-tab="wavefield"><span>03</span> Wavefield</button>
-    <button data-tab="error"><span>04</span> Error &amp; cost</button>
+    <button id="pTab" data-tab="reflections"><span>04</span> Reflections</button>
+    <button data-tab="error"><span>05</span> Error &amp; cost</button>
   </nav>
   <div id="stats"></div>
-  <section id="wavefield" class="panel">
-    <div class="row control">
-      <div class="seg"><button id="section">X–Z section</button><button id="gather">Receiver gather</button></div>
-      <div class="row choices">
-        <label>Scale <select id="scale"><option value="local">FD peak in view</option><option value="global">FD record peak</option></select></label>
-        <label>Residual gain <select id="gain"><option value="1">1×</option><option value="3" selected>3×</option><option value="10">10×</option><option value="30">30×</option></select></label>
+
+  <section id="source" class="panel">
+    <div class="row"><div><h2 id="geoName"></h2><p id="sourceIntro"></p></div>
+      <label>Show <select id="attribute" aria-label="Rock property"><option value="-1">Rock type</option><option value="0">Vertical P velocity</option><option value="1">Vertical S velocity</option><option value="2">Density</option><option value="3">ε · epsilon</option><option value="4">δ · delta</option><option value="5">γ · gamma</option><option value="6">Vertical P impedance</option></select></label>
+    </div>
+    <div class="geo">
+      <div>
+        <div class="row"><h3>3D cutaway</h3><div class="row"><label><input type="checkbox" id="uncut"> Whole block</label><button id="rotate">Rotate ↻</button></div></div>
+        <canvas id="domain" aria-label="Rotatable rock model with a projected source and receiver line. Drag left or right to turn."></canvas>
+        <div class="legend loc"><span>Source</span><span>Receivers</span><span>Slice outline</span></div>
       </div>
+      <div>
+        <div class="row"><h3>Section</h3><div class="seg" id="axes"><button data-normal="1">X–Z</button><button data-normal="0">Y–Z</button><button data-normal="2">X–Y</button></div></div>
+        <canvas id="slice" tabindex="0" aria-label="Geological section. Select a cell with a pointer or arrow keys."></canvas>
+        <div class="row sliceClock"><output id="planeAt" for="position"></output><input id="position" type="range" aria-label="Section position" min="0" max="95" value="48"><button id="centerShot">At source</button><button id="centerRec">Receivers</button></div>
+      </div>
+    </div>
+    <div id="rocks"></div>
+    <div id="probe"></div>
+    <p id="projection"></p>
+    <div class="duo">
+      <div><h3>Source &amp; acquisition</h3><div id="rock"></div>
+        <small>The 96 receivers run along x at y = 1,536 m and depth 160 m, with 32 m spacing.</small></div>
+      <div><h3 id="pulseTitle"></h3><canvas id="pulse" aria-label="Normalized Ricker pulse"></canvas><small>Time from peak (s) · relative amplitude</small></div>
+    </div>
+    <details><summary>What makes a reflector?</summary>
+      <p>Changes in density and elastic stiffness can redirect an incident wave into reflected, transmitted and converted modes. Pick <b>Vertical P impedance</b> and move the cursor across an interface. At normal incidence in isotropic rock, a larger contrast in density times P speed gives a stronger reflected P wave. Oblique propagation and anisotropy require additional elastic information.</p>
+      <p>In vertical transverse isotropy (VTI), a layer’s symmetry axis points vertically. The Thomsen parameters ε, δ and γ describe directional changes in propagation. Their zero values in the isotropic model leave the interfaces intact.</p>
+      <p>The nominal model measures 3.072 × 3.072 × 2.560 km on a 96 × 96 × 80 grid with 32 m spacing. The elastic FD reference advances every 2.5 ms. Its top is traction free. A 16-cell sponge and outgoing conditions on the four sides and base suppress artificial returns imperfectly. A late arrival alone cannot establish that an internal reflector caused it.</p>
+    </details>
+    <div class="row walk"><button data-go="graph">Explore the latent graph →</button><button id="toField">See motion on the receiver plane →</button><button class="action" id="to3d">See motion in 3D →</button></div>
+  </section>
+
+  <section id="wavefield" class="panel" hidden>
+    <div class="row control">
+      <div class="seg"><button id="volume">3D volume</button><button id="section">X–Z section</button><button id="gather">Receiver gather</button></div>
+      <div class="row choices">
+        <label id="horizonLabel" hidden><input type="checkbox" id="horizons">Interfaces</label>
+        <label id="volumeLabel">View <select id="rendering"><option value="cloud">Volume</option><option value="slices">Crossing slices</option></select></label>
+        <label>Scale <select id="scale"><option value="local">FD peak in view</option><option value="global">FD record peak</option></select></label>
+        <label>Residual gain <select id="gain"><option value="1">1×</option><option value="3">3×</option><option value="10">10×</option></select></label>
+      </div>
+    </div>
+    <div class="row cubeTools" id="cubeTools">
+      <div class="row"><button id="spin">Rotate 90°</button><button id="resetAngle">Reset</button><span>Drag any view to turn all three.</span></div>
+      <label id="cutoffLabel">Hide below <input type="range" value="5" min="0" max="50" id="cutoff" aria-label="Volume cutoff"><output id="cutoffVal" for="cutoff"></output></label>
+      <label><input type="checkbox" id="markers" checked> Source &amp; probe</label>
     </div>
     <div id="plots">
       <figure><figcaption><i class="dot fd"></i>Finite difference <span>Reference</span></figcaption><canvas id="view0" tabindex="0" aria-label="Reference. Arrow keys select a sample."></canvas></figure>
-      <figure><figcaption><i class="dot pred"></i>Latent reconstruction <span>Seed 17</span></figcaption><canvas id="view1" tabindex="0" aria-label="Reconstructed vertical displacement. Arrow keys select a sample."></canvas></figure>
+      <figure><figcaption><i class="dot pred"></i>Latent forecast <span id="seed"></span></figcaption><canvas id="view1" tabindex="0" aria-label="Reconstructed vertical displacement. Arrow keys select a sample."></canvas></figure>
       <figure><figcaption><i class="dot err"></i>Signed residual <span id="resText"></span></figcaption><canvas id="view2" tabindex="0" aria-label="Reconstruction minus reference. Arrow keys select a sample."></canvas></figure>
     </div>
     <div class="row plotfoot"><span id="plotLabel"></span><div id="palette"></div></div>
+    <div class="probe3d" id="probe3d">
+      <label>x <input type="range" min="0" max="11" value="6" id="probeX" aria-label="Probe x"><output for="probeX" id="probeXout"></output></label>
+      <label>y <input type="range" min="0" max="11" value="6" id="probeY" aria-label="Probe y"><output for="probeY" id="probeYout"></output></label>
+      <label>Depth <input type="range" min="0" max="9" value="3" id="probeZ" aria-label="Probe depth"><output for="probeZ" id="probeZout"></output></label>
+    </div>
     <div class="transport">
       <button id="play" class="action" aria-label="Play frames">▶ Play</button>
       <button id="prev" aria-label="Previous frame">−</button>
-      <input type="range" id="time" min="0" max="99" value="89" aria-label="Wavefield time">
+      <input type="range" id="time" min="0" max="69" value="39" aria-label="Wavefield time">
       <button id="next" aria-label="Next frame">+</button><output id="clock" for="time"></output>
     </div>
     <div class="row timefoot"><span id="phase"></span>
-      <div class="row"><button id="launch">Source peak</button><button id="handoff">Handoff</button><button id="tail">Late motion</button></div>
+      <div class="row"><button id="launch">Source peak</button><button id="mid">+0.80 s</button><button id="tail">Late motion</button></div>
     </div>
     <div class="tracearea">
       <div class="row"><div><h2>Trace at selected sample</h2><p id="traceLoc"></p></div>
-        <div class="legend"><span>FD</span><span>Reconstructed</span><span>Residual · 1×</span></div></div>
+        <div class="legend"><span>FD</span><span>Forecast</span><span>Residual · 1×</span></div></div>
       <canvas id="trace" aria-label="Signed vertical displacement over time. Click to change time."></canvas>
-      <div class="row"><small>Choose a point on a map or use the arrow keys. Select a time on the trace.</small><div id="values"></div></div>
+      <div class="row"><small id="pickHint">Pick a sample on any map. Select time on the trace.</small><div id="values"></div></div>
     </div>
-    <details><summary>What are these images showing?</summary>
-      <p>The section takes the vertical component of a three-component displacement volume in the plane y = 1,536 m. Surface depth is zero. The first sample is at 64 m and the last at 2,496 m. Crosses are linked across the three maps. The gather shows 96 vertical receivers at 160 m depth on the same plane, sampled every 20 ms. A trace in the section uses the volume’s 40 ms sampling.</p>
-      <p>All maps share a symmetric scale in simulation units. The default rescales each section to its own FD peak, which reveals late arrivals but hides decay across frames. Use the record scale to see decay. The gather uses the full record scale. Its cursor moves at 40 ms intervals across the 20 ms samples. Saturated values are clipped for display. Only the residual image receives the indicated multiplier. Scores use unscaled signed data.</p>
-      <p>Time is physical and relative to the Ricker pulse peak. The vertical readout is interpolated offline. Samples near the transition can draw from both stages. No reference state or numerical PDE step enters the forecast.</p>
+    <small id="precision"></small>
+    <details><summary>Reading these maps</summary>
+      <p>The 3D view uses actual vertical displacement sampled every fourth site along all three axes, one site per latent block. Its 12 × 12 × 10 grid spans x and y from 0 to 2,816 m and depths from 64 to 2,368 m, spaced 256 m apart. It is too coarse to resolve thin layers or short waves. Use the denser X–Z section to check a feature at y = 1,536 m.</p>
+      <p><b>Volume</b> combines signed samples along viewing rays. Blue indicates negative motion and red positive. Opacity rises with absolute amplitude above the cutoff, expressed as a fraction of the color limit after any residual gain. Strong foreground motion can hide a weaker wave. <b>Crossing slices</b> shows the nearest of three orthogonal planes through the selected probe. Both views use trilinear interpolation. The orange ring marks the prescribed source and the dark marker shows the selected site, even when behind a wave.</p>
+      <p>The vertical displacement section uses the receiver plane at y = 1,536 m. The 48 × 39 sites are 64 m apart. Positive depth points downward from 64 to 2,496 m. The vertical gather shows 96 receivers at 160 m depth. Its 20 ms samples are twice as frequent as the 40 ms volume cursor.</p>
+      <p>Choose <b>Interfaces</b> to outline rock changes on the wavefield. This overlay describes geology. It cannot label a particular reflection. The default adjusts the scale to each FD section peak. The record setting reveals amplitude decay across frames. Gather images always use the record scale. Saturated values clip on the map. Residual gain affects only the third image.</p>
     </details>
+    <div class="row walk"><button id="toGeo">Find this site in the rock model</button><button class="action" data-go="error">Inspect drift and timing →</button></div>
   </section>
 
-  <section id="source" class="panel" hidden>
-    <div class="row"><div><h2>One source inside a uniform solid</h2><p id="sourceIntro"></p></div>
-      <button id="rotate">Rotate view ↻</button></div>
-    <div class="split">
-      <div><canvas id="domain" aria-label="Perspective view of the domain with the source, section plane and receiver line"></canvas>
-        <div class="legend loc"><span>Body force</span><span>Y section</span><span>Receivers</span></div>
-      </div>
-      <div id="rock"></div>
-    </div>
-    <div class="duo">
-      <div><h3>Physical domain</h3><p>The nominal 3.072 × 3.072 × 2.560 km model has 96 × 96 × 80 nodes at 32 m spacing. Depth increases downwards. The top is traction free. Padded outgoing sides and base approximate an open medium. Reflections from these boundaries can persist.</p></div>
-      <div><h3>From simulation to samples</h3><p>FD takes 1,600 steps of 2.5 ms on a padded 128 × 128 × 96 mesh. Every 40 ms we sample 48 × 48 × 39 positions at 64 m spacing, with three components. The vertical gather uses a separate 32 m receiver spacing. All images show simulated motion.</p></div>
-    </div>
-    <button class="action" data-go="graph">Follow the latent state →</button>
-  </section>
 
+  <section id="reflections" class="panel" hidden>
+    <div class="row"><div><h2>Does a reflection move when the layer moves?</h2><p>Two synthetic three-layer models share the same source and observation point.</p></div><label>Pair <select id="pair"></select></label></div>
+    <div class="pairgrid" id="pairgrid">
+      <div><canvas id="ray0" aria-label="First model with vertical reflection path"></canvas><button id="pair0"></button></div>
+      <div><canvas id="ray1" aria-label="Second model with vertical reflection path"></canvas><button id="pair1"></button></div>
+      <div><h3>The controlled change</h3><p id="paths"></p><p>Dashed markers give the normal-incidence P–P travel times from source to interface to observation point. They use the vertical P speed and an interface halfway between adjacent grid nodes.</p></div>
+    </div>
+    <div class="tracearea"><div class="row"><h3>Vertical displacement at the buried probe</h3><div class="legend"><span>Finite difference</span><span>Latent forecast</span></div></div>
+      <canvas id="deltas" aria-label="P1, P2 and their difference for reference and learned motion"></canvas>
+      <div id="pairRead" class="row"></div>
+    </div>
+    <div class="duo"><div><h3>Why subtract?</h3><p>The common direct arrival should cancel to first order in the reference difference. A new pulse near the predicted reflection time indicates sensitivity to the interface. The difference can include transmitted, converted and multiple arrivals as well.</p></div>
+    <div><h3>What would count as success?</h3><p>Look for the pulse at the correct time, with matching polarity, amplitude and shape. The bottom trace compares both differences on a shared scale. A small total-waveform error can coexist with a missed reflected pulse.</p></div></div>
+  </section>
   <section id="graph" class="panel" hidden>
-    <h2>What does a block receive?</h2>
-    <div class="flow">
-      <div><b>1 · Source to state</b><p>Dynamic mode decomposition with control (DMDc) advances 30 global coordinates from rest using the source pulse and a learned response library.</p></div>
-      <div><b>2 · Neighbor exchange</b><p id="handoffInfo"></p></div>
-      <div><b>3 · Decode for output</b><p>The graph advances on its own codes. Each step reconstructs two new frames. The decoded displacement never feeds back into the next step.</p></div>
-    </div>
-    <div class="row gclock"><button id="gplay" class="action">▶ Play steps</button><input id="gtime" type="range" min="0" value="4" aria-label="Graph input step"><output id="gt" for="gtime"></output></div>
+    <h2>How does a latent state connect to its neighbors?</h2>
+    <div class="flow" id="flow"></div>
+    <div class="row gclock"><button id="gplay" class="action">▶ Play steps</button><input id="gtime" type="range" min="0" max="69" value="39" aria-label="Graph time"><output id="gt" for="gtime"></output></div>
     <div class="graphsplit">
       <div><div class="row"><h3>State in one depth layer</h3><label>Layer <select id="depth" aria-label="Depth layer"></select></label></div>
-        <div id="atlas" aria-label="Eight by eight grid of node states"></div>
+        <div id="atlas" aria-label="Plan view of latent block states"></div>
         <div class="row tiny"><span>Low RMS</span><i class="grad"></i><span id="smax">High RMS</span></div>
-        <p>Choose any cell. Each tile shows the RMS of 224 latent coordinates. Upper left is x = y = 0. The color scale spans the shot.</p>
+        <p>Select a tile to inspect its neighborhood. The color encodes root mean square (RMS) magnitude on a square-root scale spanning this forecast. The upper left is x = y = 0.</p>
       </div>
       <div>
         <div class="row"><h3 id="nodeLabel"></h3><button id="corner">Inspect a corner</button></div>
         <p id="nodePlace"></p>
         <div id="net"></div>
-        <div class="legend links"><span>Face · 112</span><span>Edge · 24</span><span>Corner · 24</span></div>
         <div id="incoming"></div><p id="neighborInfo"></p>
-        <small>Inspect an incoming link to see its projected message RMS. The center is the receiving node. Blank slots lie outside the grid. RMS measures code magnitude. It cannot establish elastic energy or causal influence.</small>
+        <small id="linknote"></small>
       </div>
     </div>
-    <details open><summary>What is inside the graph?</summary>
-      <p>One of 512 nodes represents a non-overlapping block of 6 × 6 × 5 sampled sites in x, y and depth. Packing duplicates the deepest sample plane. Four frames with three components give 2,160 numbers per block. Proper orthogonal decomposition (POD) compresses each block to 224 coordinates. States overlap in time by two frames.</p>
-      <p>Each input contains 224 local values, up to 1,152 neighbor values, 336 history values at four delays, and 896 speed-conditioned values. Missing neighbors send zeros. Six shared 2,608 × 224 matrices distinguish top, interior and bottom with or without lateral contact. The matrices contain 3,505,152 coefficients. The 26 learned directional projections add 258,048 coefficients. The graph has 10,136 directed links and stores 3,763,200 coefficients in total. These counts exclude the source library, POD basis and training-only heads.</p>
-      <p id="clockInfo"></p>
-    </details>
-    <details><summary>Where does JEPA enter?</summary>
-      <p>A Joint Embedding Predictive Architecture learns by predicting the representation of a withheld observation. Here, directional encoders learn from future neighbors. During recurrent training, prediction heads compare the recurrent path and longer jumps with features of future simulated wavefields. Moving target encoders supply those features. State supervision also remains in training.</p>
-      <p>During inference, directional projections and fitted local updates remain. The teacher and jump heads are absent. Matched direct training achieved slightly lower median late volume error on these shots. This experiment demonstrates a way to use JEPA in computational physics. A specific accuracy benefit remains unproven.</p>
-    </details>
-    <p>The wavefield section always cuts through y = 1,536 m. Its cursor follows the selected block in x and depth at the nearest output time. Blocks at other y positions lie outside that plane.</p>
-    <button class="action" id="decode">See this step in the wavefield →</button>
+    <details open><summary>How does JEPA enter the experiment?</summary><div id="training"></div></details>
+    <p>Open the 3D wavefield to inspect the first sample of the selected block at this time. Switch to the denser X–Z section for the fixed receiver plane at y = 1,536 m.</p>
+    <button class="action" id="decode">See this block in the 3D wavefield →</button>
   </section>
 
   <section id="error" class="panel" hidden>
-    <div class="row"><div><h2>What does the full-record score hide?</h2><p id="errTitle"></p></div>
+    <div class="row"><div><h2>When does the forecast lose agreement?</h2><p id="errTitle"></p></div>
       <button id="inspect">Inspect selected interval →</button></div>
-    <canvas id="drift" tabindex="0" aria-label="Relative displacement error and FD squared displacement share in successive 0.4 second intervals. Use arrow keys to inspect intervals."></canvas>
+    <canvas id="drift" tabindex="0" aria-label="Relative displacement error and reference squared displacement in successive intervals. Use arrow keys to inspect intervals."></canvas>
     <div id="bin"></div><p id="lateNote"></p>
     <div class="duo">
-      <div><h3>Same simulation, two denominators</h3><p>Relative error is the L² norm of the signed residual divided by the FD norm in the same interval, across all 89,856 sites and three components. Early, nearly silent intervals have small denominators. The FD share measures squared displacement, which differs from physical energy.</p></div>
-      <div><h3>CPU time at the achieved accuracy</h3><p id="speed"></p></div>
+      <div><h3>How to read the errors</h3><p>Each interval divides the L² norm of the signed residual by the FD norm on the same samples. The volume includes all three components and 89,856 sites. Small signals can produce large relative errors. Squared displacement differs from physical energy.</p></div>
+      <div><h3>Time at this accuracy</h3><p id="speed"></p></div>
     </div>
-    <h3>Controlled training comparisons</h3><p>Eight held-out shots. Errors are medians after averaging seeds 17, 43 and 83 per shot. These summaries stay fixed when you change the selected shot.</p>
-    <div class="tablewrap"><table><thead><tr><th>Training</th><th>Full 3D</th><th>Late 3D</th><th>Late line</th></tr></thead><tbody id="results"></tbody></table></div>
+    <div id="ablation">
+      <h2>What does JEPA contribute?</h2>
+      <p id="effect"></p>
+      <div class="tablewrap">
+        <table><thead><tr><th>Seed 17</th><th>Full 3D</th><th>Late 3D</th><th>Full line</th><th>Late line</th><th>Model time</th></tr></thead>
+        <tbody id="controls"></tbody></table>
+      </div>
+      <p><b>Direct</b> uses future block coordinates as targets with the same message size. <b>Frozen</b> fixes the initial teacher. <b>Isolated</b> retrains without neighbor messages. <b>Muted</b> removes messages only during prediction. <b>No local gates</b> disables local rock and contrast terms at prediction time. The source still uses geology in every case.</p>
+    </div>
+    <div class="row"><h3>Compare JEPA forecasts</h3><label>Show <select id="split" aria-label="Data split"></select></label></div>
     <p id="summary"></p>
-    <details><summary>Which comparisons isolate JEPA?</summary><p>The no-agreement, frozen, unprojected and state-only variants all retain learned neighbor messages from JEPA pretraining. Only direct supervision and fixed POD messages omit JEPA throughout. All use the same graph size, DMDc prefix, sampled products and no per-source calibration. Training changes which targets guide the fits. Teacher networks never run at inference.</p></details>
+    <div class="tablewrap"><table><thead><tr><th>Case</th><th>Medium</th><th>Role</th><th>Full 3D</th><th>Late 3D</th><th>Full line</th><th>Late line</th><th>Model</th><th>FD</th></tr></thead><tbody id="results"></tbody></table></div>
+    <small>Choose a case ID to replay the vertical displacement. Only the test group measures transfer to held-out cases.</small>
   </section>
-  <footer><span>Seismic JEPA · Offline research explorer</span><span>Recorded forecasts &nbsp; / &nbsp; No live simulation</span></footer>
+  <footer><span>Seismic JEPA · Synthetic elastic wavefields</span><span>Recorded forecasts &nbsp; / &nbsp; Offline viewer</span></footer>
 </main>
+<dialog id="models">
+  <div class="row"><div><h2>Browse the 3D models</h2><p id="galleryNote"></p></div><button id="dismiss">Close ×</button></div>
+  <div class="row filters"><label>Family <select id="family"></select></label><label>Role <select id="roster"></select></label><label><input type="checkbox" id="distinct">One shot per rock map</label><span id="available"></span></div>
+  <div id="gallery"></div>
+</dialog>
+<div role="status" id="notice" hidden></div>
 <script id="experiment" type="application/json">@@PAYLOAD@@</script>
+<script>const records=Object.create(null);</script>
+<!-- start recordings -->
+@@BUNDLES@@
+<!-- end recordings -->
+<script>@@VOLUME@@</script>
 <script>@@SCRIPT@@</script>
 </body></html>

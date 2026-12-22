@@ -2,7 +2,9 @@
 
 The [complete pre-reorganization tree](https://github.com/tamiminaser/seismic-jepa/tree/f32f028da38dbe39fc4e532fb08348e2e1060640) preserves the historical source, fitted models, papers, figures and interactive viewers at a fixed commit. [Previous-Study.pdf](Previous-Study.pdf) is the historical synthesis. Follow links in the pinned tree for its original dependencies. Its narrative and performance figures belong to multiple experimental settings.
 
-The [current project](../README.md) focuses on a single recurrent application. Earlier results used different media, calibration inputs, products and time windows. They do not serve as baselines for the current R benchmark.
+The [retired uniform benchmark](https://github.com/tamiminaser/seismic-jepa/tree/43e9e07bd4360cc364894d648a6bf250b9bcde50) retains its original paper, code, weights, data and UI in history. All active work uses layered 3D media. Archived metrics with different grids, observables and time windows must stay separate.
+
+The [current project](../README.md) reuses the geological generators in the first snapshot. Original basin R1–R9 have become B1–B9 to distinguish them from retired identifiers. It also replays the earlier fixed-record model on exactly matched reference products. See [control exposure](../controls/README.md) for the reduced common test set.
 
 | Archived topic | Original working tree |
 | --- | --- |

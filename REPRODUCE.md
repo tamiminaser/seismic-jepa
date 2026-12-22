@@ -1,78 +1,132 @@
-# Reproducing the latent propagation experiment
+# Reproduce the layered-wave experiment
 
-The [fixed benchmark](benchmark/README.md) is the reference for reported performance. A prediction reads learned weights and the stored training-response library. It never requests an FD wavefield. The raw references enter the scoring and visualization tools separately.
+[Quick start](README.md) · [Geology](geology/README.md) · [Graph](model/README.md) · [Scoring](benchmark/README.md) · [Manuscript](paper/README.md)
 
-## 1. Set up the forecast environment
+## Choose the work you need
 
-From the repository root, with Python 3.12 and an unused destination for each forecast, run
+| Goal | Required inputs | Entry point |
+| --- | --- | --- |
+| Explore the measured records | Downloaded `explorer/` directory | [Browser instructions](explorer/README.md) |
+| Forecast a named or custom shot | NumPy, input generator and fitted matrices | `python predict.py --case G3i --out G3i.npz` |
+| Audit published evidence | Base Python dependencies and tracked files | `sh check.sh` |
+| Generate fresh references | C++17, macOS Accelerate or Linux OpenMP + OpenBLAS | `sh geology/build.sh` then `python geology/simulate.py` |
+| Refit the recurrent models | Training references, NumPy, SciPy | `python -m model.train` |
+| Re-evaluate the whole-record controls | All reference records and PyTorch | [Packet control instructions](controls/README.md) |
+| Regenerate tables, atlas and PDF | Tracked results plus Python figure dependencies and TeX | `sh paper/build.sh` |
+
+Use a clean checkout for a full rerun. Commands below assume the repository root. Generated results replace tracked tables, checkpoint files and figures in that checkout. The raw fields, binaries, per-case predictions, cached UI samples and scratch files stay under ignored `.runs` directories. Reserve about 25 GB of free working space for a complete run. Reference generation takes most of the time. CPU speed and load matter.
 
 ```sh
+git clone --depth 1 https://github.com/tamiminaser/seismic-jepa.git
+cd seismic-jepa
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
 export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python predict.py --case R3 --out R3.npz
 sh check.sh
-python benchmark/test_score.py
 ```
 
-The check verifies the frozen parameter chain, message routing, delayed inputs, gradient calculations, absence of FD inputs during prediction, one regenerated shot, the parameter inventory and the archived evaluation. It requires no compiler. [Model dimensions](method/architecture.md) and the [measured scores](benchmark/summary.json) are machine-readable.
+The audit reads compact observations, checks model arrays and graph adjacency, regenerates the input roster, compares the objectives, matches FD digests between architectures and checks the explorer against the score archive. It reruns selected predictions, including the four reflection records. No training volumes, C++ compiler, graphics hardware or PyTorch installation are needed for this audit. Run Python with assertions enabled.
 
-Use `--arm jepa` or `--arm direct` for the two main conditions. `--arm frozen`, `--arm free`, `--arm plain`, `--arm state` and `--arm fixed` are ablations. In particular, `free` means that the path-agreement coefficient is zero. Predictions for all arms run without a conventional wave solver. Use `--seed 17`, `43` or `83` and `--steps 70` or `100`. The common benchmark uses 100.
+## Make a solver-free forecast
 
-## 2. Supply an independent source
+```sh
+python predict.py --case X05 --out X05.npz
+python predict.py --case X05i --out X05i.npz
+python predict.py --case X05 --arm direct --seed 17 --out direct.npz
+```
 
-The input uses six arrays. It requires a single isotropic material ID everywhere, a nonzero vector force, a zero moment tensor and a known Ricker pulse. Coordinates use metres, positive depth downward, on the 32 m mesh. The ten-row table preserves the FD input format. Only the indexed row is active. The following example is a forecast with no measured accuracy.
+Use a new filename per call. The output contains `u_xyz` with shape (70,39,48,48,3), `uz` with shape (140,96), coordinate and clock arrays, model inputs, objective, seed and elapsed seconds. The axes are time, depth, y, x, component for the volume and time, station for the line. The receiver line is separately decoded at y = 1,536 m, depth 160 m. Signs are preserved in project amplitude units. This surrogate often misses reflected waves. Do not interpret its output as calibrated seismic data.
+
+### Supply your own 3D input
+
+A source-only change can be made while keeping real contacts in one of the supplied synthetic grids. The example uses a fresh force direction.
 
 ```sh
 python - <<'PY'
 import numpy as np
-force = np.array([2., -1., 3.])
-with open("example-source.npz", "xb") as stream:
-    np.savez(stream, ids=np.zeros((80,96,96),dtype=np.uint8),
-             materials=np.tile([3075.,1710.,2310.,0.,0.,0.],(10,1)),
-             xyz_m=[1536,1440,960], hz=1.72,
-             f=force/np.linalg.norm(force), M=np.zeros((3,3)))
+from geology import roster
+q = roster.shot("G3")
+v = np.array([1., -2., 3.])
+np.savez("custom.npz", ids=q.ids, materials=q.table,
+         xyz_m=np.array([1536, 1248, 576]), hz=np.array(1.75),
+         f=v/np.linalg.norm(v), M=np.zeros((3,3)))
 PY
-python predict.py --input example-source.npz --out example-wavefield.npz
+python predict.py --input custom.npz --out custom-forecast.npz
 ```
 
-The first three table entries are Vp and Vs in m/s and density in kg/m³. The remaining three are zero Thomsen parameters. Frequency support is narrow. The axis-aligned support warnings do not certify interpolation inside the joint training hull. The benchmark generator performs that stronger check on R1–R8. Beyond +2.40 s canonical time expect drift. The offline temporal resampling uses adjacent states on both sides of a requested instant.
+The input must have exactly these six arrays. Numeric data are loaded without pickle.
 
-| Output | Dimensions and interpretation |
-| --- | --- |
-| `u_xyz` | 100 × 39 × 48 × 48 × 3 for time, depth, y, x, component. Signed numerical displacement. |
-| `uz` | 200 × 96 vertical-component samples at the receiver line. |
-| `volume_time_s`, `receiver_time_s` | Physical times relative to the peak, sampled at 40 and 20 ms. |
-| `x_m`, `y_m`, `z_m` | Sampled volume axes in metres. Receiver coordinates are provided separately. |
-| `handoff_time_s`, `handoff_canonical_s` | End of the DMDc prefix on each clock. |
-| `history_lags_s`, `history_widths` | Physical lag times and retained widths for the four delay taps. |
+| Key | Shape | Meaning |
+| --- | --- | --- |
+| `ids` | (80,96,96) | uint8 rock indices 0–9 in depth, y, x order, with vertical material changes |
+| `materials` | (10,6) | Vp0, Vs0, density in SI plus dimensionless ε, δ, γ for each material |
+| `xyz_m` | (3,) | Source coordinates on the 32 m lattice, x then y then positive depth |
+| `hz` | scalar | Ricker peak. Accepted 1.30–2.35 Hz subject to numerical checks. The test range is narrower. |
+| `f` | (3,) | Force weights in x, y, z |
+| `M` | (3,3) | Symmetric moment weights multiplying Gaussian offsets divided by 72 m |
 
-## 3. Regenerate physical references and verify all predictions
+The code requires a nonzero source, positive stiffness, a supported sampling interval and real internal contrasts. The model is linear in the source for fixed material and geometry. A file passing numerical checks can still be outside the training distribution.
 
-The FD driver requires macOS with Apple Clang and Accelerate, or a C++17 compiler with OpenMP and OpenBLAS on Linux. Allow approximately 1.6 GB for the eight reference runs and their shorter prefix checks. The driver stages output under `engine/.runs/multiscale/`.
+## Regenerate references and rerun the experiment
 
-```sh
-python engine/multiscale/references.py
-python engine/multiscale/references.py --check
-python engine/multiscale/record_fd.py
-python benchmark/replay_fields.py
-python benchmark/evaluate.py R3.npz --shot R3 --seed 17
-```
-
-The first command simulates each case from rest and verifies that the first 70 frames match a shorter run. The second checks the raw arrays and inputs. The third checks the frozen FD digests. The fourth reruns seven conditions × eight shots × three seeds and compares frame-level squared norms, sections and gathers. The evaluator scores signed predictions with no gain or lag correction. The published digests matched the regeneration on the original host. If another build differs, preserve the original evidence and report the platform-specific difference.
-
-The archived CPU trial is separate from this numerical replay. `python engine/multiscale/timing.py` replays its arithmetic. To measure new times use a disposable checkout with regenerated references and `python engine/multiscale/timing.py --build`. This replaces the local timing file. Record the new host and compare the errors alongside timing. Never substitute the old timings for a new method.
-
-## 4. Refit in isolation
-
-The [refit script](engine/refit.sh) creates a separate workspace under `.runs/refit.*`, compiles the bank generator, simulates the 52 training shots, rebuilds the POD and response representations, fits messages and trajectories, and exports a 24-forecast JEPA candidate. It uses the archived fitting implementations. Rebuilding these representations can change numerical bases and scores. The copy contains reference ledgers for provenance only. Score the resulting candidate files independently.
+Install Clang and Accelerate on macOS, or a C++17 compiler with OpenMP and OpenBLAS headers on Linux. The measured study used macOS on Apple silicon. Linux builds are provided for portability and were not benchmarked here. If needed, set `OMP_NUM_THREADS` explicitly for your CPU before running the FD solver. Set BLAS threads as above. The packet implementation manages its own thread setting.
 
 ```sh
+python -m pip install -r paper/requirements.txt
 python -m pip install torch==2.8.0
-sh engine/refit.sh
+sh geology/build.sh
+python -m geology.audit
+python geology/simulate.py
 ```
 
-Allow substantial CPU time and more than 10 GB of scratch space. Use the candidate directory printed by the script with [the candidate evaluator](benchmark/README.md#score-a-new-forecast). No new fit is required for the paper or explorer. The reorganization was checked by running the frozen fitted models and regenerating FD, independently of a new end-to-end fit.
+A new checkout computes all 168 records independently. Supplying case IDs limits generation. The published run retained 75 existing VTI references after verifying the input design, material grid, source and product shapes. It generated 84 new isotropic records and nine VTI references (T7–T12, V3, P1 and P2). The numerical archives preserve provenance and timing gaps. The timing panel separately repeats four references and compares signed arrays against the study cache.
 
-[Build the paper](paper/README.md) · [Explore the wavefields](explorer/README.md) · [Design a follow-up](RESEARCH.md)
+In `.runs/layers/CASE`, `rock.bin`, `case.txt` and `force.txt` are solver inputs. `fine.vol` and `fine.line` are little-endian float32 arrays with the shapes documented above. `complete.json` records an input digest, origin and time if available. The driver skips completed references with a matching input digest. To change the code or physics without reusing stale caches, use a fresh worktree. Leave an existing run intact until you have verified the replacement.
+
+### Fit or reuse the supplied recurrent matrices
+
+The following two commands are optional for a replay. The validation sweep fits seed 17 at seven penalties, using the three VTI validation shots. Its output includes runtime and a final-state diagnostic alongside the scores. The selected multiplier is 0.06. Repeating the fit overwrites the 12 local model files. Numerical libraries can rotate or flip a basis. Compare signed predictions, with tolerances, when crossing platforms.
+
+```sh
+python -m model.validate
+python -m model.train
+```
+
+### Compare all models, probes and timing
+
+```sh
+python run_study.py --collect
+python -m benchmark.score --write
+python -m benchmark.diagnose --extract
+python -m benchmark.contrast --extract
+python -m benchmark.anisotropy --extract
+python controls/compare.py --run --collect
+python controls/shared.py
+python controls/mixed/experiment.py
+python controls/mixed/replay.py --crosscheck
+sh conventional/build.sh
+python conventional/compare.py --run --collect
+python reflections/analyze.py --extract --packets
+python reflections/repeat.py --write
+python reflections/states.py --extract
+python reflections/figure.py
+python -m benchmark.host --run
+```
+
+Expect 2,352 primary arm and intervention evaluations. The full suite also runs six archived packet fits per record, mixed-training sensitivity tests, 16 conventional coarse solutions, two diagnostic paths, perturbation tests and repeated timing. The packet controls use saved weights. Their original training procedure and exposure are linked in the [control guide](controls/README.md). They are compared only on compatible test cases. The renderer and score scripts have no effect on training.
+
+For an interrupted study `python run_study.py --resume --collect` skips existing per-shot summaries. Use this only for an unchanged revision, set of weights and benchmark. For a short physics-only exercise follow the [P1/P2 guide](reflections/README.md).
+
+### Rebuild the educational material
+
+```sh
+python -m paper.figures --extract
+python explorer/build.py
+python explorer/check.py
+python explorer/portable.py
+sh paper/build.sh
+sh check.sh
+```
+
+The explorer export uses quantized snapshots for display and unquantized norms for scoring. The portable single file goes to `.runs/standalone/Seismic-Explorer.html`. The PDF build needs pdfLaTeX as described in the [paper guide](paper/README.md). Its generated tables use the CSVs. Narrative statements describe the published run. After any scientific changes, independently check the article and README against your new values before reporting them.

@@ -5,10 +5,6 @@ __pycache__/
 node_modules/
 .env
 .env.*
-legacy/research/model/cache/
-legacy/research/model/cov-*.json
-legacy/research/model/part-*.json
-legacy/research/runs/
 *.aux
 *.log
 *.out
@@ -16,5 +12,3 @@ legacy/research/runs/
 *.fls
 *.fdb_latexmk
 .runs/
-
-engine/.runs/

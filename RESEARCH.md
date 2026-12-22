@@ -1,47 +1,35 @@
-# Research question and experimental plan
+# Research plan for 3D elastic latent propagation
 
-**Can JEPA feasibly model 3D elastic seismic wave propagation in latent space?**
+## Standing scope
 
-The current example establishes that a model trained with predictive embeddings can propagate compressed histories after a shared, source-driven start. Its useful time range is limited. It has no tested internal scattering capability. Every experiment below is prospective.
+Use layered, heterogeneous three-dimensional models in every active experiment, diagnostic, example, test and UI default. Preserve physical internal contrasts in isotropic and anisotropic cases. No single-layer homogeneous fallback. Retain the original signed three-component FD outputs and the near-surface line as separate products. Report numerical sampling, open-boundary approximations, elapsed time, whole-record error and late error together.
 
-## Preserve one common benchmark
+The central question is whether a learned latent model can predict a physically useful change in an elastic record when the Earth changes. A positive result requires more than plausible motion and a low global loss. The model must respond at the right receivers with the right phase, polarity and amplitude.
 
-Keep [uniform-elastic-R-v1](benchmark/manifest.json) intact. Begin from the current DMDc initializer and recurrent graph. Keep all eight shots, seeds 17, 43 and 83, force width, physical clocks, output axes, 100 frames, 200 line samples and the independently normalized final 0.8 seconds. Keep the same primary and direct training controls. Use the [standalone scorer](benchmark/evaluate.py) for each candidate. Commit new results in a separate named directory with its model configuration, source inputs, code revision and hardware record.
+## What to keep fixed
 
-The R results are now public. Use them to detect regressions, never as the only confirmation of a new claim. Tune on separate development cases. Freeze evaluation metrics and model weights before revealing new test references. Use one shot per analysis unit here. When several shots share a geology, resample whole geological realizations with their shots together. With few families report each result. Repeated seeds quantify fit variability, not geological diversity.
+- Freeze the [168-input inventory](geology/manifest.csv), role boundaries, source wavelet, 3D output sites and time grid. Keep the 49 test designs paired across constitutive laws. Preserve historical results under a new revision when changing the method.
+- Never fit to a test record, use per-shot FD prefixes or tune on a reflection test presented as a final holdout. The current cases are visible to model designers. Treat them as regression controls.
+- Keep the two three-layer P pairs, six deep-lens comparisons and 49 anisotropy differences. Repeat each with signed common-scale changes. Include a conventional positive control. Keep any additional numerical solvers outside latent inference.
+- For the next claim, generate an independently held-out family before inspecting predictions, reserve its source range and material tables, freeze the evaluation program and document any changes after results become visible.
 
-For each method report together
+## Next experiment
 
-* Full and late 3D and line errors on signed motion, per shot and in aggregate, with the FD sum of squares for every 0.4 s bin.
-* Error versus time from handoff, drift after the training horizon, signed waveform alignment, polarization and peak-amplitude ratios. Mark weak-signal intervals. Keep phase/gain corrections out of operational scores.
-* Warm setup, continuation and readout time, identical output sampling, hardware and thread settings. Log training simulations, fit time, cold load, peak memory and archive bytes separately. Report unavailable measurements as missing.
-* Every instability, unsupported input, and shot crossing the internal 3% late threshold. Assess accuracy and timing jointly. The goal is to learn where the method is useful.
+The projection and one-step diagnostics suggest prioritizing state evolution. Train the recurrent graph with several successive forecasts before computing the loss. Predict both the physical displacement and the future neighboring representation. Choose horizon, weights and stopping only on newly generated development grids. Explicitly distinguish an improved transition from an improved teacher.
 
-## Separate the effects of representation learning
+Build layered training pairs with identical overburden and source, but different reflector position, contrast or dip. Learn the difference between entire signed wavefields as an additional target. A deep perturbation should not change pre-arrival records except for a measured wavelet tail and numerical uncertainty. Score that window, the first return and the later scattered coda separately. Use a held-out salt-flank or thrust family as a new test, then test tilted anisotropy only after an independent stiffness rotation and reference check.
 
-The current moving, frozen, no-agreement, unprojected and state-only conditions all inherit predictive directional messages. The overall direct control changes the message fit as well. A two-factor design can separate these effects.
-
-| Directional training | State supervision | Direct auxiliary targets | Frozen teacher | Moving teacher |
-| --- | --- | --- | --- | --- |
-| Direct future coordinates | Run | Run | Run | Run |
-| Predictive embedding | Run | Run | Run | Run |
-
-Share the 52 training simulations, initialization within each message family, input geometry, POD basis, regional dimensions, history taps, readout, optimizer budget, seeds and sampled batches. Within a row, the frozen versus moving pair isolates target updating. Within a column, change only the directional fit. Repeat the moving and frozen fits with agreement weight zero. Include fixed POD messages, equal-width random projections and matched loss scaling as controls. Track gradient norms, target variance, effective rank and the accuracy of each auxiliary predictor from known histories on development data. Compare one-step errors and multi-step free rollouts separately.
-
-Use the existing paired gain convention. A meaningful benefit requires at least 5% median relative reduction in late 3D error and wins on at least seven R shots against each targeted matched alternative. Inspect late line error and resource costs before attributing value. Confirm a positive effect independently. A failed teacher comparison is informative even if the combined application remains useful.
-
-## Extend the physics in separate suites
-
-| Suite | Vary | Test before adding complexity |
+| Question | Matched experiment | Evidence |
 | --- | --- | --- |
-| Uniform solid | Source, frequency and velocity ratio within and beyond the training support | Is divergence/curl phase preserved as propagation time increases? |
-| One interface | Depth and impedance contrast, then dip | Use identical sources on paired models. Measure transmitted, reflected and converted energy and signed arrival residuals separately. |
-| Heterogeneous isotropic | Smooth gradients, then faults, lenses and lateral contrasts | Hold out entire structural families. Change material outside the direct ray and test the difference between gathers. |
-| Vertical transverse isotropy | Vertical speeds, density and independent anisotropy parameters | Check positive strain energy, directional phase speeds, angular arrival errors and shear polarizations. |
-| Tilted or more general anisotropy | Tilt, azimuth and local stiffness structure | Rotate the stiffness tensor consistently. Hold out orientation ranges and test mode conversion and shear splitting. |
+| Can the basis preserve a weak arrival? | Encode and decode each member of a perturbed pair using exact FD states | Differential reconstruction error and signed norm ratio |
+| Does the teacher help? | Learned, frozen and direct targets with identical graph, input streams, training pairs, budget and validation rules | Paired effects by geological family, sensitivity across at least three fits |
+| Does information travel? | Compare a complete graph to a refit without edges, then suppress edges at inference | Receiver traces above a buried perturbation outside the direct paths |
+| Does the clock dominate? | Keep rock and source, vary approximate path features or restrict forcing to the source neighborhood | Timing, pre-arrival leakage and reflected amplitude without an FD prefix |
+| What is the role of extra data? | Cross paired training on or off with direct and JEPA targets | Report interaction and compute budget separately from teacher effect |
+| Is a result practical? | Compare against a reduced grid, a projection-based predictor and a trained neural operator on the same outputs | Error versus elapsed time, memory, training cost, FD break-even count where accuracy overlaps |
 
-Retain the free top and outgoing lateral and basal boundaries where physically appropriate. Recheck the smallest wavelength, fastest directional velocity, stable time step and numerical dispersion. Refine mesh and time step and expand the padding on representative examples. Avoid interpreting a surrogate difference below the reference uncertainty as improved physics.
+## Physical validation before deployment claims
 
-**Required architecture change.** A single scalar speed ratio and a uniform-medium response library cannot represent an unfamiliar 3D stiffness field. Add local density and stiffness encodings, directional interface messages and a source initializer that works without a response library specific to the test Earth. Keep the deployed update entirely latent. Test locality with compact perturbations and check how far a signal can travel per update. A second message pass only extends reach when it reads updated neighbors.
+A sampling screen is only a first check. Repeat a stratified set at a smaller mesh and time step and vary the lateral and basal padding independently. Use layered planar cases to verify oblique PP and converted PS moveout and amplitudes, plus vertical and oblique shear behavior in VTI. Validate signed differences, quantify aperture sensitivity and identify which events the acquisition can resolve.
 
-Start each new suite by varying one factor, then test joint shifts in geology, source location, mechanism and frequency. Add moment tensors only after a separately checked source representation. Use FD for offline training and held-out physical references. A known-history restart is a diagnostic and must be labeled separately. No model may calibrate itself from the test solution.
+Report negative and unstable runs. Do not infer a gain from unequal training exposure, a difference between two unpaired medians, changes in error normalization or a faster low-accuracy evaluation. A claim specific to JEPA should require reproducible improvements over direct and fixed-target training in both the full and late record, with improved internal returns across independent unseen families.
