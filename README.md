@@ -8,9 +8,17 @@ Seismic forward modeling predicts ground motion from a subsurface model and a so
 
 [**Literature review and proposed next experiment**](review/JEPA-Seismic-Review.pdf) · [Source index and spatial reach check](review/README.md)
 
+## Milestone 1D · Can a latent model sustain late arrivals?
+
+[**Read the report**](horizon/Long-Horizon.pdf) · [Run a shot](horizon/README.md#run-a-forecast) · [Download the offline explorer](horizon/Horizon-Explorer.html) · [Compare nine models](horizon/README.md#what-helped)
+
+On eight new homogeneous isotropic shots, longer memory and multi-step training helped every shot. The revised JEPA model lowered median 3D displacement error in the final 0.8 seconds from **28.43% to 20.95%**. Its whole-record error was only **2.24%** because the much stronger early motion dominates that metric. None of the eight shots met the 3% requirement for the late wavefield.
+
+Direct prediction reached **20.54%** late error. Both methods took about **1.06 s** per warm forecast compared with **14.06 s** for the 32 m CPU finite-difference reference on this host. The result supports longer training trajectories and a longer local history. A JEPA-specific improvement and agreement with FD throughout the record remain open goals.
+
 ## Milestone 1C · Spatial propagation beyond the training window
 
-[**Read the new report**](exchange/Spatial-Continuation.pdf) · [Run a 3D forecast](exchange/USAGE.md) · [Methods and controls](exchange/README.md) · [Paired results](exchange/results/accuracy.json)
+[**Read the 1C report**](exchange/Spatial-Continuation.pdf) · [Run a 3D forecast](exchange/USAGE.md) · [Methods and controls](exchange/README.md) · [Paired results](exchange/results/accuracy.json)
 
 On six new homogeneous isotropic shots, **spatial exchange reduced median 3D error after +2.40 s from 102.61% with the earlier global JEPA model to 28.11%**. A common solver-free DMDc model handles the source and early wavefield. At +1.60 s on the canonical clock, 512 local states take over. The spatial model met the original accuracy targets through +2.00 s on all six shots. None met the 3% target over the final 0.80 s.
 
@@ -18,7 +26,7 @@ The **12.67×** median CPU speed ratio for a full record comes with lower late-w
 
 ## Milestone 1B · Moving sources and changing P and S speeds
 
-[**Read the new report**](mobile/Moving-Sources.pdf) · [Run a 3D forecast](mobile/USAGE.md) · [Reproduce the study](mobile/README.md) · [Shot-level evidence](mobile/results/accuracy.json)
+[**Read the 1B report**](mobile/Moving-Sources.pdf) · [Run a 3D forecast](mobile/USAGE.md) · [Reproduce the study](mobile/README.md) · [Shot-level evidence](mobile/results/accuracy.json)
 
 On six new homogeneous isotropic shots, the model with a source-dependent decoder reduced median 3D error from **43.08% to 1.58%** against the 32 m finite-difference reference. All six passed the volume, late-time and receiver criteria through +2.00 s. A warm forecast took **0.70 s** versus **7.32 s** for the dedicated FD solver, a median paired speedup of **10.48×** on one CPU host.
 

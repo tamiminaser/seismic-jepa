@@ -24,6 +24,7 @@ def compare(a, b, name, tol=1.e-5):
 def forecast_guard():
     # A regression check on calls from Python, not a security sandbox.
     active = True
+    scratch = OUT.parents[1] / '.runs'
 
     def audit(event, args):
         if not active:
@@ -33,7 +34,7 @@ def forecast_guard():
         if event == 'open' and isinstance(args[0], (str, Path)):
             p = Path(args[0])
             if (p.suffix in ('.vol', '.line') or p.name in ('observations.npz', 'old.npz')
-                    or ('.runs' in p.parts and p.suffix in ('.npy', '.npz'))):
+                    or (p.suffix in ('.npy', '.npz') and p.resolve().is_relative_to(scratch))):
                 raise RuntimeError(f'Unexpected simulation or evidence input: {p}')
 
     sys.addaudithook(audit)
