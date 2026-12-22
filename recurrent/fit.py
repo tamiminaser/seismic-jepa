@@ -18,10 +18,10 @@ def rollout(A,B,u):
         i*=2
     return y
 
-def train(d=24,seed=17,arm='jepa',steps=600,ridge=1e-8):
+def train(d=24,seed=17,arm='jepa',steps=600,ridge=1e-8,*,folder=OUT,peaks=(2.2,1.4)):
     tic=perf_counter()
-    X=torch.tensor(np.load(OUT/'coordinates.npz')['snapshots'])
-    U=torch.tensor(np.stack([drive(f,70) for f in [2.2,1.4]]))
+    X=torch.tensor(np.load(folder/'coordinates.npz')['snapshots'])
+    U=torch.tensor(np.stack([drive(f,X.shape[1]) for f in peaks]))
     m=X.shape[-1]
     I=torch.eye(m)
     torch.manual_seed(seed)
@@ -72,7 +72,7 @@ def train(d=24,seed=17,arm='jepa',steps=600,ridge=1e-8):
             teacher.lerp_(encode(),.15)
     if rad>=1:raise ValueError('unstable rollout')
     name=f'{arm}{d}_{seed}'
-    np.savez(OUT/(name+'.npz'),A=A.detach().numpy(),B=B.detach().numpy(),D=E.detach().T.numpy(),
+    np.savez(folder/(name+'.npz'),A=A.detach().numpy(),B=B.detach().numpy(),D=E.detach().T.numpy(),
              teacher=teacher.numpy(),radius=rad,training=rms,multi=float(multi.detach().sqrt()),seconds=perf_counter()-tic)
 
 if __name__=='__main__':
