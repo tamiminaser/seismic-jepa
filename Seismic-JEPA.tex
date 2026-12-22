@@ -17,13 +17,13 @@
 \definecolor{rust}{HTML}{AB4A24}
 \definecolor{rulec}{HTML}{BACDD4}
 \usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,bookmarksnumbered]{hyperref}
-\hypersetup{pdftitle={Learning a correction for compressed 3-D elastic wavefields},pdfsubject={A JEPA-inspired study of synthetic anisotropic basins},pdfauthor={},pdfkeywords={elastic waves, JEPA, reduced-order modeling, closure, VTI, POD}}
+\hypersetup{pdftitle={JEPA for 3D elastic seismic forward modeling},pdfsubject={Why a sitewise latent propagator fails to generalize across heterogeneous anisotropic media},pdfauthor={},pdfkeywords={elastic waves, JEPA, reduced-order modeling, closure, VTI, POD}}
 \pagestyle{fancy}\fancyhf{}
-\newcommand{\runtitle}{ELASTIC WAVE PROPAGATION}
-\fancyhead[L]{\sffamily\bfseries\small\color{teal}SEISMIC MODELING\hspace{6pt}\textcolor{rulec}{/}\hspace{6pt}\textcolor{slate}{RESEARCH MANUSCRIPT}}
+\newcommand{\runtitle}{SYNTHETIC 3D ELASTICITY}
+\fancyhead[L]{\sffamily\bfseries\small\color{teal}SEISMIC MODELING\hspace{6pt}\textcolor{rulec}{/}\hspace{6pt}\textcolor{slate}{RESEARCH ARTICLE}}
 \fancyhead[R]{\sffamily\small\color{slate}\runtitle}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{rulec}\leaders\hrule height .45pt\hfill}}
-\fancyfoot[L]{\small\sffamily\color{slate}Learning a correction for compressed 3-D elastic wavefields}
+\fancyfoot[L]{\small\sffamily\color{slate}JEPA for 3D elastic seismic forward modeling}
 \fancyfoot[R]{\sffamily\bfseries\color{ink}\thepage}
 \newcommand{\turn}[1]{\clearpage\renewcommand{\runtitle}{#1}}
 \titleformat{\section}{\sffamily\bfseries\color{ink}\fontsize{20}{22}\selectfont}{\color{teal}\thesection}{.55em}{}
@@ -36,8 +36,8 @@
 \setlist{leftmargin=19pt,topsep=3pt,itemsep=3pt,parsep=0pt}
 \setlength{\emergencystretch}{1.4em}
 \raggedbottom
-\newcommand{\capfig}[1]{\captionof{figure}{#1}}
-\newcommand{\captab}[1]{\captionof{table}{#1}}
+\newcommand{\capfig}[1]{\begingroup\captionof{figure}{#1}\endgroup}
+\newcommand{\captab}[1]{\begingroup\captionof{table}{#1}\endgroup}
 \newcommand{\fig}[1]{\par\noindent\includegraphics[width=\linewidth]{figures/#1.pdf}\par}
 \newcommand{\tbl}{\sffamily\fontsize{10}{12}\selectfont\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{5pt}\arrayrulecolor{rulec}}
 \newcommand{\hd}[1]{\textcolor{ink}{\textbf{#1}}}
@@ -52,623 +52,374 @@
 \newcommand{\up}{\boldsymbol u}
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\,#1}}
 \newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:\,#1}}
-\linespread{1.075}\selectfont
+\linespread{1.05}\selectfont
 
 \input{scale/results/values.tex}
+\input{latent/results/values.tex}
+\input{transfer/results/values.tex}
 \makeatletter
 \def\tablerows#1{\@@input #1 }
 \makeatother
-
+\newcommand{\rows}[2]{\par\begingroup\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule\tablerows{#2.tex}\bottomrule\end{tabular*}\par\endgroup}
+\newcommand{\repo}[2]{\href{https://github.com/tamiminaser/seismic-jepa/blob/main/#1}{#2}}
+\newcommand{\sub}[1]{\subsection*{#1}}
+\newcommand{\pv}{\widehat U}
+\newcommand{\pr}{\mathcal P}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\RMS}{\operatorname{RMS}}
 \begin{document}\color{body}
-\pdfbookmark[1]{Abstract}{abs}
-{\sffamily\small\bfseries\color{teal}SEISMIC FORWARD MODELING \hfill 21 DECEMBER 2026\par}
-\vspace{5pt}
-{\sffamily\bfseries\fontsize{28}{29.6}\selectfont\color{ink}Learning a correction for\\compressed 3-D elastic wavefields\par}
-{\sffamily\fontsize{15}{18}\selectfont\color{slate}A JEPA-inspired test of prediction and reconstruction in seismic modeling\par}
-\vspace{7pt}
+\pdfbookmark[1]{Abstract}{abstract}
+{\sffamily\bfseries\small\color{teal}SEISMIC FORWARD MODELING \hfill 21 DECEMBER 2026\par}
+\vspace{4pt}
+{\sffamily\bfseries\fontsize{27}{29}\selectfont\color{ink}JEPA for 3D elastic seismic\\forward modeling\par}
+{\sffamily\fontsize{16}{19}\selectfont\color{slate}Why a sitewise latent predictor fails to generalize across heterogeneous anisotropic Earth models\par}
+\vspace{6pt}
 {\sffamily\bfseries\large\color{teal}Abstract\par}
+A seismic simulator must predict how a change in the Earth changes the recorded wavefield. We ask whether a joint embedding predictive architecture (JEPA) can reduce the cost of this prediction for an unfamiliar medium and source. We compare a solver-free model that advances temporal modes at each site independently, a reduced elastic solver, and a Fourier neural operator that corrects the reduced solution. We vary the training objective within the first two architectures.
 
-Can we restart an elastic simulation from a compressed wavefield without losing the motion that produces later arrivals? We test this question in a $3.072\times3.072\times2.560$\,km synthetic rock sector with faults, folds and a salt body. A fixed modal encoder represents displacement and its change over one step. Following the joint-embedding predictive architecture (JEPA) objective, we fit eight coefficients that estimate how discarded motion affects the next 40\,ms of propagation.
+Across twelve synthetic shots with new geology, source positions, mechanisms and peak frequencies, the JEPA-trained modal model has \modalErr\% median relative displacement error. The reduced spatial update achieves \gridErr\% with JEPA and \gridCtrl\% with waveform training. On three timed shots these models run $45.59$, $12.59$ and $13.35$ times faster than direct finite differences, respectively. We find no consistent computational advantage attributable to JEPA.
 
-Training uses 48 pairs from 12 shots. Across 12 evaluation shots on six geometries, fixed and fitted weights give median three-component errors of \MedianFixed\% and \MedianFit\% with identical linear reconstruction. Restoring detail gives \MedianBaseDetail\% and \MedianFitDetail\%, respectively. With detail, fitting lowers volume error on \DetailCount{} shots but lowers receiver-gather error on only \LineCount{}. The state uses 5.27\% of the padded restart storage. With this frozen basis, matched full-field regression has the same minimizer.
+Three experiments diagnose the failure. First, even perfect coefficients in the current temporal basis leave \timeFloor\% median error. Second, a buried salt lens changes the reference seismograms while leaving the sitewise inputs at the receiver line identical. Third, adding three deeper training sources reduces the modal error to 58.98\%. On three fresh cases the same change reduces median error from 202.88\% to 71.91\%, with comparable gains under waveform training.
 
-The 1.2\,s forecasts use 1.6--1.8\,Hz sources. On the salt example, the fitted forecast with detail differs from its numerical reference by \ForecastError\% on common nodes. Halving spacing and time step changes the direct solution by \GridError\%. Moving the artificial edges farther out changes it by \OuterVolume\%. Agreement with the simulation is therefore a limited measure of physical accuracy.
+\key{\hd{Scientific conclusion.} The predictor misses reflections from structure outside its inputs. It also estimates the waveforms it can represent poorly. A candidate successor must preserve information about distant structure. Whether a learned, spatially interacting latent update can outperform matched conventional methods remains open.}
 
-\fig{sectors}
-\begingroup\capfig{Sections through the three repeated R structures at $Y=1.536$\,km. Both axes are in kilometres with depth increasing downward and no vertical exaggeration. Each panel spans 3.072\,km horizontally. The same source is used across each group of three runs.}\label{fig:sections}\endgroup
-\note{\textbf{Keywords}\quad seismic forward modeling \enspace/\enspace joint embeddings \enspace/\enspace elastic anisotropy \enspace/\enspace model reduction}
+\note{The tests cover synthetic, vertically transversely isotropic media. Errors measure agreement with a specified numerical reference. \repo{paper/README.md}{Reproduction guide}\quad/\quad \repo{transfer/results/scores.csv}{Shot scores}\quad/\quad \repo{transfer/Transfer-Explorer.html}{Waveform explorer}}
 
-\turn{PHYSICAL MOTIVATION}
-\section{What must a wavefield forecast remember?}
-Consider a wavefront that has just reached a steep salt flank. Some energy crosses the contact, some returns, and the relative motion of the rocks can generate both compressional and shear waves. Suppose we save a compressed snapshot now, discard the original and restart the calculation. Which details can we safely lose?
+\vspace{9pt}
+{\sffamily\bfseries\color{teal}Guide to the evidence\par}
+\begingroup\tbl
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\hd{Sections 1--4} & How a learned target differs from a learned propagation law\\
+\hd{Sections 5--7} & Speed, displacement error and the effect of amplitude correction\\
+\hd{Sections 8--11} & Limits on time, polarization, geological information and training coverage\\
+\hd{Sections 12--14} & Repeatability, a proposed experiment and the full shot comparison\\
+\bottomrule
+\end{tabularx}\par\endgroup
 
-The question matters whenever a computation must retain or revisit a large wavefield. Full-waveform inversion, for example, requires repeated solutions of the wave equation and comparisons with recorded data \cite{virieuxoperto}. Lossy checkpoint compression has already been studied in inversion \cite{kukreja}. Here compression recurs after every short prediction, so a small error can feed back into all subsequent steps. To be useful, it must preserve the phase and amplitude information that subsequent propagation turns into observable arrivals. A small storage footprint alone says little about that requirement.
+\turn{THE FORWARD PROBLEM}
+\section{What does a new shot require?}
+Imagine lowering a source into a borehole above a salt body. Two Earth models are identical along every straight segment from the source to a shallow receiver line. One model contains an additional salt lens below the source. Can a predictor tell the two gathers apart?
 
-\subsection{Two snapshots carry different information}
-A single displacement image cannot tell us which way a pulse is moving. On a string, the fields $g(x-ct)$ and $g(x+ct)$ coincide at $t=0$, yet their time derivatives have opposite signs. The same ambiguity occurs in a seismic volume. A second field representing the local change in displacement resolves it for the discrete second-order system considered here.
+A conventional elastic simulation can. Motion travels downward, interacts with the lens and returns to the receivers. A network given only properties along the direct segments sees identical inputs. This is a practical issue in full-waveform inversion, where the effect of a change to the medium is often the signal of interest \cite{virieuxoperto}. We use this example as a controlled experiment in Section~\ref{sec:lens}.
 
-Let $\up_n$ contain the three displacement components at all grid points at time $n\dt$. We use the backward difference $\boldsymbol b_n=\up_n-\up_{n-1}$, which has units of displacement. Dividing by $\dt$ gives a velocity approximation. After the source stops, the update inside the physical domain is
-\begin{equation}
- \boldsymbol b_{n+1}=\boldsymbol b_n-\K\up_n,\qquad
- \up_{n+1}=\up_n+\boldsymbol b_{n+1}.
- \label{eq:step}
-\end{equation}
-Here $m$ denotes the known rock model and $\K$ is its dimensionless, time-step-scaled elastic stiffness. The minus sign expresses the restoring force. Given the rock model and both padded fields, the next state is determined. The question is what survives after compression.
+\sub{A physical definition of transfer}
+Write $m(\mathbf x)$ for density and elastic properties and $s$ for a prescribed source. The forward map $\mathcal F(m,s)$ returns three-component displacement and selected seismograms. The physical shot starts from rest. A transferable surrogate must predict it from $m$ and $s$ with fixed learned parameters. A new reference trajectory, a local response library or a calibration shot at the new source is unavailable. We may compute a reference afterward for scoring.
 
-\subsection{A concrete forecast}
-In the default experiment, the source peaks at time zero. The solver supplies full displacement volumes at 797.5 and 800\,ms. We encode them, shut off the source and forecast at 840, 880, \ldots, 2000\,ms. The reference solver independently continues from the original pair. We compare its 30 outputs with the predictions.
+In a linearly elastic medium displacement $\up$ satisfies
+\[
+  \rho\,\partial_t^2\up
+   =\nabla\!\cdot\!\big[C(m):\varepsilon(\up)\big]+\mathbf b_s,\qquad
+  \varepsilon(\up)=\tfrac12(\nabla\up+\nabla\up^\mathsf T).
+\]
+The stiffness tensor $C$ varies in three dimensions. We use vertical transverse isotropy (VTI), specified by vertical P and S speeds, density and the Thomsen parameters $\epsilon,\delta,\gamma$ \cite{thomsen}. Each material may be invariant to rotations about a vertical axis while the arrangement of materials breaks that symmetry.
 
-A single receiver trace samples a tiny fraction of this state. Our input is a pair of simulated \emph{volumes}. A field survey would supply an incomplete set of traces and require a separate state-estimation step. The experiment therefore tests wavefield continuation with known geology. It does not solve inversion, infer a source or recover a wavefield from sparse observations.
-\key{\textbf{Research question.} With a fixed number of stored coefficients, can learning how omitted elastic motion affects the next step improve a sequence of forecasts? How much of the observed gain instead comes from the final reconstruction?}
+\includegraphics[width=\linewidth]{figures/sectors.pdf}
+\capfig{Salt, faulted and folded sections from the earlier calibration and restart studies. Each section spans $3.072\times2.560$\,km. The transfer experiment uses separate rift, canopy and thrust structures.}
+\note{A \textbf{latent state} is an internal representation used to advance a prediction. In this work, storing fewer numbers, reusing a known response and learning dynamics are three different ways to change the computation.}
 
-\turn{A GUIDE TO JEPA}
-\section{From seismic modes to joint embeddings}
-An \emph{embedding} is a set of numbers used to represent an object. A geophysicist already meets this idea when expanding a trace in basis functions. The trace is the object. Its expansion coefficients are a representation. Retaining only some coefficients gives a compact, generally incomplete description. We use the term \emph{latent state} for the coefficients passed from one forecast to the next.
+\turn{RELATED WORK AND CONTROLS}
+\section{Which part of the computation is saved?}
+Reduced-order methods project a field onto a smaller basis or learn an evolution equation in reduced coordinates \cite{opinf,rekoske}. Neural operators learn maps between functions. Fourier neural operators mix spectral components \cite{fno}, and source-conditioned MIFNO predicts surface ground motion for 3D elastic media \cite{lehmann}. Latent PDE solvers already evolve encoded states \cite{lepde}. A speedup over a fine grid alone cannot tell us what forecasting a \emph{learned target} contributed.
 
-\subsection{What a JEPA predicts}
-In a joint-embedding predictive architecture, an encoder maps available information, called the \emph{context}, to a representation. A target encoder maps the information to be predicted to a compatible representation. A predictor learns to estimate the target representation from the context. The training comparison takes place in that shared coordinate system. Image JEPA predicts features of missing image regions \cite{assran}. Video JEPA uses a related prediction task across space and time \cite{bardes}.
+\sub{Restarting an existing simulation}
+Our \repo{scale/Compressed-Restart.pdf}{restart study} encodes displacement and its backward difference at 0.80\,s using a fixed spatial basis from proper orthogonal decomposition (POD). Eight fitted coefficients estimate the effect of discarded motion. Each 40\,ms prediction still decodes, takes sixteen fine-grid steps and re-encodes. The checkpoint holds 5.27\% of the padded state. That storage ratio is not a runtime measurement.
+
+For a fixed decoder $D$ with orthonormal columns and a target field $u$, any proposed code $z$ satisfies
+\[
+ \|Dz-u\|_2^2=\|z-D^\mathsf Tu\|_2^2+\|(I-DD^\mathsf T)u\|_2^2 .
+\]
+The second term is independent of the predictor. In this full padded norm, matching the embedding has the same minimizer as decoded regression with identical weighting and regularization. The restart fit normalizes displacement and backward difference separately. Scores cover physical nodes only. In twelve restart forecasts, changing fixed to fitted weights moves median linear volume error from \MedianFixed\% to \MedianFit\%. Restoring detail moves it from \MedianBaseDetail\% to \MedianFitDetail\%. The reconstruction rule changes the interpretation.
+
+\sub{Reusing a known response}
+For fixed $m$, source site and spatial force, linearity permits convolution with a calibrated response \cite{insta}. Our \repo{latent/Latent-Propagation.pdf}{wavelet study} estimates a rank-\Rank{} linear recurrence from a Gaussian calibration shot. On salt case R1 the setup costs \Setup\,s. A new source signature takes \LatMS\,ms for the sampled volume and line. Rank-matched POD convolution takes \PodMS\,ms. Across twelve calibrated cases their median volume errors are 0.0690\% and 0.0155\%, respectively. Moving the source invalidates that calibration.
+
+\key{\hd{The research gap.} We must change the Earth and forcing together, remove site-specific calibration, and hold the propagation model fixed while changing the learning target. Only then can a result support an advantage specific to predictive representation learning.}
+
+\turn{JOINT EMBEDDING PREDICTION}
+\section{What does JEPA learn here?}
+In a Joint Embedding Predictive Architecture, an encoder summarizes the visible context and a predictor estimates the code of a withheld observation \cite{assran}. In seismic terms, give the model the first part of a trace and ask it to anticipate features of the next part. Predicting features might help retain coherent motion while reducing sensitivity to incidental detail. It can also suppress weak arrivals that matter to an interpreter.
 
 \begin{center}
-\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\sffamily\small,
- box/.style={draw=rulec,rounded corners=2pt,fill=ice,minimum height=1.07cm,text width=2.68cm,align=center,inner sep=3pt},
- flow/.style={->,line width=.85pt,draw=slate},target/.style={->,line width=.9pt,dashed,draw=rust}]
-\node[box] (a) at (0,0) {Current pair\\$\up_n,\boldsymbol b_n$};
-\node[box] (b) at (3.98,0) {Frozen encoder\\$y_n$};
-\node[box,fill=mist,draw=teal] (c) at (7.96,0) {Physics + correction\\$\widehat y_{n+16}$};
-\node[box] (d) at (11.94,0) {Readout\\$\widehat{\up}_{n+16}$};
-\node[box,fill=white] (e) at (0,-2.05) {Future pair\\$\up_{n+16},\boldsymbol b_{n+16}$};
-\node[box,fill=white] (f) at (3.98,-2.05) {Same encoder\\$y_{n+16}$};
-\node[box,fill=white,draw=rust] (g) at (7.96,-2.05) {Training loss\\Latent error};
-\draw[flow] (a)--(b);\draw[flow](b)--(c);\draw[flow](c)--(d);
-\draw[target](e)--(f);\draw[target](f)--(g);\draw[target](c)--(g);
-\draw[->,line width=1pt,draw=teal] (c.north)--++(0,.48) -| ($(b.east)!.5!(c.west)$);
-\node[font=\sffamily\footnotesize\bfseries,text=teal,fill=white] at (5.97,1.07) {Reuse the prediction};
-\node[text width=2.8cm,align=left,font=\sffamily\footnotesize,text=rust] at (11.94,-2.05) {Dashed arrows\\apply only during\\training.};
+\begin{tikzpicture}[x=1pt,y=1pt,>=Stealth,font=\sffamily\small,
+ box/.style={draw=rulec,rounded corners=2pt,minimum height=26pt,fill=ice,align=center,text=ink},
+ arr/.style={->,line width=.8pt,slate}]
+\node[box,minimum width=78pt] (a) at (40,62) {Past packet $a$};
+\node[box,minimum width=78pt] (b) at (40,17) {Next packet $b$};
+\node[box,minimum width=102pt] (g) at (157,62) {Context encoder $g$};
+\node[box,minimum width=102pt,fill=mist] (t) at (157,17) {Target encoder $\bar g$};
+\node[box,minimum width=87pt] (h) at (277,62) {Predictor $h$};
+\node[box,minimum width=84pt,fill=mist] (y) at (390,39) {Compare\\six features};
+\draw[arr] (a)--(g);\draw[arr] (b)--(t);\draw[arr] (g)--(h);
+\draw[arr] (h.east)--(332,62)|-([yshift=6pt]y.west);
+\draw[arr] (t.east)--(332,17)|-([yshift=-6pt]y.west);
+\draw[->,teal,dashed] (g.south)--(t.north);
+\node[font=\sffamily\scriptsize,text=teal,anchor=west] at (160,39) {moving average};
 \end{tikzpicture}
 \end{center}
-\begingroup\capfig{Training and forecasting. After the initial encoding, the predicted pair becomes the next context directly. The readout provides physical fields for inspection and scoring. The target branch supplies no observations during forecasting.}
-\label{fig:jepa}\endgroup
+\capfig{Pretraining uses adjacent, nonoverlapping windows of ten samples each. Only the upper branch receives gradients. The frozen target encoder later defines a training loss for two different propagators.}
 
-\subsection{Where this experiment departs from neural JEPA}
-If the encoder and predictor can both change freely, a constant representation could make prediction trivially easy. Conventional JEPA systems use training mechanisms to preserve informative representations \cite{assran,bardes}. Here we fix the encoder in advance using simulated displacement and displacement differences. The predictor cannot reduce its loss by erasing the targets. The price is that it cannot learn a better spatial basis either.
-
-The implementation is therefore \emph{JEPA-inspired}. Its machine-learning component is a regularized linear regression on eight physics-derived responses. It has no end-to-end neural encoder, moving target network or random masking. A reader familiar with model reduction can view it as fitting a closure in an existing modal coordinate system.
-
-\subsection{Why also examine the decoded wavefield?}
-A small error in the predicted coefficients says nothing about the motion the encoder never saw. We retain an independent physical test at every future output. Comparing the same predicted coefficients through two different readouts separates the accuracy of propagation from the accuracy of what the viewer displays.
-
-\turn{RELATED WORK AND RESEARCH GAP}
-\section{Where the experiment fits}
-The practical question is whether a compressed state contains the information that later arrivals need. Several established methods answer parts of this question. They take different inputs and predict different outputs, so their published errors cannot serve as numerical baselines for this experiment.
-
-\subsection{Predicting seismograms and wavefields}
-Rekoske, May and Gabriel \cite{rekoske} represented seismic responses by POD coefficients and interpolated them over source location. Lehmann, Gatti and Clouteau \cite{lehmann} conditioned a Fourier neural operator on three-dimensional structure and earthquake source properties to predict ground motion at the surface. Both studies demonstrate ways of exploiting repeated structure across simulations. Our predictor receives the current state pair and must supply another volume from which it can continue autonomously.
-
-Nguyen and Tsai \cite{nguyen} trained neural corrections for under-resolved wave propagation, establishing a close precedent for combining a numerical propagator with learned information.
-
-We ask a related question about memory. Even if the full solver can resolve a wave, which parts of that wave must we carry between restarts? The solution can lose accuracy at two distinct stages, first on the numerical mesh and again in the reduced representation.
-
-\subsection{Learning what the reduced equations omit}
-Operator inference estimates reduced dynamics from data \cite{opinf}. Closure models explicitly represent the effects of unresolved motion on retained coordinates \cite{closure}. Projection can also introduce dependence on past states, even when the complete system advances from its present state alone \cite{memory}. Our correction is a restricted, memoryless approximation. We construct its candidate responses from the known elastic operator and estimate their amplitudes from short forecast pairs.
-
-\subsection{What the JEPA connection adds}
-PDE-JEPA \cite{pdejepa} learns representations by predicting masked features of parametric PDE solutions before training a dynamics model.
-
-Our encoder is frozen and the physical operator is known. This narrows the question to forecasting a pair of elastic states. There is no claim of priority for the use of joint embeddings in seismology.
-
-\key{\textbf{Research gap.} A lower wavefield error could reflect a better prediction of the next state or a better reconstruction of the present one. How much benefit survives when the spatial basis, time integration, correction features and output rule are held fixed?}
-
-We compare the uncorrected propagator, a physically prescribed correction and learned weights. We then reconstruct each corrected forecast two ways. Independent mesh and domain tests establish how the size of these changes compares with uncertainty in the direct calculation.
-
-\turn{GEOLOGICAL SCALE}
-\section{What the synthetic sector represents}
-The first prototype fit all structures into a 640\,m cube. Its salt crest was only about 160\,m deep. Simply increasing the spacing would enlarge the geology while making the wavefield less accurate. We instead define the structures in physical coordinates, select a frequency band for the mesh and reevaluate the same geometry at two spacings.
-
-\subsection{External scale checks}
-The SEG Advanced Modeling (SEAM) Phase I model represents a $35\times40\times15$\,km offshore Gulf of Mexico region. Its elastic property files have intervals of $20\times20\times10$\,m \cite{seam}. Li and colleagues selected a $10.5\times12\times4.5$\,km submodel and started their inversion at 2\,Hz \cite{li}. An inversion starting frequency and a Ricker peak serve different purposes. Neither the file spacing nor the published inversion schedule prescribes our propagation grid.
-
-Our experiment represents a smaller, solid, onshore sector. It has no water layer. The coordinates run eastward in $X$, across the sector in $Y$ and downward in $Z$. We generated all units analytically. The published models provide scale and property comparisons. No SEAM cells or field records enter the experiment.
-
-\fig{map}
-\begingroup\capfig{Horizontal slices in R1 using the colors of Figure~\ref{fig:sections}. Both axes are in kilometres. $Y$ increases downward. The dashed square marks the independent 12 and 16\,Hz calculation. It covers a channel margin away from the salt body.}\endgroup
-
-\subsection{What the sampled geology contains}
-Channel sandstone in R1 occurs at 384--608\,m depth. Its median nonzero column thickness is 128\,m. Reservoir sand pinches out between 800 and 1,600\,m. The salt spans 192\,m at the 640\,m crest, 1,152\,m at 1,024\,m depth and 1,344\,m at the lower cut. These are east--west sample-center spans. The last is the maximum and is a poor proxy for a dome-top diameter \cite{bentley}.
-
-The fast basal unit first occurs at 1,728\,m. It represents a stiff lower rock package. The sector ends within the salt structure and resolves neither its source layer nor crystalline basement. For comparison, over 6\,km of strata overlie the source salt in the Tatum dome region \cite{eargle}. We omit caprock and continuous compaction trends. Reflection amplitudes have no site calibration.
-
-\turn{ROCK PHYSICS}
-\section{From material properties to elastic forces}
-The simulator assigns each grid point a lithology, two vertical wave speeds, density and three Thomsen parameters \cite{thomsen}. The same table applies at both resolutions. Material contacts change density as well as stiffness, so a transmitted wave encounters changes in both velocity and impedance.
-
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
-\toprule
-\hd{Unit}&$V_{P0}$&$V_{S0}$&$\rho$&$\epsilon$&$\delta$&$\gamma$\\\midrule
-\tablerows{scale/results/rocks.tex}
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Assigned model parameters. Vertical speeds are in m/s and density in kg/m$^3$. The anisotropy parameters are dimensionless. The symmetry axis stays vertical through the folds. Salt is isotropic.}\endgroup
-
-\subsection{What the values mean}
-The assigned salt values fall within the laboratory ranges that Zong and colleagues \cite{zong} report for Gulf salt samples, 4.43--4.75\,km/s for P, 2.46--2.92\,km/s for S and 2.15--2.18\,g/cm$^3$ for density. The sediment and basal values are illustrative elastic end members informed by conventional rock-property ranges \cite{bourbie}. The shale anisotropies are modeling assumptions.
-
-The shallowest rock has $V_{S0}=1{,}280$\,m/s. This choice excludes soft sediments. For comparison, the SEAM elastic simulations used a 600\,m/s minimum shear speed \cite{seam}. At that lower speed the 32\,m grid would supply only 3.75 intervals per wavelength at 5\,Hz. The mesh design cannot be transferred unchanged to that model.
-
-\subsection{How each unit generates a restoring force}
-For displacement $\up$ and body force $\boldsymbol f$,
-\begin{equation}
- \rho\,\ddot u_i=\partial_j(C_{ijkl} e_{kl})+f_i,\qquad
- e_{kl}=\tfrac12(\partial_k u_l+\partial_l u_k).
-\end{equation}
-In Voigt notation $C_{33}=\rho V_{P0}^2$, $C_{44}=\rho V_{S0}^2$, $C_{11}=(1+2\epsilon)C_{33}$, $C_{66}=(1+2\gamma)C_{44}$ and $C_{12}=C_{11}-2C_{66}$. We use the positive root
+\sub{First learn what to predict}
+At 4,096 sites per training shot, sample single-component traces every 40\,ms. The context encoder maps ten samples to six features through 48 hidden units. A 32-unit predictor estimates the next code. For a batch $B$ the objective is
 \[
- C_{13}=\sqrt{(C_{33}-C_{44})(C_{33}-C_{44}+2\delta C_{33})}-C_{44}.
+ \mathcal L=\frac{1}{6|B|}\sum_{i\in B}\|h(g(a_i))-\operatorname{sg}[\bar g(b_i)]\|^2+
+ \tfrac1{12}\|\operatorname{Cov}_B(g(a))-I\|_F^2 .
 \]
-All ten stiffness matrices pass a positive-definiteness check. A smooth displacement across a sharp contrast may generate spatially complex forces. This is the physical motivation for the learned correction.
+The stop-gradient operator $\operatorname{sg}$ holds targets fixed for each update. Target weights follow an exponential moving average (EMA) $0.975\bar\theta+0.025\theta$ after each optimizer step. The covariance term discourages constant codes. Across three seeds the validation covariance has effective rank 5.83--5.85 out of six. Prediction MSE divided by target variance is 0.56--0.62 versus 1.40--1.45 with mismatched targets. Full training traces provide root-mean-square (RMS) normalization, so this offline check does not demonstrate causal forecasting.
 
-\turn{SPATIAL SAMPLING}
-\section{Which wavelengths can the mesh carry?}
-The shortest wavelength depends on the slowest relevant wave and the highest frequency we aim to preserve. Using the peak frequency alone can hide shear-wave dispersion. For an ideal Ricker pulse, the spectral amplitude divided by its peak is $r^2\exp(1-r^2)$ at $r=f/f_0$. We use $f_b=2.78 f_0$, where this ratio is approximately 0.0092. This is a design threshold. The pulse has no hard cutoff.
+\sub{Then fit a forward model}
+For a predicted packet $p$, reference $y$ and stabilized training RMS $s$, use the discrepancy $s[\bar g(p/s)-\bar g(y/s)]$. The encoder is frozen. Its features guide fitting, and neither teacher nor reference is needed for inference. We compare against raw waveform training and against features learned by predicting future samples directly. Unlike a learned latent dynamics network \cite{pdejepa}, the tested JEPA pretraining head never advances a seismic shot.
 
-\subsection{A screen for spatial resolution}
-Moczo, Kristek and Halada \cite{moczo} recommend six intervals per minimum S wavelength for the fourth-order staggered interior scheme they analyzed. We check
+\sub{How can a frozen teacher change a forecast?}
+Write $e=p-y$ and $H=D\bar g(y/s)$. For a small error and fixed $s>0$, Taylor expansion gives
 \[
- N_\lambda=\frac{v_{\min}}{h f_b}\geq 6,\qquad
- h_{\max}=\frac{v_{\min}}{6 f_b}.
+  s^2\|\bar g(p/s)-\bar g(y/s)\|^2=e^\mathsf T H^\mathsf T H e+O(\|e\|^3).
 \]
-We sample the eigenvalues of the Christoffel matrix over 9,001 polar angles from vertical to horizontal in every rock. The slowest phase speed is 1,280\,m/s and the fastest is 5,201\,m/s. At $f_0=1.8$\,Hz the screen permits $h\leq42.63$\,m. At 16\,Hz it permits only $h\leq4.80$\,m. Surface waves and sharply varying interfaces require additional checks.
+The encoder can change which waveform errors training emphasizes. Its local metric has rank at most six in a ten-dimensional packet. A direction invisible to this loss at first order can still matter to a geophysicist. This motivates the raw-waveform and averaged-metric controls.
+\turn{METHODS}
+\section{What evolves in each model?}
+\sub{A. Independent temporal modes at each output site}
+Given the geological grid and the source, we form 21 features at each output point. They include depths, distance, source frequency and approximate P and S travel times based on material samples at 16 midpoints along the direct segment. A network with three 96-unit hidden layers and 51,776 parameters estimates complex amplitudes. Known pulse weights, geometrical spreading and two travel-time phase priors modulate the estimates.
 
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
-\toprule
-\hd{Configuration}&$h$ (m)&$f_0$ (Hz)&$N_0$&$N_\lambda$&\hd{Phase at peak}&\hd{At edge}\\\midrule
-Original &13.33&12&5.63&2.02&$-5.725$&cutoff\\
-Original &13.33&16&4.22&1.52&$-11.304$&cutoff\\
-Sector &32&1.6&25.00&8.99&$+0.001$&$-0.089$\\
-Sector &32&1.8&22.22&7.99&$+0.0003$&$-0.148$\\
-Local window &4&12&26.67&9.59&$+0.001$&$-0.066$\\
-Local window &4&16&20.00&7.19&$-0.0004$&$-0.231$\\
-8 m control &8&16&10.00&3.60&$-0.055$&$-4.122$\\
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Intervals per wavelength at peak ($N_0$) and design edge ($N_\lambda$). The last two columns give signed phase-speed error in percent for a homogeneous axial shear wave. The original scheme used 900\,m/s and a second-order stencil. Cutoff indicates no propagating real-wavenumber solution at that frequency.}\endgroup
-
-\subsection{What changed in the numerical experiment}
-The sector has a larger spacing in metres and a lower frequency band. At 16\,Hz its 32\,m spacing would give fewer than one interval per design-edge S wavelength. We only run that frequency on a local finer mesh. Keeping the original 900\,m/s minimum at 16\,Hz would require $h\leq3.37$\,m. A 3.125\,m spacing gives 6.47 intervals in the analytical check.
-
-Numerical sampling and geological resolution are different. At 1.6\,Hz the channel's vertical P wavelength is 1,619\,m. Its 128\,m median thickness spans four cells yet remains well below a quarter wavelength. Recording separate top and base reflections is unlikely even with an arbitrarily fine grid at this bandwidth \cite{kallweit}.
-
-\turn{NUMERICAL REFERENCE}
-\section{The direct elastic calculation}
-We integrate displacement on staggered spatial grids \cite{virieux,graves}. Each component sits half a cell from the material point in its own direction. Normal stresses use the material-point stiffnesses. At shear locations we take a harmonic mean of four adjoining shear moduli. Density at a displacement point is the arithmetic mean of its two neighbors.
-
-\subsection{Interior stencil and time integration}
-With $\dx=h$, the derivative from integer to half positions is
+For a force, five cylindrical tensor channels map the applied components to motion. Section~\ref{sec:tensor} tests this restriction. For a moment source we approximate spatial derivatives by combining force predictions translated by $\pm40$\,m along each active axis. A general double couple can therefore cost six evaluations. At each point and component, 16 complex coordinates evolve over $T=2.8$\,s as
 \[
- (D^+u)_{i+1/2}=\frac{1}{h}\left[\frac98(u_{i+1}-u_i)-\frac1{24}(u_{i+2}-u_{i-1})\right].
+ z_j(t+\dt)=e^{2\pi i j\dt/T}z_j(t),\qquad
+ \widehat u(t)=\Re\sum_{j=1}^{16}z_j(t).
 \]
-The paired fourth-order strain and stress derivatives are negative transposes in the interior. Time integration is centered and second order. Writing $-\K$ for the raw acceleration operator scaled by $\dt^2$, the source-free interior update is
-\[
- \up_{n+1}=2\up_n-\K\up_n-\up_{n-1}.
-\]
-A plane-stress surface row and a lower-order near-surface closure implement the traction-free top. We use local one-way updates on the other five faces \cite{clayton}. Appendix~\ref{sec:domain} checks their limitations. Physical-volume scores exclude exterior samples. The encoder and training loss include the padded state.
+We evaluate powers of these rotations in a batch. The network learns the initial amplitudes. The rotations are prescribed and do not exchange information across locations. The state compresses time at each site. Extending it beyond $T$ repeats the signal. The JEPA version combines waveform and frozen-target mean squared error with equal weights.
 
-The physical array is $96\times96\times80$, padded to $128\times128\times96$. Dimensions report the cell footprint $Nh$. The last integer positions are $X=Y=3{,}040$\,m and $Z=2{,}528$\,m. We use $\dt=2.5$\,ms. Halving both $h$ and $\dt$ preserves the ratio $v\dt/h$ and doubles the step count and multiplies the total number of cell updates by sixteen.
+\sub{B. A spatial solver with a fitted correction}
+A reduced lattice uses 64\,m horizontal and 32\,m vertical spacing. Two displacement states and an internal variable evolve over 700 steps of 4\,ms. With horizontal dilatation $d$ in stencil units, $h_{n+1}=h_n+0.16(d_n-h_n)$. A fitted multiple of $C_{11}(d_n-h_n)$ corrects both horizontal normal stresses. The remaining eleven shared coefficients adjust material averaging, derivative weights and dispersion. This model retains elastic interactions on the lattice. It requires a reduced spatial solve for each shot.
 
-\subsection{What the dispersion calculation tests}
-In a homogeneous interior, set $q=kh/2$ and $c=v\dt/h$. For the axial shear mode,
-\[
- \sin(\pi f\dt)=c\,S(q),\qquad
- S(q)=\tfrac98\sin q-\tfrac1{24}\sin(3q).
-\]
-We solve for $q\in[0,\pi/2]$. The phase and group speeds relative to $v$ are $\pi f h/(qv)$ and $S'(q)/\cos(\pi f\dt)$. The original second-order stencil has $S(q)=\sin q$. At the sector's upper design frequency the slow axial shear wave has a group-speed error of $-0.78\%$.
+We perturb each coefficient separately for every development shot. One bounded ridge fit to the resulting sensitivities estimates a common correction. The JEPA version linearizes its frozen embedding at each predicted packet. The waveform control uses the same perturbations. Evaluation runs the complete nonlinear dependence of the solver on the fitted coefficients.
 
-The interior Courant indicator $\sqrt{3}\,(7/6)\,v_{\max}\dt/h$ is 0.821. We check the actual three-dimensional kernel against the discrete Christoffel matrix for axial and oblique plane waves. We test mass-weighted reciprocity of the raw stiffness separately from the outgoing update. These checks do not bound the effects of interfaces or certify stability for arbitrary geology.
-
-\turn{REDUCED DYNAMICS}
-\section{What compression discards}
-\subsection{A common coordinate system}
-We use a separable, regularized form of proper orthogonal decomposition (POD) \cite{pod}. For each axis we sample lines from four contexts per shot in T1--T4. We pool uncentered second moments, normalize each field and context by its own trace and penalize first differences to favor smooth modes. All three components use the same spatial basis. We freeze it before fitting the predictor.
-
-Let $D$ synthesize a displacement from its tensor-product coefficients and $E=D^\mathsf{T}$ analyze it. With $E D=I$, the projection onto the retained space is $\Pi=D E$, and $Q=I-\Pi$ projects onto the omitted space. The full state and its embedding are
-\begin{equation}
- s_n=\begin{bmatrix}\up_n\\ \boldsymbol b_n\end{bmatrix},\qquad
- y_n=\E s_n=\begin{bmatrix}z_n\\ v_n\end{bmatrix},\qquad
- \E=\operatorname{diag}(E,E),\quad \D=\E^\mathsf{T}.
-\end{equation}
-We keep $48\times48\times36$ coefficients per component. The recurrent pair holds $6\times48^2\times36=497{,}664$ numbers compared with $6\times128^2\times96=9{,}437{,}184$ in a padded restart. The ratio is 18.96. This counts only the state carried between forecast intervals. We still allocate full-size temporary fields and apply full-grid stencils.
-
-\subsection{The missing term in the forecast}
-Let $\F$ advance the full state through sixteen source-free steps. Set $\Q=I-\D\E$ and write $s_n=\D y_n+r_n$, where $r_n=\Q s_n$. Linearity at a fixed medium gives the exact identity
-\begin{equation}
- y_{n+16}=\underbrace{\E\F\D y_n}_{\text{propagation of retained motion}}
-          +\underbrace{\E\F r_n}_{\text{influence of omitted motion}}.
- \label{eq:closure}
-\end{equation}
-The first term defines the uncorrected prediction $P_0y_n$. The second term is unknown once compression has discarded $r_n$. Even a perfect time integrator for the first term cannot restore it.
-
-\subsection{When would the retained state be sufficient?}
-Two complete states $s$ and $s+r$ have identical embeddings whenever $\E r=0$. Their future embeddings differ by $\E\F r$. Thus one deterministic map can advance \emph{every} state exactly from its embedding if and only if $\E\F\Q=0$. Necessity follows from this pair of states. Sufficiency follows directly from equation~\eqref{eq:closure}.
-
-This condition concerns all possible initial states. Realizable shots occupy a smaller set. A predictor can exploit regularities in that set to estimate the missing contribution. It cannot identify arbitrary omitted motion. In particular, the unresolved state itself evolves as $r_{n+16}=\Q\F\D y_n+\Q\F r_n$, which explains why a history of embeddings could help.
-
-\turn{THE CORRECTION OPERATOR}
-\section{Building a correction from elastic forces}
-\subsection{Start with the forces the basis cannot carry}
-Let $x$ encode either displacement or backward difference. Set $K'=B\K$, where $B$ zeros the rows advanced by the one-way rule. This avoids interpreting forces across the outer termination as unresolved geology. For each remaining active component, $d_i$ sums its normal and two shear stiffnesses times $\dt^2/(\rho_i h^2)$. Set $M_{ii}=0$ on excluded rows. Elsewhere use the scale below.
-
-\begin{equation}
- M_{ii}=0.21/d_i,\qquad
- h_1(x)=-Q M Q K' D x,\qquad
- h_{j+1}(x)=(I-Q M Q K')\,h_j(x).
- \label{eq:features}
-\end{equation}
-The first projection isolates the unresolved force. Spatially variable scaling can put some of it back into the retained space. The outer projection removes that component. In particular $E h_j=0$ for every $j$. The four responses are computed afresh from the geometry and current state.
-
-\subsection{A physical interpretation of fixed weights}
-Imagine holding the retained displacement constant and relaxing the omitted part toward local force balance. Starting from $r^{(0)}=0$, take the iteration
-\begin{equation}
- r^{(j+1)}=r^{(j)}-Q M Q K'\big(Dx+r^{(j)}\big).
-\end{equation}
-Subtracting adjacent iterates shows that $r^{(j)}-r^{(j-1)}=h_j$. Four unit weights therefore reproduce four steps of this projected relaxation. A traveling wave has inertia, and static balance may be an imperfect guide. We let the data choose a different combination of the same four increments.
-
-\subsection{Eight numbers determine the correction}
-Write $H_a x=\sum_{j=1}^4 a_j h_j(x)$ and define $H_b$ similarly. The two weight vectors act independently on the displacement and difference embeddings. With $\mathcal H_\theta=\operatorname{diag}(H_a,H_b)$ and $\theta=(a,b)$, the reduced propagator is
-\begin{equation}
- \boxed{\quad \pp=\E\F(\D+\mathcal H_\theta)
-                  = P_0+\E\F\mathcal H_\theta .\quad}
- \label{eq:map}
-\end{equation}
-The second expression identifies the learned correction to the operator. The first evaluates the sum with a single sixteen-step propagation. The mapping is linear in the wavefield for fixed geology. All training shots share the same weights. The stiffnesses themselves remain prescribed.
-
-\key{\textbf{One forecast interval.} Decode the two embeddings, add their weighted unresolved responses, advance both fields by 40\,ms and encode again. Retain the new pair. A user can display either $Dz$ or $Dz+H_a z$ without changing the next predicted embedding.}
-
-
-\turn{TRAINING AND VALIDATION}
-\section{Fitting the predictor}
-Each training example starts with a reference pair $(\up_n,\boldsymbol b_n)$. Encode it to $y_i$ and encode the corresponding state 40\,ms later to $(z_i^*,v_i^*)$. The target is a future simulation state. There are no interpreted horizons, arrival picks or facies labels in the loss.
-
-\subsection{Training in the space of coefficients}
-Write $(\widehat z_i,\widehat v_i)=\pp y_i$. We minimize
-\begin{equation}
- \mathcal L(\theta)=\frac{1}{2N}\sum_{i=1}^N
- \left[
- \frac{\norm{\widehat z_i-z_i^*}_2^2}{\norm{z_i^*}_2^2}
- +\frac{\norm{\widehat v_i-v_i^*}_2^2}{\norm{v_i^*}_2^2}
- \right]+\lambda\norm{\theta}_2^2.
- \label{eq:fit}
-\end{equation}
-The two denominators prevent the larger displacement signal from overwhelming its much smaller backward difference. All target norms in the experiment are nonzero. Each pair has equal weight, regardless of its absolute amplitude.
-
-For a fixed pair, equation~\eqref{eq:map} is affine in the eight weights. Propagating each response separately supplies a column of the design matrix. Scale the displacement and difference rows by their respective target norms and by $1/\sqrt{2N}$. Let $A$ stack these scaled columns and $d$ stack the equivalently scaled target minus baseline. The solution satisfies
-\begin{equation}
- (A^\mathsf{T}A+\lambda I)\theta=A^\mathsf{T}d,\qquad
- \lambda=10^{-2}\,\mathrm{tr}(A^\mathsf{T}A)/p ,
-\end{equation}
-where $p$ is the number of fitted coefficients. The solver accumulates small Gram matrices. No gradient backpropagation through the time history is required.
-
-\subsection{What was fitted}
-We use four contexts per training shot, at 0.80, 1.04, 1.28 and 1.52\,s. Each contributes one 40\,ms target. Across these 48 examples the square root of the unpenalized prediction term is \TrainZero\% for zero weights, \TrainFixed\% for unit weights and \TrainFit\% for the fitted coefficients.
-
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-\hd{Input to correction}&$j=1$&$j=2$&$j=3$&$j=4$\\\midrule
-\tablerows{scale/results/parameters.tex}
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Shared regression coefficients. The two rows multiply four unresolved responses each. These numbers have no separate interpretation as elastic constants.}\label{tab:weights}\endgroup
-
-The feature Gram matrix has condition number $\CondRaw$, falling to $\CondReg$ after adding $\lambda=\RidgeValue$. We kept the relative penalty of 0.01 from the previous experiment. We excluded three diagnostic cases V1--V3 from fitting. Their fitted forecasts with detail have volume errors between \ValLow\% and \ValHigh\%. We exclude these cases from all evaluation medians.
-
-\turn{TRAINING CONTROLS}
-\section{How much flexibility is needed?}
-The four pairs from a single shot are correlated. We therefore omit an entire shot at a time from T5--T12. We refit on the other 11 shots and predict the four withheld targets without updating the basis. Keeping T1--T4 in every fold ensures that a held shot never helped construct the encoder.
-
-\subsection{Restricting the correction}
-A single gain scales all eight responses equally. A shared model uses the same four coefficients for displacement and difference. The displacement-only model zeros the four difference weights. All fitted variants penalize the squared norm of the expanded eight-vector, with $\lambda=0.01\,\mathrm{tr}(A^\mathsf{T}A)/8$ computed from each training fold.
-
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-\hd{Correction}&\hd{Free weights}&\hd{Training (\%)}&\hd{Held shots (\%)}\\\midrule
-\tablerows{scale/results/ablation_models.tex}
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Root mean square of the two normalized embedding errors in equation~\eqref{eq:fit}, without the penalty. Training pools 48 pairs. The last column pools 32 predictions from eight held shots. All targets are one step ahead.}\endgroup
-
-\subsection{Sensitivity to regularization}
-The response columns can be highly correlated. To show the trade-off, we vary the multiplier of $\mathrm{tr}(A^\mathsf{T}A)/8$ for the eight-parameter fit, keeping the same folds. The fitted four-weight displacement model comes close to the eight-weight model on held shots. A smaller penalty improves one-step error while increasing the coefficient norm.
-
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrr@{}}
-\toprule
-\hd{Multiplier}&\hd{Full-fit weight norm}&\hd{Held shots (\%)}\\\midrule
-\tablerows{scale/results/ablation_ridge.tex}
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{The experiment retains the inherited multiplier 0.01. The sweep measures sensitivity and does not establish which choice gives the best long forecast.}\endgroup
-
-Repeated prediction can amplify a response that looks harmless after one step. Selecting the multiplier for a longer record would require a separate rollout validation set and a stability assessment beyond the measured time interval.
+\sub{C. A Fourier neural correction}
+A 24,240-parameter temporal Fourier neural operator (FNO) uses the tuned reduced solution, material features and traces at the central site and six neighbors. Two spectral layers mix temporal bins 0--17 after zero padding to 90 samples. Training uses 3,200 AdamW updates. The network corrects the complete predicted volume record. It does not supply a corrected receiver line. This specific comparator differs from a source-to-field spatial FNO.
 
 \turn{EXPERIMENTAL DESIGN}
-\section{Testing an autonomous forecast}
-\subsection{Sources and acquisition geometry}
-We start from rest at $-0.8$\,s. A Ricker pulse peaks at zero and we apply no forcing at or after 0.8\,s. A force acts along one coordinate with a Gaussian spatial envelope of standard deviation 72\,m. The radial body force points outward at the positive Ricker peak, proportional to the negative gradient of the Gaussian. Its finite width also filters short wavelengths. We sample each component at its staggered position and scale acceleration by inverse density. Amplitudes are in arbitrary units.
+\section{A new medium and a new source}
+We generate every experiment numerically. The $3.072\times3.072\times2.560$\,km physical block contains $96\times96\times80$ cells at 32\,m spacing. The reference uses a fourth-order staggered interior spatial stencil and second-order time stepping \cite{graves,moczo}. A traction-free top and approximate outgoing conditions at the padded sides and base complete the model. Starting from rest at $-0.80$\,s, we take 1,120 steps of 2.5\,ms.
 
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrl@{}}
-\toprule
-\hd{Cases}&\hd{Source and peak}&$X$&$Y$&$Z$&\hd{Geology controls}\\\midrule
-N1 & Z force, 1.6 Hz &1984&1472&416&840, 140, 200, 320\\
-N2 & Y force, 1.8 Hz &1088&1280&320&0, 0, 480, 280\\
-N3 & Radial, 1.8 Hz &1600&1024&384&0, 300, 115, 530\\
-R1--R3& Z force, 1.6 Hz &1024&1856&384&A, B, C\\
-R4--R6& X force, 1.8 Hz &1536&1344&320&A, B, C\\
-R7--R9& Radial, 1.8 Hz &1536&1536&384&A, B, C\\
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Distances in metres. The controls set salt size, fault throw, fold relief and channel width. The three repeat structures use A $(760,180,220,460)$, B $(0,285,130,620)$ and C $(0,0,460,345)$. The controls parameterize curved surfaces and need not equal their largest measured dimensions.}\endgroup
-
-N1--N3 are additional structures excluded from fitting and the V diagnostics. R1--R9 repeat three structures under three source configurations. Each row of three holds the source fixed. Across rows, location, polarization and sometimes frequency change together. These exploratory runs were inspected during development. They are neither independent samples of field geology nor a blind test.
-
-\subsection{Five outputs from three trajectories}
-The reference continues from the full state. Each predictor starts from the same encoded pair at 0.80\,s and receives no further input from the reference. There are 30 forecast intervals, each with 16 substeps. The last output occurs 1.2\,s after the restart.
-
-\begin{itemize}
-\item \textbf{None} uses only the projection, propagation and encoding map $P_0$.
-\item \textbf{Fixed} uses four unit increments on each field. \textbf{Fitted} uses Table~\ref{tab:weights}. Both first report the same linear reconstruction $Dz$.
-\item \textbf{Fixed + detail} and \textbf{Fitted + detail} reconstruct $Dz+H_a z$ from their respective predicted coefficients. Switching this output rule leaves the next embedding unchanged.
-\end{itemize}
-
-We record the vertical displacement at 96 receivers from $X=0$ to 3,040\,m along $Y=1,536$\,m at 160\,m depth. We average the adjacent staggered vertical samples. This buried line illustrates what a restricted observation can miss.
-
-\turn{GEOLOGICAL OVERLAP}
-\section{How different are the test models?}
-The 12 evaluation shots occupy six distinct material volumes. The three R geometries each support three source configurations. Repeating a shot design across geometries helps isolate the effect of a change in structure. Repeating the geometry across sources reveals the effect of illumination.
-
-For each evaluation volume $m$ we count the physical nodes whose material labels differ from a training model $m_k$. We report the closest of the 12 training volumes using
+A Ricker pulse with peak at time zero multiplies a smoothed force density proportional to
 \[
- d(m)=\min_{k\in\mathrm{T}}\frac{1}{96\cdot96\cdot80}
-   \sum_{\boldsymbol x}\mathbf 1\{m(\boldsymbol x)\ne m_k(\boldsymbol x)\}.
+  \left(\mathbf f+M\mathbf r/\sigma\right)
+  \exp\big(-\|\mathbf r\|^2/(2\sigma^2)\big),\qquad
+  \mathbf r=\mathbf x-\mathbf x_s,\quad\sigma=72\,{\rm m}.
 \]
-The comparison ignores the acquisition geometry. It counts a shale--sand change and a shale--salt change equally and gives no extra weight to illuminated contacts.
+Here $\mathbf f$ specifies a force, while $M$ specifies a moment. For a double couple, $M=(\mathbf a\mathbf b^\mathsf T+\mathbf b\mathbf a^\mathsf T)/\sqrt2$ with orthonormal directions. This trace-free shear source is absent from development. A rotated force lies in the span of the training directions.
 
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
-\toprule
-\hd{Evaluation}&\hd{Closest training}&\hd{Changed nodes}&\hd{Change (\%)}\\\midrule
-\tablerows{scale/results/ablation_geology.tex}
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Nearest training geometry by material mismatch among 737,280 native sites. Each row represents a distinct test volume.}\endgroup
+\begingroup\tbl
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule\hd{Partition}&\hd{Medium and loading}&\hd{Ricker peaks (Hz)}\\\midrule
+T1--T6 & Six basin variants, five axial forces and one radial load & 1.60, 1.80\\
+V1--V2 & Two further basins for model selection & 1.60, 1.80\\
+X01--X04 & Extensional rifts with normal and cross faults & 1.40, 1.50, 1.95, 2.10\\
+X05--X08 & Salt canopy, feeder and sediment drape & Same four\\
+X09--X12 & Imbricate thrusts and inclined beds & Same four\\\bottomrule
+\end{tabularx}\par\endgroup
+\captab{Primary split. Each test family contains two rotated forces and two double couples at new positions. A new structural formula and changes to the ten rock types jointly perturb geometry and material properties.}
 
-The first R geometry shares nearly 99\% of its labels with T11. Even the largest mismatch in this table is below 9\%. N1 places the source center in channel sandstone. The other evaluation centers fall in marine shale. A finite-width source may also sample a neighboring unit.
+Each test grid differs from its nearest development grid at 53--61\% of lithology labels. The source spectra overlap despite the change in peak frequency. We assess \emph{joint} transfer. We cannot attribute an individual error to one changed factor in isolation.
 
-\subsection{A horizontal symmetry check}
-VTI elasticity is invariant under exchange of the horizontal axes if the material map, source and displacement components transform together. We exchange $X$ and $Y$ in the R1 volume and source position, initially retaining the original encoder and weights. The closest training volume now differs at \AxisChange\% of sites.
+\sub{What enters the score?}
+For each shot we compare predicted and reference arrays using $E=\|\pv-U\|_F/\|U\|_F$. The primary array covers three components, 89,856 sites at 64\,m spacing and 70 frames at 40\,ms intervals. A second product samples vertical displacement at 96 receivers every 20\,ms along $y=1{,}536$\,m at depth 160\,m. The late window $(0.80,2.00]$\,s has its own normalization. We take medians over shots. One energetic arrival can dominate a shot's norm.
 
-After undoing the permutation on the common 64\,m lattice, the direct displacements differ by \AxisFD\% and the fitted fields with detail by \AxisFit\%. We then exchange the two horizontal basis matrices as well, keeping the eight learned weights fixed. The discrepancy falls to \AxisAligned\%. The orientation of the basis therefore explains most of the difference.
+\note{The study uses low-frequency synthetic solids and a fixed VTI axis. Test references enter only evaluation and diagnostic analyses. The \repo{transfer/PROTOCOL.md}{analysis plan} is internal, without independent preregistration.}
 
-This is a test of consistency under relabeling. A new geology at an unknown orientation still presents a prediction problem. With the original basis the exchanged case has \AxisNative\% native volume error against its own direct reference. Neither run enters a group median.
+\turn{PRIMARY RESULTS}
+\section{Speed, accuracy and attribution}
+\rows{lrrrrr}{paper/results/main}
+\captab{Median relative errors (\%) on the twelve X shots. Late refers to the late volume. Line is the full vertical gather. Timing uses one force and two double couples, X01, X08 and X10. Speedup is the median of the three within-shot ratios of reference time to method time. Dashes indicate the reference or an unavailable product.}
 
-\turn{FORECAST RESULTS}
-\section{Did the learned correction help?}
-For output indices $\mathcal T$ from 0.84 through 2.00\,s, we report the percentage
-\begin{equation}
- \mathcal R(\widehat{\up},\up^*)=100\sqrt{\frac{\sum_{n\in\mathcal T}\norm{\widehat{\up}_n-\up_n^*}_2^2}
-                         {\sum_{n\in\mathcal T}\norm{\up_n^*}_2^2}} .
- \label{eq:score}
-\end{equation}
-Both sums include the three native displacement components throughout the physical sector. The denominator uses the direct simulation on the same mesh. Pooling squared samples emphasizes high-amplitude arrivals. The median gives each shot equal weight.
+\sub{What the timing establishes}
+The fixed reduced solver saves a factor of $14.80$ without learning. Modal JEPA runs $45.59\times$ faster than direct FD but exceeds the 100\% error of predicting zero motion on seven shots. Its waveform control is comparably fast.
 
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
-\toprule
-&\multicolumn{3}{c}{\hd{Linear reconstruction}}&\multicolumn{2}{c}{\hd{With detail}}&\hd{Line}\\
-\cmidrule(lr){2-4}\cmidrule(lr){5-6}
-\hd{Shot}&None&Fixed&Fitted&Fixed&Fitted&Fitted + detail\\\midrule
-\tablerows{scale/results/cases.tex}
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Relative errors in percent against the 32\,m direct solution. The final column pools only the vertical receiver gather. All other columns score the volume.}\endgroup
+On an Apple Silicon CPU with resident weights we time feature or grid assembly, propagation and reconstruction. FNO includes the coarse solve. We exclude startup, transfers, serialization and scoring. After warmup each model runs twice per shot, direct FD once. Timing differences between identical graphs can reflect noise.
 
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
-\toprule
-\hd{Median (\%)}&None&Fixed&Fitted&Fixed + detail&Fitted + detail\\\midrule
-\tablerows{scale/results/groups.tex}
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Group medians computed before rounding. The 12 evaluation configurations share one geological generator and one rock table.}\endgroup
+\sub{What changes when we change the target?}
+For each pair report $100(1-E_{\rm JEPA}/E_{\rm control})$. A positive gain favors JEPA. The primary criterion was a 5\% median paired reduction, a positive median in every family and no increase in median late volume or receiver error against waveform training. A claim of superiority also requires beating competitive methods at comparable cost.
 
-With linear reconstruction, fitting reduces volume error on \WinCount{} of 12 shots, yet the group median rises from \MedianFixed\% to \MedianFit\%. These statements are compatible because the median is computed separately for each method. With detail enabled the median falls from \MedianBaseDetail\% to \MedianFitDetail\%. This comparison changes both prediction and reconstruction.
+\rows{lrrrrrr}{transfer/results/pairs}
+\captab{Paired gains (\%). EMA denotes JEPA training with a moving-average target, field denotes waveform training, and future denotes direct-future pretraining. The 95\% percentile intervals use 10,000 paired bootstrap draws within families. Wins are out of twelve.}
 
-For the fitted output with detail, the median error at 2.00\,s is \MedianLast\%. The largest frame error is \PeakError\% on \PeakShot{} at \PeakTime\,s. A large relative error can coincide with weak reference energy. All medians exclude V1--V3.
+\key{Both primary comparisons miss the criterion. Spatial JEPA beats the FNO on six shots. The spatial waveform control has lower median error than both.}
 
-\turn{PAIRED COMPARISONS}
-\section{How large is the gain on each shot?}
-The difference of two medians need not equal the median of the paired differences. Match the fixed and fitted runs by shot and readout. For errors $e_F$ and $e_L$ in percent, the absolute improvement is $e_F-e_L$ percentage points and the relative improvement is $100(1-e_L/e_F)$ percent. Positive values favor the fitted weights.
+\turn{WAVEFORM DIAGNOSIS}
+\section{Would correcting the amplitude suffice?}
+\noindent\makebox[\linewidth]{\includegraphics[width=.938\linewidth]{transfer/results/sections.pdf}}
+\capfig{Vertical displacement at 0.80\,s on the nearest sampled $y$ plane. Gold dots project the sources 32\,m onto the section. Each row shares one linear amplitude scale. The projected JEPA column uses the reduced spatial solver. Modal EMA uses independent oscillators. The annotated errors apply only to this frame and plane.}
 
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-\hd{Measurement}&\hd{Improved}&\hd{Points}&\hd{Relative (\%)}&\hd{Range (\%)}\\\midrule
-\tablerows{scale/results/ablation_pairs.tex}
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Paired effects across 12 shots. Points and Relative give median changes. The last column spans the smallest and largest relative gains. A negative value means fitting increased the error.}\endgroup
-
-N2 shows why a readout control matters. With a common linear decoder the fitted prediction increases volume error from \NTwoFixed\% to \NTwoFit\%. With detail enabled, the error falls from \NTwoFixedDetail\% to \NTwoFitDetail\%. Judging the propagation from the second pair alone would reverse the conclusion for this shot.
-
-\subsection{Can a good gather hide a weak trace?}
-Scoring a full gather weights each receiver in proportion to its squared reference amplitude. For each vertical trace we instead divide the error norm over 30 outputs by that trace's reference norm. This gives each trace one vote, including receivers with weak amplitudes. All reference norms are nonzero.
-
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
-\toprule
-&&\multicolumn{2}{c}{\hd{Median (\%)}}&\multicolumn{2}{c}{\hd{90th (\%)}}&\multicolumn{2}{c}{\hd{Maximum (\%)}}\\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
-\hd{Readout}&\hd{Improved}&Fixed&Fitted&Fixed&Fitted&Fixed&Fitted\\\midrule
-\tablerows{scale/results/receivers.tex}
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Distribution across 1,152 traces from 12 shots and 96 receivers per shot. Improved counts matched traces. Extremes in separate columns can occur at different locations.}\endgroup
-
-The median gather error with detail moves from \LineFixed\% to \LineFitted\%. A volume score alone would conceal the deterioration. Neighboring receivers share arrivals and shots share structures. Treating them as independent trials would exaggerate precision. A field evaluation would also separate timing, polarity and amplitude errors by wave mode and offset.
-
-\turn{INTERPRETATION}
-\section{Where the improvement comes from}
-On the full padded grid the orthogonality of the decoder gives a useful error decomposition. Let $z^*=E\up^*$, $r^*=Q\up^*$ and use $\widehat z$ for the forecast. Since $D$ has orthonormal columns and $E H_a=0$,
+As a retrospective check, let $g=\|\pv\|/\|U\|$ and let $c$ be the cosine between the two vectorized volumes. Expanding the squared norm gives $c=(1+g^2-E^2)/(2g)$. The least possible error after fitting one nonnegative gain to each prediction using its \emph{reference} is
 \[
- \norm{D\widehat z+H_a\widehat z-\up^*}^2
-   =\norm{\widehat z-z^*}^2+\norm{H_a\widehat z-r^*}^2 .
+   \min_{\alpha\ge0}\frac{\|\alpha\pv-U\|}{\|U\|}
+      =\sqrt{1-\max(c,0)^2},\qquad \alpha_*=\max(c,0)/g.
 \]
-For a linear reconstruction, the second term is $\norm{r^*}^2$. This error floor can mask substantial differences between predictions. Cropping to the physical domain or selecting one receiver breaks the orthogonality in this identity. We therefore measure errors directly in each space.
+\rows{lrrrrr}{paper/results/alignment}
+\captab{Medians for the primary modal JEPA forecasts. Errors are percentages. The reference-informed gain is an optimistic diagnostic bound. It is never used to make a forecast.}
 
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-\hd{Displacement embedding (\%)}&None&Fixed&Fitted\\\midrule
-\tablerows{scale/results/modal.tex}
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Median across shots of each pooled 30-frame displacement-embedding error against the padded reference. This is an autonomous forecast. The one-step training criterion also includes the backward difference.}\endgroup
+X08 has a volume RMS ratio of 1.002 and 65.10\% error. The residual after optimal scaling can include arrival timing, relative amplitudes, polarization and spatial errors. A single global gain cannot restore this waveform.
+\turn{LIMIT I \enspace / \enspace TIME}
+\section{Can any training loss close the gap?}
+The oscillator decoder imposes a restriction before any weights are chosen. Each trace is a linear combination of sine and cosine pairs at $j/T$, $j=1,\ldots,16$. It has no constant term. Neither a richer geological encoder nor more training changes that output space.
 
-\fig{rollout}
-\begingroup\capfig{Relative volume error at each output versus elapsed time since the source peak. The two salt shots share a geology. Dashed blue curves use unit weights. Solid teal curves use fitted weights. Heavy lines include detail. The vertical axis is the same in both panels.}\endgroup
-
-The fitted model reduces displacement-embedding error on \ModalCount{} of 12 shots. For R1, changing only the fitted trajectory's readout changes volume error from \RLinear\% to \RDetail\%. That difference cannot be attributed to the forecast dynamics.
-
-With detail, fitting raises R1 line error from \RLineFixed\% to \RLineFit\%. In all three X-force cases R4--R6, fitting worsens the displacement embedding even as it improves the volume with detail. Source locations also change across groups. The two-period forecast cannot establish long-time stability.
-
-\turn{GRID REFINEMENT}
-\section{How accurate is the reference?}
-The predictor targets the discrete 32\,m evolution. A second simulation of R1 uses $192\times192\times160$ physical cells at 16\,m and a 1.25\,ms step. The source location, wavelet, spatial width, physical extent, padding thickness and output times are unchanged. The generator reevaluates each contact at the new coordinates. All lithology IDs agree at the nested material nodes.
-
-\fig{grid}
-\begingroup\capfig{R1 vertical receiver gathers. The top row changes the propagation mesh and the bottom row changes the forecast method. The two left panels of each row share an amplitude scale. The signed difference on the right has its own annotated gain. Red is positive. Time increases downward.}\endgroup
-
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-\hd{Samples}&\hd{32 vs 16}&\hd{Fitted vs 32}&\hd{Fitted vs 16}&\hd{FD correlation}\\\midrule
-\tablerows{scale/results/comparison.tex}
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Percent differences relative to the second argument and pooled correlation between direct simulations. Fitted includes detail. Volume samples are collocated on a common 64\,m lattice.}\endgroup
-
-At $48\times48\times39$ common points we average adjacent staggered values, including one exterior neighbor at $X=0$ or $Y=0$. Depths span 64--2,496\,m. The forecast differs from its own reference by \ForecastError\%.
-
-Halving only the time step changes the volume by \TimeVolume\% and the line by \TimeLine\%. At the common 1.25\,ms step, halving the spacing changes them by \SpaceVolume\% and \SpaceLine\%. This includes interface sampling and collocation. Two meshes cannot bound the continuum error.
-
-\turn{HIGHER FREQUENCIES}
-\section{A local test at 12 and 16 Hz}
-A full 16\,Hz calculation at 4\,m would require $768\times768\times640$ physical cells before padding. To test these frequencies directly, we select a separate $384\times384\times640$\,m shallow window of R1 starting at $(864,2144,0)$\,m. The window intersects channel sand, shale, siltstone and shallow rock. It does not intersect salt.
-
-The pulse peaks at zero. We apply a vertical force at local $(160,192,160)$\,m with a 12\,m Gaussian width. The 48 vertical receivers run from $X=0$ to 376\,m in 8\,m increments at $Y=192$\,m and $Z=40$\,m. Both grids use 128\,m of padding. Steps of 0.625 and 0.3125\,ms accompany the 8 and 4\,m grids. The deliberately coarse run tests the sensitivity to insufficient sampling.
-
-\fig{local}
-\begingroup\capfig{Direct elastic simulations in the same shallow geology at two Ricker peak frequencies. We record every 5\,ms from 0 through 300\,ms. The 8\,m gather minus the 4\,m gather appears on the right with the stated gain. The receiver coordinate is local to the window.}\endgroup
-
-Relative to the 4\,m gather, the 8\,m result differs by \LocalTwelve\% at 12\,Hz and \LocalSixteen\% at 16\,Hz. Restricting the comparison to 130--300\,ms gives \LateTwelve\% and \LateSixteen\%. The local experiment tests the direct solver only. It supplies no evidence about high-frequency JEPA forecasts or propagation through salt at these frequencies.
-
-\turn{DISCUSSION}
-\section{What has the predictor learned?}
-\subsection{The result depends on the comparison}
-The fitted weights reduce one-step error relative to unit weights. The corresponding 30-step displacement-embedding errors decrease on \ModalCount{} of 12 evaluation shots. With identical linear reconstruction, the median paired reduction in volume error is \LinearGain\%. Allowing the weights to change the reconstruction as well gives \DetailGain\%. On the vertical receiver line, error with detail instead rises by a paired median of \LineIncrease\%. The objective gives no special weight to that buried line.
-
-\subsection{A limit on what we can attribute to JEPA}
-Here both branches use the same frozen orthogonal basis. For the linearly decoded displacement on the entire padded domain, the earlier error decomposition gives
+Let $Q_K$ be the orthogonal projection on the first $K$ nonzero Fourier pairs of the 70 equally spaced output times. The time origin only rotates each pair. For any prediction with $Q_K\pv=\pv$, orthogonality gives
 \[
- \frac{\norm{D\widehat z-\up^*}^2}{\norm{E\up^*}^2}
- =\frac{\norm{\widehat z-E\up^*}^2}{\norm{E\up^*}^2}
- +\frac{\norm{Q\up^*}^2}{\norm{E\up^*}^2}.
+ \frac{\|U-\pv\|_F^2}{\|U\|_F^2}
+ =\underbrace{\frac{\|(I-Q_K)U\|_F^2}{\|U\|_F^2}}_{b_K^2\ \text{(unavoidable)}}
+ +\underbrace{\frac{\|Q_K U-\pv\|_F^2}{\|U\|_F^2}}_{\text{error within the time basis}}.
 \]
-The last term is independent of the predictor. The same identity holds for the backward difference. Thus a full-field regression with that decoder, those denominators and the same penalty has exactly the same minimizer. Replacing the denominators with full-field norms can reweight the examples. Cropping, weighting receivers or learning the decoder can also change the problem.
+We compute $b_K$ directly by summing the energy outside the retained bins over every site and component. The bound applies to each force or moment separately. The exact projected waveform need not be realizable by the trained network.
 
-We replay all 48 training pairs through the fitted predictor and check both the loss decomposition and agreement with the Gram calculation. The clearest gain is in volume reconstruction. It gives no basis for claiming that joint-embedding training outperforms matched field regression.
+\includegraphics[width=\linewidth]{paper/results/basis.pdf}
+\capfig{Retrospective projection limits over twelve reference volumes. Each point is the median of per-shot optimal errors for a specified Fourier span. Including the finite-record mean adds one real coefficient. The horizontal line is the measured median of the spatial waveform control.}
 
-\subsection{Agreement with the simulator}
-The R1 mesh change gives \GridError\% difference, compared with \ForecastError\% for the fitted field with detail against the training mesh. At fixed time step the spatial differences are \EarlySpatial\%, \MiddleSpatial\% and \LateSpatial\% in successive groups of ten frames, each normalized separately. Moving the lateral and lower faces also changes the direct solution by \OuterVolume\%. Neither sensitivity is a bound on physical error.
+\sub{A test that rules out the current decoder}
+At $K=16$, the median floor is \timeFloor\%. Per-shot floors exceed spatial waveform errors on eight shots and FNO errors on nine. Monotonicity of the median means even an ideal fit cannot beat the spatial control's \gridCtrl\% median with this time span. The median paired gain against this control is bounded above by $-10.27\%$. On every shot, bins 1--16 already carry the most energy among all choices of 16 nonconstant Fourier pairs shared across sites and components.
 
-\key{\textbf{Practical implication.} A restart containing 497,664 single-precision coefficients occupies 1.90\,MiB versus 36\,MiB for the full padded restart. The algorithm still applies the full-grid kernel and adds projections and force evaluations. Testing imaging utility requires time and peak-memory benchmarks, adjoint consistency and a comparison of images or gradients.}
+\key{For this benchmark the first admissible crossing requires 20 pairs without a mean, or 15 pairs with one. These are necessary capacity checks for the plotted families. They do not predict the error after training. The bound is specific to the record, sampling and decoder.}
 
-\turn{REPRODUCIBILITY}
-\section{Reproducing and challenging the result}
-\subsection{From geometry to training data}
-The repository includes the geological generator, material table, shot coordinates and the fitted basis. To regenerate the study, run \texttt{bash scale/reproduce.sh} from the repository root. The process builds the native solver, generates the 12 training simulations and accumulates the four context--target pairs per shot. The reference branch never reads the learned weights.
+\turn{LIMIT II \enspace / \enspace POLARIZATION}
+\section{Which force responses are excluded?}\label{sec:tensor}
+An individual force illuminates only one linear combination of the columns of a response tensor. For X01, X05 and X09 we add two orthogonal unit forces at the same source, keeping the pulse and geological grid unchanged. These six extra simulations are used solely for diagnosis.
 
-For each tensor axis, take every fifth line in each transverse coordinate from every displacement component. Treat the current field and its backward difference separately. For each sample matrix $X$ with lines as rows, add $X^\mathsf T X/\mathrm{tr}(X^\mathsf T X)$ to the axis second-moment matrix. Normalize the sum to unit trace. Remove the two inactive termination nodes from each padded end and keep the leading eigenvectors after subtracting $10^{-5}D_1^\mathsf T D_1$, where $D_1$ forms unscaled first differences. Extend the vectors with zeros at the removed nodes.
+Write the three directions as rows of an orthogonal matrix $F$ and the three measured responses as columns of $Y$. For the rotation $R$ from Cartesian to local radial, transverse and depth axes, the numerical response tensor is $G=R(YF)R^\mathsf T$. It includes the wavelet, source smoothing and discretization. The predictor obeys $\widehat G=P\widehat G$. Away from the vertical axis, $P$ acts on any tensor $G$ as follows.
+\[
+ P G=\begin{pmatrix}
+ G_{RR}&0&G_{RZ}\\
+ 0&G_{TT}&0\\
+ G_{ZR}&0&G_{ZZ}
+ \end{pmatrix}.
+\]
+This five-channel structure is natural for cylindrical symmetry \cite{heimann}. It suppresses cross terms involving transverse motion in a laterally heterogeneous Earth. On the vertical axis we additionally set $RZ=ZR=0$ and replace $RR,TT$ by their mean.
 
-\subsection{An independent check without a new simulation}
-Run \texttt{python3 scale/src/verify.py} to check the paired results. The saved Gram matrices allow refitting the eight weights independently. Saved receiver lines allow recomputing each gather error. Squared residual sums and the four R1 gathers allow checking the refinement results. Separate archives contain the paired domain measurements, the horizontal interchange test and the local high-frequency gathers. The repository includes per-frame errors and plotted sections. Recomputing every native volume sample requires the direct runs.
+\sub{Separating time truncation and tensor structure}
+The channel projector $P$ commutes with the time projector $Q=Q_{16}$. For a prediction $\widehat G=PQ\widehat G$, subtract and add $QG$ and $PQG$. The three remaining terms are pairwise orthogonal, giving
+\[
+ \|G-\widehat G\|_F^2=\underbrace{\|(I-Q)G\|_F^2}_{\text{outside time span}}
+ +\underbrace{\|Q(I-P)G\|_F^2}_{\text{excluded in-band channels}}
+ +\underbrace{\|PQG-\widehat G\|_F^2}_{\text{remaining discrepancy}} .
+\]
+\rows{lrrrrrr}{transfer/results/tensor}
+\captab{Percent of the pooled three-force reference norm. Time and channels combine in quadrature to give the joint floor. Field and EMA are actual modal errors under the two training objectives. Excess is the last term's norm for EMA. Numbers refer to a triplet at each site, never to a single force or double couple.}
 
-The offline viewer contains four shots and the numerical comparisons. It encodes display sections with signed 16-bit amplitudes and a separate scale for each residual. Scores are accumulated before this display conversion. Fields are single precision and scalar sums of squares use double precision. The paper's numerical tables and plots are generated from the saved arrays by \texttt{scale/src/figures.py}.
+The joint floor accounts for about 11.6\%, 2.8\% and 0.18\% of the squared EMA error in these triplets. Most error lies inside the representable subspace. Restoring all nine entries alone cannot explain how to estimate their amplitudes. Excluded energy can include numerical grid and boundary effects.
 
-\subsection{Tests that would change the interpretation}
+\note{Pooling over the orthonormal forces also gives the ratio of orientation-averaged squared error to orientation-averaged energy after squaring, since $\mathbb E[\mathbf f\mathbf f^\mathsf T]=I/3$ for uniform directions. This differs from the mean of individually normalized errors.}
+
+\turn{LIMIT III \enspace / \enspace GEOLOGICAL CONTEXT}
+\section{A reflector the predictor cannot see}\label{sec:lens}
+We revisit the opening question. In each of three force cases replace an ellipsoid centered 672\,m below the source with salt. Its semiaxes are 992, 832 and 160\,m. We clip the lateral footprint 128\,m inside the grid. Its top lies 512\,m below the source, beyond the 500\,m load cutoff. All direct-segment features for the receiver line remain bitwise identical.
+
+\includegraphics[width=\linewidth]{paper/results/lens-response.pdf}
+\capfig{X01. The source section at $y=1.248$\,km shows the added salt and the receiver line projected from $y=1.536$\,km. Panels B and C show changes in vertical displacement. Panel D magnifies their difference $20\times$. The color range is $\pm0.25$ simulation units. Dashed time marks indicate 0.80\,s.}
+
+Let $A,B$ be the two reference gathers. A deterministic predictor given the same inputs must return one gather $H$ in both cases. Expanding around their midpoint gives
+\[
+ \|A-H\|^2+\|B-H\|^2=\tfrac12\|A-B\|^2+
+      2\|H-(A+B)/2\|^2.
+\]
+Thus its pooled relative error is at least $\|B-A\|/\sqrt{2(\|A\|^2+\|B\|^2)}$. We also ask whether a method can predict the \emph{change itself}. With $\Delta=B-A$, define $E_\Delta=\|\widehat\Delta-\Delta\|/\|\Delta\|$.
+
+\rows{lrrrrrr}{paper/results/response}
+\captab{Percentages with two denominators. Floor columns use pooled gather energy for the full and late windows. The last four columns report full-record change error $100E_\Delta$. All predictions use frozen weights.}
+
+\key{The modal model returns exactly zero change. Both spatial fits recover the receiver response to the lens within about 4--6\% error. The test establishes the cost of missing off-path information. It does not isolate a benefit of JEPA or prove that only one architecture can supply that information.}
+
+\turn{TRAINING COVERAGE}
+\section{Does a broader training set help?}
+After seeing large errors below the deepest training source (480\,m), we add forces at 768, 1,184 and 1,440\,m in T1, T2 and T4. This exploratory fit retains the original teachers, seed 753 and validation shots.
+
+\noindent\makebox[\linewidth]{\includegraphics[width=.926\linewidth]{transfer/results/depth/depth.pdf}}
+\capfig{Modal JEPA errors by source depth on the original X cases. Shading marks the initial training range. The zero-motion forecast gives 100\% error. The largest improvements occur beyond the original depth range.}
+
+\rows{lrrrrr}{transfer/results/expanded}
+\captab{Median volume error (\%) of the three nine-shot fits and median paired gain of EMA over waveform supervision. All eight deeper shots improve relative to the original EMA model. More examples and broader depth coverage change together.}
+
+\sub{Three additional tests with frozen predictions}
+We freeze ten forecasts for each new channel model before generating its reference. Y2 uses a double couple near buried salt. Y1 and Y3 use rotated forces. Positions, rock tables and frequencies differ from all twenty primary cases.
+
+\rows{lrrrrrrrrr}{transfer/results/fresh}
+\captab{Full-volume errors (\%) and depths (m). Suffixes give the number of training shots for modal fits. Spatial and S-EMA are the original spatial waveform and JEPA fits. FNO includes the tuned reduced solve. The three cases share one new structural generator.}
+
+\key{All three shots improve. Median modal JEPA error falls from 202.88\% to 71.91\%. Waveform training reaches 68.75\% and wins all three comparisons. Both remain far from the spatial controls.}
+\turn{ROBUSTNESS AND LIMITATIONS}
+\section{How stable is the JEPA comparison?}
+The modal result changes substantially with initialization and sampling. We report the original comparison first and keep the two repeats separate. Each row uses the same twelve test shots. Treating the rows as 36 independent Earth models would understate uncertainty.
+
+\rows{lrrrrrr}{transfer/results/seeds}
+\captab{Predictor and teacher seeds, median volume errors (\%), median paired gain (\%) over field training and number of wins out of twelve. The paired statistic is computed before aggregation.}
+
+Two repeats favor the moving-average target over raw waveforms. Against direct-future pretraining, the gains in row order are $-0.86\%$, $+2.11\%$ and $-0.18\%$. Even the strongest row against field training leaves a median error of 101.98\%. The small sample cannot establish an average effect across training runs.
+
+\sub{What did we hold fixed?}
+Teachers train for 1,250 AdamW updates with batches of 512. Within a row, modal fits share initialization and downstream sampling. Each takes 2,400 updates with checkpoint selection every 200 steps on sampled V1 and V2 outputs. Predicting ten raw samples instead of six features changes the pretraining head and the random draw sequence.
+
+The spatial comparison shares 104 reduced solves, a baseline and twelve perturbations for each of eight development shots. The fit averages over training shots, full and late windows for 4,096 volume sites and the line, and three teacher seeds where applicable. Validation selects the ridge penalty from five powers of ten between $10^{-4}$ and $1$ using the linear approximation.
+
+\sub{Could a simpler loss do as well?}
+Projecting each ten-sample packet onto six POD directions gives 2.636\% spatial error. Using the average encoder metric $D\bar g^\mathsf T D\bar g$ gives 2.640\%. Removing the fitted memory correction and refitting gives 2.645\%. In the modal model, a linear canonical correlation target gives 121.62\%. This last objective is waveform regression with a fixed quadratic weight. Packet POD tests a loss, leaving comparison with a global Galerkin propagator open.
+
+\sub{What precision can the reference support?}
+At $2.78$ times peak frequency, minimum sampling is 6.85 intervals per wavelength on the reference grid and 3.43 horizontally on the reduced grid. In a separate R1 restart experiment, halving mesh and time steps changed the direct field by \GridError\% on common nodes. Moving the outer edges farther away changed it by \OuterVolume\%. These sensitivities caution against interpreting small score differences as physical improvements. They supply no error bars for the X cases.
+
+\turn{RESEARCH DIRECTION}
+\section{What would count as a breakthrough?}
+The lens experiment identifies missing information. A global encoder could supply it even without recurrent spatial exchange. A second question therefore matters. Does a learned exchange of propagating states add predictive value once the model can see the whole medium?
+
+\sub{A proposed experiment in latent space}
+Encode the density and stiffness grid once into material tokens $m_i$ on 3D blocks. Give each block a directional latent state $z_i^n$, initialized to zero. For source samples $s^n$ that describe the force or moment over the next time interval, consider
+\[
+ z_i^{n+1}=A_\theta(m_i)z_i^n+
+ \sum_{j\in\mathcal N(i)}B_\theta(m_i,m_j,\mathbf x_i-\mathbf x_j)z_j^n+
+ J_\theta(m_i)s_i^n .
+\]
+Here $s_i^n$ is the local source distribution. The medium determines the operators. Linearity in state and forcing preserves superposition with a linear readout. Choose the stencil reach and update interval to cover the fastest waves. Test stability over long unforced rollouts. Evaluate only the requested outputs, without returning decoded states to the recurrence. A time-domain readout can avoid both a fixed Fourier cutoff and the five-channel symmetry restriction.
+
+For JEPA training, mask future space--time blocks and predict their momentum-encoder features from the evolving state. Use causal input scaling. Include a covariance constraint and a common waveform loss to retain physical amplitudes. Measure polarization, late arrivals and the effect of the buried lens alongside total field error. This is a proposed model. We have no performance measurements for it.
+
+\sub{Two comparisons that could falsify the hypothesis}
 \begin{enumerate}
-\item Repeat the full-domain calculation on three meshes with a consistent treatment of interfaces. Measure arrival, amplitude and waveform differences separately in windows around identified reflections.
-\item Train an encoder and compare its predictions against the frozen basis at matched storage and compute. Separately test receiver-weighted and energy-weighted training objectives.
-\item Hold out an independent geological model with lower near-surface velocities and recalibrate the grid for that model. Test longer forecasts, especially surface waves and late converted phases.
+\item \hd{Separate information from transport.} Compare direct-segment features with a whole-medium encoder. With the latter held fixed, cross independent versus interacting latent states with waveform versus JEPA training. Add direct-future prediction as a pretraining control. Match capacity, data, initialization, search budgets and inference cost.
+\item \hd{Compare useful computation.} Include optimized reduced FD, a spatial projection or operator-inference model, and a full source-conditioned 3D neural operator. Sweep resolution and rank. Measure latency at equal error, with encoding, injection and readout included. Report training costs and the number of shots needed to recover them.
 \end{enumerate}
 
-\turn{NUMERICAL APPENDIX}
-\appendix
-\section{Sensitivity to the exterior domain}\label{sec:domain}
-An open-boundary approximation can affect both the target and its prediction in the same way. We test this possibility with direct R1 simulations, independent of the fitted model.
+\key{Require the paired 5\% criterion against the matched waveform model, reproducibility across seeds and fresh geological families, and lower cost at matched accuracy than the strongest conventional alternative. Freeze weights before testing new sources and media. A win from spatial exchange alone would support the architecture while leaving JEPA's contribution unresolved.}
 
-\subsection{Treatment of outgoing waves}
-The padded mesh continues the nearest material for 512\,m beyond each side and the base. A local first-order one-way update uses a scalar Mur-type formula \cite{mur} for each component. Let $j$ be one node inward from a terminating node $i$ along each of the $q$ affected axes. With distance $h\sqrt q$ and local axial speed $v$, set
-\[
- s=\frac{v\dt}{h\sqrt q},\qquad
- u_i^{n+1}=u_j^n+\frac{s-1}{s+1}(u_j^{n+1}-u_i^n).
-\]
-At a lateral face the squared speeds for the normal, horizontal tangential and vertical components are $C_{11}/\rho$, $C_{66}/\rho$ and $C_{44}/\rho$. At the base use $C_{33}/\rho$ for the normal and $C_{44}/\rho$ for tangential motion. At intersections each incident normal uses its axial speed. Any remaining horizontal component uses the lateral shear speed.
+\turn{EVIDENCE AND CONCLUSIONS}
+\section{Where the conclusion applies}
+\rows{llrrrrrrrr}{transfer/results/shots}
+\captab{Each row is a separate held-out Earth and shot. All entries after peak frequency are full-volume errors (\%). Field and EMA use the reduced spatial update. M-field and M-EMA use modal synthesis. Floor is the optimum over the entire current temporal span for that shot. Couple denotes a double couple.}
 
-We update from the inside out, covering the outer three active rows on the 32\,m mesh. Two additional guard rows are inactive. Refinement keeps the innermost updated row at the same material coordinates. This approximation does not decompose oblique VTI modes exactly.
+X01 is the most favorable modal JEPA example. Its 33.97\% error still exceeds both spatial methods by a factor of sixteen. On X09 the same model gives 307.03\%. The two shots use rotated forces and low peak frequencies. An aggregate over these different structures cannot identify the cause of a specific arrival error.
 
-\subsection{Paired extension test}
-We add 48 cells (1,536\,m) to each side and the base, holding the 32\,m mesh, 2.5\,ms step and interior fixed. We also repeat the comparison with the previous 16-cell absorbing strip \cite{cerjan}. Its step is $G(2u^n-\K u^n-G u^{n-1})$, where $G=\exp[-0.20\sum_f(1-i_f/16)_+^3]$ and $i_f$ is distance in cells from outer face $f$.
+\sub{Reproducing the evidence}
+The \repo{paper/README.md}{reproduction guide} links the \repo{transfer/results/scores.csv}{per-shot scores}, training and inference code, paired lens seismograms and the spectral energy summaries. The \repo{transfer/Transfer-Study.pdf}{transfer report} details the controls. The \repo{scale/Compressed-Restart.pdf}{restart} and \repo{latent/Latent-Propagation.pdf}{calibrated wavelet} reports document the narrower tasks. For a new model the \repo{transfer/CUSTOM.md}{inference interface} accepts a VTI Earth and a source independently of the reference generator.
 
-{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
-\toprule
-\hd{Direct comparison}&\hd{Volume subset (\%)}&\hd{Receiver line (\%)}\\\midrule
-\tablerows{scale/results/domain.tex}
-\bottomrule
-\end{tabular*}}
-\begingroup\captab{Pooled differences over 30 frames, normalized by the second solution. The volume uses the common 64\,m lattice of the mesh study.}\endgroup
+The transfer timing excludes offline development. Eight reference solves took \trainingTime\,s and the shared spatial perturbations took \probeTime\,s, including concurrent workloads. The primary modal JEPA fit and validation took 32\,s plus teacher training. The FNO fit took 103\,s. Their costs depend on hardware and training budgets. We have established no end-to-end break-even point for a survey.
 
-The local update reduces sensitivity to extent. Even the extended calculations disagree, so the percentages measure sensitivity to the termination and its location. They cannot be interpreted as reflection coefficients or absolute errors relative to an infinite medium.
+\sub{Conclusion}
+The strongest result is a diagnosis of failed transfer. The decoder has a measurable accuracy floor. The inputs erase the response to a buried reflector. A large additional discrepancy persists within the allowed waveform space, and broader source coverage helps both training objectives. These mechanisms overlap and their percentages cannot be added.
+
+\key{For the tested synthetic 3D elastic problem, the useful speedup comes from reducing the spatial solve. We find no consistent gain specific to JEPA. The outstanding test is whether a learned, spatially interacting latent operator can beat matched alternatives on unfamiliar geology and sources without calibration.}
 
 \turn{REFERENCES}
-\pdfbookmark[1]{References}{refs}
 \begingroup
-\fontsize{10}{11.9}\selectfont
-\setlength{\parskip}{0pt}
+\small
 \begin{thebibliography}{99}
 \setlength{\itemsep}{5pt}
-\setlength{\parsep}{0pt}
 \bibitem{virieuxoperto} J. Virieux and S. Operto (2009). An overview of full-waveform inversion in exploration geophysics. \emph{Geophysics} 74(6), WCC1--WCC26. \doi{10.1190/1.3238367}.
-\bibitem{kukreja} N. Kukreja et al. (2022). Lossy checkpoint compression in full waveform inversion: a case study with ZFPv0.5.5 and the overthrust model. \emph{Geoscientific Model Development} 15, 3815--3829. \doi{10.5194/gmd-15-3815-2022}.
-
-\bibitem{assran} M. Assran, Q. Duval, I. Misra, P. Bojanowski, P. Vincent, M. Rabbat, Y. LeCun and N. Ballas (2023). Self-supervised learning from images with a joint-embedding predictive architecture. \emph{IEEE/CVF Conference on Computer Vision and Pattern Recognition}. \arx{2301.08243}.
-\bibitem{bardes} A. Bardes, Q. Garrido, J. Ponce, X. Chen, M. Rabbat, Y. LeCun, M. Assran and N. Ballas (2024). Revisiting feature prediction for learning visual representations from video. \arx{2404.08471}.
-\bibitem{rekoske} J. M. Rekoske, D. A. May and A.-A. Gabriel (2025). Reduced-order modelling for complex three-dimensional seismic wave propagation. \emph{Geophysical Journal International} 241(1), 526--548. \doi{10.1093/gji/ggaf049}.
-\bibitem{lehmann} F. Lehmann, F. Gatti and D. Clouteau (2025). Multiple-input Fourier Neural Operator (MIFNO) for source-dependent 3D elastodynamics. \emph{Journal of Computational Physics} 527, 113813. \doi{10.1016/j.jcp.2025.113813}.
-\bibitem{nguyen} H. Nguyen and R. Tsai (2023). Numerical wave propagation aided by deep learning. \emph{Journal of Computational Physics} 475, 111828. \doi{10.1016/j.jcp.2022.111828}.
-\bibitem{opinf} B. Peherstorfer and K. Willcox (2016). Data-driven operator inference for nonintrusive projection-based model reduction. \emph{Computer Methods in Applied Mechanics and Engineering} 306, 196--215. \doi{10.1016/j.cma.2016.03.025}.
-\bibitem{closure} V. Zucatti and W. Wolf (2021). Data-driven closure of projection-based reduced order models for unsteady compressible flows. \emph{Computer Methods in Applied Mechanics and Engineering} 386, 114120. \doi{10.1016/j.cma.2021.114120}.
-\bibitem{memory} W. I. Tan Uy and B. Peherstorfer (2021). Operator inference of non-Markovian terms for learning reduced models from partially observed state trajectories. \emph{Journal of Scientific Computing} 88(3), 91. \doi{10.1007/s10915-021-01580-2}.
-\bibitem{pdejepa} Z. Tan, J. Zhang, R. Quan and Y. Yang (2026). PDE-JEPA: Predictive representation learning of latent dynamics modeling for parametric PDEs. Preprint. \arx{2609.34715}.
 \bibitem{thomsen} L. Thomsen (1986). Weak elastic anisotropy. \emph{Geophysics} 51(10), 1954--1966. \doi{10.1190/1.1442051}.
-\clearpage
-{\sffamily\bfseries\color{ink}\fontsize{20}{22}\selectfont References, continued\par}
-\medskip
-\bibitem{virieux} J. Virieux (1986). P-SV wave propagation in heterogeneous media: Velocity-stress finite-difference method. \emph{Geophysics} 51(4), 889--901. \doi{10.1190/1.1442147}.
-\bibitem{pod} G. Berkooz, P. Holmes and J. L. Lumley (1993). The proper orthogonal decomposition in the analysis of turbulent flows. \emph{Annual Review of Fluid Mechanics} 25, 539--575. \doi{10.1146/annurev.fl.25.010193.002543}.
+\bibitem{opinf} B. Peherstorfer and K. Willcox (2016). Data-driven operator inference for nonintrusive projection-based model reduction. \emph{Computer Methods in Applied Mechanics and Engineering} 306, 196--215. \doi{10.1016/j.cma.2016.03.025}.
+\bibitem{rekoske} J. M. Rekoske, D. A. May and A.-A. Gabriel (2025). Reduced-order modelling for complex three-dimensional seismic wave propagation. \emph{Geophysical Journal International} 241(1), 526--548. \doi{10.1093/gji/ggaf049}.
+\bibitem{fno} Z. Li et al. (2021). Fourier neural operator for parametric partial differential equations. \emph{ICLR}. \arx{2010.08895}.
+\bibitem{lehmann} F. Lehmann, F. Gatti and D. Clouteau (2025). Multiple-input Fourier Neural Operator (MIFNO) for source-dependent 3D elastodynamics. \emph{Journal of Computational Physics} 527, 113813. \doi{10.1016/j.jcp.2025.113813}.
+\bibitem{lepde} T. Wu, T. Maruyama and J. Leskovec (2022). Learning to accelerate partial differential equations via latent global evolution. \emph{NeurIPS}. \arx{2206.07681}.
+\bibitem{insta} M. van Driel, L. Krischer, S. C. Stähler, K. Hosseini and T. Nissen-Meyer (2015). Instaseis: instant global seismograms based on a broadband waveform database. \emph{Solid Earth} 6, 701--717. \doi{10.5194/se-6-701-2015}.
+\bibitem{assran} M. Assran, Q. Duval, I. Misra, P. Bojanowski, P. Vincent, M. Rabbat, Y. LeCun and N. Ballas (2023). Self-supervised learning from images with a joint-embedding predictive architecture. \emph{IEEE/CVF Conference on Computer Vision and Pattern Recognition}. \arx{2301.08243}.
+\bibitem{pdejepa} Z. Tan, J. Zhang, R. Quan and Y. Yang (2026). PDE-JEPA: Predictive representation learning of latent dynamics modeling for parametric PDEs. Preprint. \arx{2609.34715}.
 \bibitem{graves} R. W. Graves (1996). Simulating seismic wave propagation in 3D elastic media using staggered-grid finite differences. \emph{Bulletin of the Seismological Society of America} 86(4), 1091--1106. \doi{10.1785/BSSA0860041091}.
-\bibitem{cerjan} C. Cerjan, D. Kosloff, R. Kosloff and M. Reshef (1985). A nonreflecting boundary condition for discrete acoustic and elastic wave equations. \emph{Geophysics} 50(4), 705--708. \doi{10.1190/1.1441945}.
-
-\bibitem{clayton} R. Clayton and B. Engquist (1977). Absorbing boundary conditions for acoustic and elastic wave equations. \emph{Bulletin of the Seismological Society of America} 67, 1529--1540. \doi{10.1785/BSSA0670061529}.
-\bibitem{mur} G. Mur (1981). Absorbing boundary conditions for the finite-difference approximation of the time-domain electromagnetic-field equations. \emph{IEEE Transactions on Electromagnetic Compatibility} EMC-23(4), 377--382. \doi{10.1109/TEMC.1981.303970}.
-\bibitem{eargle} D. H. Eargle (1968). Stratigraphy and structure of the Tatum salt dome area, southeastern Mississippi and northeastern Washington Parish, Louisiana. \emph{Geological Society of America Special Paper} 88, 381--405. \doi{10.1130/SPE88-p381}.
-\bibitem{kallweit} R. S. Kallweit and L. C. Wood (1982). The limits of resolution of zero-phase wavelets. \emph{Geophysics} 47(7), 1035--1046. \doi{10.1190/1.1441367}.
-
-\bibitem{seam} Society of Exploration Geophysicists. \href{https://seg.org/SEAM/open-data/}{SEAM Phase I, Elastic Earth Model and Elastic Earth Model used for Simulation}. SEG Advanced Modeling, open data documentation.
-\bibitem{li} J. Li, H. Rusmanugroho, M. Kalita, K. Xin and F. S. Dzulkefli (2023). 3D anisotropic full-waveform inversion for complex salt provinces. \emph{Frontiers in Earth Science} 11, 1164975. \doi{10.3389/feart.2023.1164975}.
-\bibitem{bentley} C. B. Bentley (1983). Preliminary report of the geohydrology near Cypress Creek and Richton salt domes, Perry County, Mississippi. \emph{USGS Water-Resources Investigations Report} 83-4169. \doi{10.3133/wri834169}.
-\bibitem{zong} J. Zong, R. R. Stewart, N. Dyaur and M. T. Myers (2015). Elastic properties of rock salt: Lab measurements and well log analysis in the Gulf of Mexico. \href{https://uh.edu/nsm/earth-atmospheric/news-events/past-events/research-day/2015/SRD_abstracts_2015.pdf\#page=65}{University of Houston, Student Research Day abstracts, p.~65}.
-\bibitem{bourbie} T. Bourbi\'e, O. Coussy and B. Zinszner (1987). \emph{Acoustics of Porous Media}. Gulf Publishing, Houston.
 \bibitem{moczo} P. Moczo, J. Kristek and L. Halada (2000). \href{https://www.nuquake.eu/Publications/Moczo_etal_BSSA_2000.pdf}{3D fourth-order staggered-grid finite-difference schemes: Stability and grid dispersion}. \emph{Bulletin of the Seismological Society of America} 90(3), 587--603. \doi{10.1785/0119990119}.
+\bibitem{heimann} S. Heimann et al. (2019). A Python framework for efficient use of pre-computed Green's functions in seismological and other physical forward and inverse source problems. \emph{Solid Earth} 10, 1921--1935. \doi{10.5194/se-10-1921-2019}.
 \end{thebibliography}
 \endgroup
 \end{document}

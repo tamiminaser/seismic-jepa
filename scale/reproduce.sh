@@ -32,7 +32,7 @@ python3 scale/src/verify.py
 python3 scale/src/viewer.py
 python3 scale/src/figures.py
 if command -v pdflatex >/dev/null; then
-    for pass in 1 2; do pdflatex -halt-on-error -interaction=nonstopmode Seismic-JEPA.tex; done
+    for pass in 1 2; do pdflatex -halt-on-error -interaction=nonstopmode -output-directory=scale scale/Compressed-Restart.tex; done
 else
     echo 'Computed tables and figures. Install TeX Live to rebuild the paper PDF.'
 fi

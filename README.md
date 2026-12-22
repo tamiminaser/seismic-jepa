@@ -1,16 +1,31 @@
-# Seismic JEPA
+# JEPA for 3D elastic seismic forward modeling
 
-**How much of a seismic wavefield must we keep to predict what happens next?**
+[**Read the main paper**](Seismic-JEPA.pdf) · [Manuscript source](Seismic-JEPA.tex) · [Reproduce the evidence](paper/README.md) · [Run a new shot](transfer/CUSTOM.md)
 
-Seismic forward modeling turns a source and a model of the subsurface into the motion recorded by receivers. Imaging and inversion revisit these wavefields many times. Compressing them saves storage, but discarded motion can still influence later arrivals.
+**Can a model trained to predict wavefield features simulate a new shot in an unfamiliar Earth faster than a conventional solver at the same accuracy?**
+
+Seismic forward modeling predicts ground motion from a subsurface model and a source. A Joint Embedding Predictive Architecture (JEPA) learns which features of a future waveform can be anticipated from its past. We use those features to train two predictors and repeat the experiments with ordinary waveform supervision.
+
+**The main result is an experimental diagnosis of failed transfer.** In three paired simulations, inserting a buried salt lens changed the receiver waveforms. The sitewise latent model predicted zero change because its geological inputs were identical along the direct paths. Even perfect coefficients in its temporal basis would leave **2.920%** median volume error across the twelve primary shots, above the **2.636%** measured for a waveform-trained spatial solver.
+
+The useful speedup came from reducing the spatial solve. These experiments found no consistent advantage specific to JEPA. Section 13 proposes a test of a learned, spatially interacting latent operator against matched alternatives.
 
 ## Can it predict a shot in an unfamiliar Earth model?
 
-The [transfer study](transfer/README.md) changes geology, position, source mechanism and frequency together across twelve held-out 3D elastic models. You can now [supply a new VTI model and shot](transfer/CUSTOM.md) without generating any reference wavefields.
+The [transfer study](transfer/README.md) changes geology, position, source mechanism and frequency together across twelve held-out 3D elastic models. You can [supply a new VTI model and shot](transfer/CUSTOM.md) without generating reference wavefields.
 
-A reduced spatial solver trained on waveforms reached **2.636%** median volume error. The same update trained with a learned JEPA target reached **2.643%**. The solver-free predictor was faster but missed important arrivals. Adding three deep training shots reduced its median error from **134.20% to 58.98%** in an exploratory follow-up. The paired controls show no consistent advantage specific to JEPA.
+| Method | Median volume error across 12 shots | Median speedup on 3 timed shots |
+| --- | ---: | ---: |
+| Conventional fixed reduced grid | 2.954% | 14.80× |
+| Spatial update trained on waveforms | 2.636% | 13.35× |
+| Spatial update trained with JEPA | 2.643% | 12.59× |
+| Tuned grid with temporal Fourier neural correction | 2.659% | 8.57× |
+| Independent oscillators trained on waveforms | 130.52% | 46.42× |
+| Independent oscillators trained with JEPA | 134.20% | 45.59× |
 
-[Read the transfer paper](transfer/Transfer-Study.pdf) · [Download the offline explorer](transfer/Transfer-Explorer.html) · [Inspect the 156 scores](transfer/results/scores.csv)
+Errors and speedups use the 32 m elastic simulation as reference. Predicting zero motion gives 100% error. Adding three deep training shots reduced modal JEPA error to **58.98%** in a follow-up. Waveform training with the same additional shots reached **58.46%**.
+
+[Transfer technical report](transfer/Transfer-Study.pdf) · [Download the offline explorer](transfer/Transfer-Explorer.html) · [Inspect the 156 scores](transfer/results/scores.csv)
 
 ## Can a latent predictor save computation?
 
@@ -32,7 +47,7 @@ This experiment borrows a learning objective from **Joint Embedding Predictive A
 
 We compare the predicted state and its reconstructed wavefield separately. The main finding is a trade-off. The learned correction improves the reconstructed volume much more consistently than it improves the signal at the receivers.
 
-[Read the paper](Seismic-JEPA.pdf) · [Open the offline viewer file](Wavefield-Guided.html) · [Compare all shots](scale/results/scores.csv) · [Reproduce the study](scale/README.md)
+[Read the paper](scale/Compressed-Restart.pdf) · [Open the offline viewer file](Wavefield-Guided.html) · [Compare all shots](scale/results/scores.csv) · [Reproduce the study](scale/README.md)
 
 ![Three equal-scale vertical sections through salt, faulted and folded structures](figures/sectors.png)
 
@@ -99,7 +114,7 @@ In a separate shallow window, 8 m and 4 m direct simulations differ by 1.72% at 
 
 The 12 evaluation shots cover **six synthetic structures**. Their closest training volumes differ at only **1.22–8.80%** of material sites. A changed site can have a large effect at a salt interface. The [geology comparison](scale/results/ablation_geology.tex) measures overlap, not wavefield similarity. The cases were inspected during development and provide limited evidence about unfamiliar basins or field data.
 
-The encoder uses frozen orthogonal modes. With the same padding, target normalization and penalty, its embedding loss and a full-field loss after linear decoding have the **same minimizer**. The experiment tests a learned correction to a physics-based predictor. It cannot establish an advantage over equivalent full-field regression. The [paper](Seismic-JEPA.pdf) derives this result and reports an independent horizontal axis interchange check.
+The encoder uses frozen orthogonal modes. With the same padding, target normalization and penalty, its embedding loss and a full-field loss after linear decoding have the **same minimizer**. The experiment tests a learned correction to a physics-based predictor. It cannot establish an advantage over equivalent full-field regression. The [paper](scale/Compressed-Restart.pdf) derives this result and reports an independent horizontal axis interchange check.
 
 ## Why the mesh and frequency both changed
 
@@ -146,4 +161,4 @@ To rerun all training, diagnostic and evaluation cases, follow the [reproduction
 
 The encoder is frozen. This is a JEPA-inspired reduced-order experiment with a linear learned correction. The padded state stored between steps falls from 9,437,184 to 497,664 values, an **18.96× reduction**. Full-grid work arrays and stencil evaluations are still required. This ratio measures storage per restart. It establishes no speedup or peak memory saving.
 
-[Reproduction guide and file formats](scale/README.md) · [Editable manuscript](Seismic-JEPA.tex) · [Earlier 640 m prototype and stage history](legacy/README.md)
+[Reproduction guide and file formats](scale/README.md) · [Editable restart manuscript](scale/Compressed-Restart.tex) · [Earlier 640 m prototype and stage history](legacy/README.md)

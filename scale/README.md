@@ -1,6 +1,6 @@
 # Reproducing the sector experiment
 
-Run the commands below from the repository root. The [paper](../Seismic-JEPA.pdf) explains the method and [the main README](../README.md) gives a short viewer walkthrough.
+Run the commands below from the repository root. The [compressed-restart paper](Compressed-Restart.pdf) explains the method and [the main README](../README.md) gives a short viewer walkthrough.
 
 ## Environment
 
@@ -122,8 +122,8 @@ python3 scale/src/traces.py
 python3 scale/src/report.py --check
 python3 scale/src/verify.py
 python3 scale/src/figures.py
-pdflatex -halt-on-error Seismic-JEPA.tex
-pdflatex -halt-on-error Seismic-JEPA.tex
+pdflatex -halt-on-error -output-directory=scale scale/Compressed-Restart.tex
+pdflatex -halt-on-error -output-directory=scale scale/Compressed-Restart.tex
 ```
 
 ## Reading the records

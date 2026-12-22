@@ -4,7 +4,7 @@ A seismic forward model should respond to a changed fault, a different source po
 
 **The strongest practical result comes from a reduced spatial solver.** It reaches 2.636% median volume error with ordinary waveform training. The matched JEPA objective reaches 2.643%. The solver-free oscillator predictor is fast, yet it fails badly outside its training distribution. These data do not establish a JEPA-specific speed or accuracy advantage.
 
-[Read the paper](Transfer-Study.pdf) · [Inspect the shots offline](Transfer-Explorer.html) · [View the scores](results/scores.csv) · [Supply your own model](CUSTOM.md)
+[Main paper](../Seismic-JEPA.pdf) · [Technical report](Transfer-Study.pdf) · [Inspect the shots offline](Transfer-Explorer.html) · [View the scores](results/scores.csv) · [Supply your own model](CUSTOM.md)
 
 ## What was actually tested?
 
