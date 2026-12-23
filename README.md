@@ -31,6 +31,10 @@ JEPA improved full 3D error over matched direct training in **7 of 49 VTI cases*
 
 **A narrower, exploratory result** emerged when we subtracted each isotropic record from its VTI twin. For this change in the receiver line, JEPA reduced relative error against direct training by a median **12.25%** and won 43 of 49 pairs. Median relative error on the line difference was still 86.03%. The paired gain for the change in the 3D field was only 0.20%. The full-line gain against a frozen teacher was smaller and its map interval crossed zero. This follow-up used the same test maps and needs independent replication. [See all eight comparisons](results/effects.csv).
 
+## Wavefield reconstruction without prediction
+
+Across 49 matched shots on 43 held-out grids, immediate reconstruction from 48 coefficients per block gives median full-volume errors of **2.40% in isotropic media** and **2.18% in VTI media**. The largest errors reach 5.03% and 4.60%. [Appendix A](Seismic-JEPA.pdf) and the [reconstruction analysis](reconstruction/README.md) break down all 19 geological families and three source types. These values measure the spatial projection alone.
+
 ## The internal reflection test
 
 Move the top of a limestone layer from 1,456 to 2,096 m. Keep the overburden, source and receiver fixed. Subtract the signed traces. The common direct wave largely cancels. At depth 832 m the shallow PP return is expected at 0.593 s.
